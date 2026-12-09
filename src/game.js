@@ -1549,6 +1549,7 @@ function eatMeal(m) {
 function updateHunger(dt, time) {
   for (const m of meals) { if (m.alive) m.mesh.rotation.y += dt; else if (time > m.respawnAt) placeMeal(m); }
   if (jack.dead || launching) return;
+  if (creative) jack.hunger = HUNGER.max;
   jack.hunger = Math.max(0, jack.hunger - HUNGER.max / HUNGER.emptyAfterSeconds * dt * (jack.inSpace ? 0.5 : 1));
   if (jack.hunger <= 0) {
     if (!hungerWarned) { hungerWarned = true; toast('😫 Jack is STARVING! Find a 🍔 🫓 or 🥩 fast!', 4); }
@@ -1565,12 +1566,13 @@ const boltMat = new THREE.MeshBasicMaterial({ color: '#7fe9ff' });
 
 // ---------------------------------------------------------------- input
 const keys = {};
-let started = false, paused = false;
+let started = false, paused = false, creative = false;
 addEventListener('keydown', e => {
   keys[e.code] = true;
   if (!started) return;
   if (e.code === 'KeyE') action();
   if (e.code === 'KeyJ') toggleJournal();
+  if (e.code === 'KeyB' && creative) summonMenu();
   if (e.code === 'KeyC') jack.sneaking = !jack.sneaking;
   if (e.code === 'Escape') closePanels();
 });
@@ -1961,7 +1963,7 @@ function updateTitan(t, dt, time) {
   }
 }
 function hurtJack(n) {
-  if (jack.dead) return;
+  if (jack.dead || creative) return;
   jack.health -= n; jack.hurtFlash = 0.25;
   if (jack.health <= 0) {
     jack.dead = true; jack.health = 0;
@@ -2104,10 +2106,115 @@ function loop() {
 }
 loop();
 
+// ---------------------------------------------------------------- CREATIVE MODE (Patrick's idea)
+function startCreative() {
+  creative = true;
+  jack.ore = 999; jack.samples = 99; jack.food = 99;
+  jack.researched = UNLOCKS.length;
+  for (const u of UNLOCKS) build_(u.id);
+  jack.health = jack.maxHealth;
+  $('summonBtn').style.display = 'block';
+}
+// call any creature to come right next to Jack
+const SUMMONS = [
+  ['🦎 Grass Titan', () => titans.find(t => !t.dead) || titans[0], (t, x, z) => { t.dead = false; t.health = GRASS_TITAN.health; t.group.rotation.z = 0; t.pos.set(x, heightAt(x, z), z); t.state = 'wander'; }],
+  ['🔴 Mars Tripod', () => tripods[0], (t, x, z) => { t.dead = false; t.health = TRI.health; t.group.rotation.z = 0; t.pos.set(x, heightAt(x, z), z); t.alt = 200; t.state = 'arrive'; }],
+  ['🐕 Titan Dog pack', () => crawlers.find(c => c.kind === 'dog' && !c.leader), (c, x, z) => { crawlers.filter(o => o === c || o.leader === c).forEach((o, i) => { o.dead = false; o.hp = o.info.hp; o.group.rotation.z = 0; o.pos.set(x + i * 5, 0, z); o.home.set(x, 0, z); o.state = 'wander'; }); }],
+  ['🐈 Titan Cat', () => crawlers.find(c => c.kind === 'cat'), (c, x, z) => { c.dead = false; c.hp = c.info.hp; c.group.rotation.z = 0; c.pos.set(x, 0, z); c.home.set(x, 0, z); c.state = 'wander'; }],
+  ['🦂 Titan Scorpion', () => crawlers.find(c => c.kind === 'scorpion'), (c, x, z) => { c.dead = false; c.hp = c.info.hp; c.group.rotation.z = 0; c.pos.set(x, 0, z); c.home.set(x, 0, z); c.state = 'wander'; }],
+  ['👑 Lavanac', () => lav, (l, x, z) => { l.dead = false; l.health = LAVA.health; l.group.rotation.z = 0; l.group.position.set(x, heightAt(x, z) + 40, z); l.awake = true; }],
+];
+function summonMenu() {
+  if (jack.inSpace) { toast('You can only summon creatures on Earth.', 2); return; }
+  paused = true; document.exitPointerLock?.();
+  const panel = $('lab');
+  panel.innerHTML = '<h2>🎨 Creative: Summon a creature</h2>' + SUMMONS.map((sm, i) => `<button data-sum="${i}">${sm[0]}</button>`).join(' ') + '<p class="dim">It appears in front of Jack.</p><button id="closeLab">Close</button>';
+  panel.style.display = 'block';
+  $('closeLab').addEventListener('click', closePanels);
+  panel.querySelectorAll('[data-sum]').forEach(b => b.addEventListener('click', () => {
+    const [name, pick, put] = SUMMONS[+b.dataset.sum];
+    const x = jack.pos.x - Math.sin(camYaw) * 45, z = jack.pos.z - Math.cos(camYaw) * 45;
+    put(pick(), x, z);
+    closePanels();
+    toast(`🎨 Summoned: <b>${name}</b>!`, 2);
+  }));
+}
+
+// ---------------------------------------------------------------- SAVE GAME (Patrick: "you can continue even if you go off")
+const SAVE_KEY = 'world-explorer-save-v1';
+function saveGame() {
+  if (!started || creative) return;
+  try {
+    const data = {
+      ore: jack.ore, samples: jack.samples, food: jack.food, rescued: jack.rescued, researched: jack.researched,
+      built: [...jack.built], hunger: jack.hunger, health: jack.health,
+      pos: jack.inSpace || launching ? null : [jack.pos.x, jack.pos.z],
+      babyEaten: baby.eaten, babyTamed: baby.tamed,
+      survivors: survivors.map(sv => sv.state === 'home' ? 'home' : 'hiding'),
+      facts: FACTS.slice(0, factsKnown).map(f => [f.title, f.text]),
+      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod,
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+  } catch (e) { /* saving isn't allowed here; the game still works */ }
+}
+function loadSave() { try { return JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { return null; } }
+function applySave(d) {
+  jack.ore = d.ore || 0; jack.samples = d.samples || 0; jack.food = d.food || 0; jack.researched = d.researched || 0;
+  for (const id of d.built || []) build_(id);
+  jack.hunger = d.hunger ?? HUNGER.max; jack.health = Math.max(30, Math.min(jack.maxHealth, d.health ?? jack.maxHealth));
+  if (d.pos) { jack.pos.set(d.pos[0], 0, d.pos[1]); jack.pos.y = heightAt(d.pos[0], d.pos[1]) + 2; }
+  baby.eaten = d.babyEaten || 0;
+  if (d.babyTamed) { baby.tamed = true; baby.pos.set(jack.pos.x - 4, 0, jack.pos.z - 4); }
+  (d.survivors || []).forEach((st, i) => {
+    const sv = survivors[i]; if (!sv || st !== 'home') return;
+    sv.state = 'home'; sv.home.set(rand(-12, 12), 0, rand(-12, 12)); sv.pos.set(sv.home.x, 0, sv.home.z);
+  });
+  jack.rescued = survivors.filter(sv => sv.state === 'home').length; growCity();
+  if (d.facts && d.facts.length) { FACTS.length = 0; for (const [title, text] of d.facts) FACTS.push({ title, text }); factsKnown = FACTS.length; }
+  (d.visited || []).forEach(v => visited.add(v)); (d.visitedSpace || []).forEach(v => visitedSpace.add(v));
+  (d.seenSea || []).forEach(v => seenSea.add(v)); (d.seenCrawl || []).forEach(v => seenCrawl.add(v)); seenTripod = !!d.seenTripod;
+}
+// build something without paying for it (used when loading a save)
+function build_(id) {
+  if (jack.built.has(id)) return;
+  const ore = jack.ore; jack.ore = 9999; build(id); jack.ore = ore;
+}
+setInterval(saveGame, 5000);
+addEventListener('pagehide', saveGame);
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
+{
+  const save = loadSave();
+  if (save) {
+    $('start').textContent = 'CONTINUE';
+    const nb = document.createElement('button'); nb.textContent = 'NEW GAME'; nb.id = 'newGame';
+    nb.style.cssText = 'font-size:18px;opacity:.85';
+    $('start').after(nb);
+    nb.addEventListener('click', () => {
+      if (nb.dataset.sure !== '1') { nb.dataset.sure = '1'; nb.textContent = 'Tap again to ERASE your save'; return; }
+      try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+      location.reload();
+    });
+  }
+}
+
+$('creative').addEventListener('click', () => {
+  $('title').style.display = 'none';
+  $('hud').style.display = 'block';
+  started = true;
+  startCreative();
+  if (!isTouch) tryLock();
+  toast('🎨 CREATIVE MODE! You can\'t get hurt, everything is unlocked, and you can summon creatures (B or 🎨 button).', 6);
+});
+if (isTouch) $('summonBtn').addEventListener('touchstart', e => { e.preventDefault(); if (creative) summonMenu(); });
+else $('summonBtn').addEventListener('click', () => { if (creative) summonMenu(); });
+
 $('start').addEventListener('click', () => {
+  const save = loadSave();
+  if (save) { applySave(save); }
   $('title').style.display = 'none';
   $('hud').style.display = 'block';
   started = true;
   if (!isTouch) tryLock();
-  toast('Welcome to the plains, Jack! ⛏️ Mine ore. 🦷 Grab titan scales. 🔬 Research at camp.', 6);
+  if (save) setTimeout(() => toast('💾 Welcome back, Jack! Your game was saved.', 4), 50);
+  else toast('Welcome to the plains, Jack! ⛏️ Mine ore. 🦷 Grab titan scales. 🔬 Research at camp.', 6);
 });
