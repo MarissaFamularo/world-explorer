@@ -164,3 +164,15 @@ export const TAMING = {
   laserDamage: 40,    // how much your tamed titan's mouth laser hurts monsters
   rideSpeed: 16,      // how fast your titan runs when you ride it
 };
+
+// THE SUBMARINE + DEEP SEA WORLD (Patrick: "you could make a sub... go in a sea world")
+export const SUB = {
+  speed: 22,            // how fast the sub swims
+  torpedoDamage: 40,    // how much a torpedo hurts a deep sea monster
+  armor: 0.5,           // the sub's hull blocks half of the damage
+  anglerHealth: 400,    // the Angler Titan in the deep trench
+  anglerBite: 15,       // how much the Angler Titan's bite hurts every second
+  jellySting: 5,        // glowing jellyfish sting (every second)
+  chestOre: 6,          // ore inside each sunken treasure chest
+  subColor: '#ffd23f',  // yellow submarine!
+};

@@ -3,7 +3,7 @@
 // researches them back at camp, and builds better tech.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING } from './patrick.js';
+import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB } from './patrick.js';
 
 // ---------------------------------------------------------------- setup
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -633,6 +633,7 @@ const visited = new Set(['plains']);
 let currentBiome = 'plains';
 const plainsFog = new THREE.Color('#bfe0f2');
 function updateBiome(dt) {
+  if (jack.inSea) { updateDeepFog(dt); return; }
   if (jack.inSpace || launching) { updateSpaceBiome(dt); return; }
   const b = biomeAt(jack.pos.x, jack.pos.z);
   if (b !== currentBiome) {
@@ -758,6 +759,7 @@ function updateSea(dt, time) {
   }
 }
 
+const SUBBAY = new THREE.Vector3(0.5 * SURV.citySize, 0, -0.45 * SURV.citySize); // where the submarine docks
 const AQ = new THREE.Vector3(0, 0, -0.62 * SURV.citySize); // the AQUARIUM (Patrick's idea)
 // ---------------------------------------------------------------- THE AQUARIUM (Patrick: "collect all the sea monsters in an aquarium")
 const aquarium = { fish: [], caught: new Set() };
@@ -814,6 +816,280 @@ function updateAquarium(dt, time) {
   }
 }
 
+// ---------------------------------------------------------------- SUBMARINE + DEEP SEA WORLD (Patrick: "make a sub... go in a sea world")
+// The deep sea world is far, far below the land. You get there through the secret tunnel under the Sub Bay.
+const DEEP_Y = -700, DEEP_R = 480, TRENCH = new THREE.Vector3(260, 0, 160), RUINS = new THREE.Vector3(-210, 0, -140);
+let seaHurt = false;
+function deepFloor(x, z) {
+  let y = DEEP_Y + 6 * Math.sin(x * 0.02) * Math.cos(z * 0.025) + 3 * Math.sin(x * 0.07 + z * 0.05);
+  const dt = Math.hypot(x - TRENCH.x, z - TRENCH.z);
+  if (dt < 110) y -= 70 * (1 - dt / 110) ** 1.5; // the deep, dark trench
+  return y;
+}
+const deep = { things: [], kelp: [], jellies: [], fish: [], torps: [], bubbles: null };
+const chests = [];
+const angler = {};
+const subMesh = new THREE.Group();
+function makeSub() {
+  const g = new THREE.Group();
+  const hull = new THREE.MeshLambertMaterial({ color: SUB.subColor, flatShading: true });
+  const dark = new THREE.MeshLambertMaterial({ color: '#2b2f36' });
+  const glass = new THREE.MeshBasicMaterial({ color: '#7fe8ff' });
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(1.8, 6, 6, 12), hull); body.rotation.x = Math.PI / 2; g.add(body);
+  const tower = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.8, 2.4), hull); tower.position.set(0, 2, -0.5); g.add(tower);
+  const scope = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 1.4), dark); scope.position.set(0, 3.5, -0.2); g.add(scope);
+  for (let i = -1; i <= 1; i++) { const w = new THREE.Mesh(new THREE.CircleGeometry(0.45, 12), glass); w.position.set(1.81, 0.2, i * 1.6); w.rotation.y = Math.PI / 2; g.add(w); const w2 = w.clone(); w2.position.x = -1.81; w2.rotation.y = -Math.PI / 2; g.add(w2); }
+  const prop = new THREE.Mesh(new THREE.BoxGeometry(3, 0.3, 0.3), dark); prop.position.z = -5.2; g.add(prop); g.userData.prop = prop;
+  const finM = new THREE.Mesh(new THREE.BoxGeometry(0.2, 2.4, 1.4), hull); finM.position.set(0, 0, -4.4); g.add(finM);
+  const light = new THREE.Mesh(new THREE.ConeGeometry(4, 22, 16, 1, true), new THREE.MeshBasicMaterial({ color: '#fffbd0', transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide }));
+  light.rotation.x = -Math.PI / 2; light.position.z = 15; g.add(light); g.userData.light = light;
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}
+subMesh.add(makeSub()); scene.add(subMesh); subMesh.visible = false;
+// the Sub Bay in the Last City: a pool with a docked sub
+const dockSub = makeSub();
+{
+  const y = heightAt(SUBBAY.x, SUBBAY.z);
+  const pool = new THREE.Mesh(new THREE.CylinderGeometry(7, 7, 0.4, 28), new THREE.MeshLambertMaterial({ color: '#2f86c9' }));
+  pool.position.set(SUBBAY.x, y + 0.25, SUBBAY.z); scene.add(pool);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(7.2, 0.5, 6, 28), new THREE.MeshLambertMaterial({ color: '#8d8f93' }));
+  rim.rotation.x = Math.PI / 2; rim.position.copy(pool.position); scene.add(rim);
+  dockSub.position.set(SUBBAY.x, y + 0.8, SUBBAY.z); dockSub.rotation.y = 0.6; dockSub.userData.light.visible = false; scene.add(dockSub);
+}
+function nearSubBay() { return !jack.inSpace && !jack.inSea && !piloting && !riding && !rodeo && Math.hypot(jack.pos.x - SUBBAY.x, jack.pos.z - SUBBAY.z) < 9; }
+{
+  // sea floor
+  const geo = new THREE.PlaneGeometry(DEEP_R * 2.3, DEEP_R * 2.3, 90, 90); geo.rotateX(-Math.PI / 2);
+  const pos = geo.attributes.position, cols = [];
+  const sand = new THREE.Color('#c9b98a'), deepC = new THREE.Color('#1d2a4a');
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i), y = deepFloor(x, z);
+    pos.setY(i, y);
+    const c = sand.clone().lerp(deepC, Math.min(1, (DEEP_Y - y) / 50)); cols.push(c.r, c.g, c.b);
+  }
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); geo.computeVertexNormals();
+  const floor = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
+  floor.receiveShadow = true; scene.add(floor);
+  // the water's surface far above, seen from below
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(DEEP_R * 2.3, DEEP_R * 2.3), new THREE.MeshBasicMaterial({ color: '#4fb3e8', side: THREE.DoubleSide }));
+  ceil.rotation.x = Math.PI / 2; ceil.position.y = DEEP_Y + 150; scene.add(ceil);
+  // coral
+  const coralCols = ['#ff6b6b', '#ff9f43', '#f368e0', '#feca57', '#48dbfb', '#ff7aa8'];
+  for (let i = 0; i < 160; i++) {
+    const a = rand(0, Math.PI * 2), r = rand(25, DEEP_R - 10), x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (Math.hypot(x - TRENCH.x, z - TRENCH.z) < 100) continue;
+    const m = new THREE.MeshLambertMaterial({ color: coralCols[i % coralCols.length], flatShading: true });
+    const c = new THREE.Group();
+    const k = Math.floor(rand(0, 3));
+    if (k === 0) for (let j = 0; j < 4; j++) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.4, rand(2, 5), 5), m); b.position.set(rand(-1, 1), 1.5, rand(-1, 1)); b.rotation.set(rand(-0.5, 0.5), 0, rand(-0.5, 0.5)); c.add(b); }
+    else if (k === 1) { const b = new THREE.Mesh(new THREE.SphereGeometry(rand(1, 2.2), 8, 6), m); b.scale.y = 0.6; b.position.y = 0.6; c.add(b); }
+    else { const b = new THREE.Mesh(new THREE.ConeGeometry(rand(0.8, 1.6), rand(2, 4), 6), m); b.position.y = 1.2; c.add(b); }
+    c.position.set(x, deepFloor(x, z), z); c.scale.setScalar(rand(0.8, 2)); scene.add(c);
+  }
+  // kelp forest
+  const kelpM = new THREE.MeshLambertMaterial({ color: '#3f8f3a', flatShading: true });
+  for (let i = 0; i < 110; i++) {
+    const a = rand(0, Math.PI * 2), r = rand(40, DEEP_R - 20), x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (Math.hypot(x - TRENCH.x, z - TRENCH.z) < 110) continue;
+    const h = rand(14, 40);
+    const k = new THREE.Mesh(new THREE.BoxGeometry(0.6, h, 0.25), kelpM);
+    k.geometry.translate(0, h / 2, 0);
+    k.position.set(x, deepFloor(x, z), z); k.rotation.y = rand(0, 3);
+    scene.add(k); deep.kelp.push(k);
+  }
+  // sunken ruins of an old city (from before the tripods...)
+  const stone = new THREE.MeshLambertMaterial({ color: '#7d8a86', flatShading: true });
+  for (let i = 0; i < 22; i++) {
+    const x = RUINS.x + rand(-55, 55), z = RUINS.z + rand(-55, 55);
+    const tall = Math.random() < 0.5;
+    const b = new THREE.Mesh(tall ? new THREE.CylinderGeometry(1.4, 1.6, rand(5, 16), 8) : new THREE.BoxGeometry(rand(6, 12), rand(3, 7), 1.5), stone);
+    b.position.set(x, deepFloor(x, z) + b.geometry.parameters.height / 2 - 0.5, z);
+    b.rotation.set(rand(-0.25, 0.25), rand(0, 3), rand(-0.25, 0.25)); b.castShadow = true; scene.add(b);
+  }
+  // treasure chests
+  const wood = new THREE.MeshLambertMaterial({ color: '#7a4a24' }), gold = new THREE.MeshBasicMaterial({ color: '#ffd23f' });
+  for (let i = 0; i < 9; i++) {
+    const inRuins = i < 6;
+    const a = rand(0, Math.PI * 2), r = inRuins ? rand(5, 50) : rand(80, DEEP_R - 40);
+    const x = (inRuins ? RUINS.x : 0) + Math.cos(a) * r, z = (inRuins ? RUINS.z : 0) + Math.sin(a) * r;
+    const c = new THREE.Group();
+    const box = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.4, 1.6), wood); box.position.y = 0.7;
+    const lid = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.5, 1.7), gold); lid.position.y = 1.6;
+    const glow = new THREE.Mesh(new THREE.SphereGeometry(2.5, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffd23f', transparent: true, opacity: 0.15, depthWrite: false })); glow.position.y = 1;
+    c.add(box, lid, glow); c.position.set(x, deepFloor(x, z), z); c.rotation.y = rand(0, 3);
+    scene.add(c); chests.push({ g: c, alive: true, back: 0 });
+  }
+  // glowing jellyfish
+  const jellyCols = ['#ff7af5', '#7af5ff', '#b6ff7a', '#ffd27a'];
+  for (let i = 0; i < 26; i++) {
+    const j = new THREE.Group();
+    const col = jellyCols[i % 4];
+    const bell = new THREE.Mesh(new THREE.SphereGeometry(1.4, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.7 }));
+    j.add(bell);
+    for (let k = 0; k < 5; k++) { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 3.5), new THREE.MeshBasicMaterial({ color: col })); t.position.set(Math.cos(k * 1.26) * 0.8, -1.7, Math.sin(k * 1.26) * 0.8); j.add(t); }
+    const a = rand(0, Math.PI * 2), r = rand(50, DEEP_R - 30);
+    j.position.set(Math.cos(a) * r, DEEP_Y + rand(10, 80), Math.sin(a) * r);
+    j.userData = { base: j.position.y, ph: rand(0, 6), drift: rand(-1, 1) };
+    scene.add(j); deep.jellies.push(j);
+  }
+  // schools of little fish
+  const fishGeo = new THREE.ConeGeometry(0.35, 1.3, 5); fishGeo.rotateX(Math.PI / 2);
+  for (let sIdx = 0; sIdx < 6; sIdx++) {
+    const mesh = new THREE.InstancedMesh(fishGeo, new THREE.MeshLambertMaterial({ color: ['#ffb347', '#6ec6ff', '#c0c0ff', '#ffef7a', '#ff8fa3', '#9effa0'][sIdx] }), 30);
+    scene.add(mesh);
+    const a = rand(0, Math.PI * 2), r = rand(60, 350);
+    deep.fish.push({ mesh, cx: Math.cos(a) * r, cz: Math.sin(a) * r, cy: DEEP_Y + rand(12, 50), R: rand(14, 30), sp: rand(0.3, 0.6) * (Math.random() < 0.5 ? 1 : -1), off: [...Array(30)].map(() => [rand(-4, 4), rand(-3, 3), rand(-4, 4)]) });
+  }
+  // the bubble column = the way home
+  const bg = new THREE.BufferGeometry(), bp = [];
+  for (let i = 0; i < 400; i++) bp.push(rand(-5, 5), DEEP_Y + rand(0, 150), rand(-5, 5));
+  bg.setAttribute('position', new THREE.Float32BufferAttribute(bp, 3));
+  deep.bubbles = new THREE.Points(bg, new THREE.PointsMaterial({ color: '#e8fbff', size: 0.9 }));
+  scene.add(deep.bubbles);
+  // THE ANGLER TITAN: lives in the trench, lures you in with its glowing light
+  const g = new THREE.Group(), skin = new THREE.MeshLambertMaterial({ color: '#2a2438', flatShading: true });
+  const body = new THREE.Mesh(new THREE.SphereGeometry(9, 14, 10), skin); body.scale.set(1, 0.85, 1.2); g.add(body);
+  const jaw = new THREE.Mesh(new THREE.SphereGeometry(8.5, 14, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#1a1424' })); jaw.position.set(0, -1, 4); g.add(jaw);
+  const toothM = new THREE.MeshLambertMaterial({ color: '#f4f1e0' });
+  for (let i = 0; i < 12; i++) { const t = new THREE.Mesh(new THREE.ConeGeometry(0.5, 3, 4), toothM); const a = (i / 11 - 0.5) * 2.4; t.position.set(Math.sin(a) * 7, -1.5, 5 + Math.cos(a) * 5.5); t.rotation.x = Math.PI; g.add(t); }
+  const eyeM = new THREE.MeshBasicMaterial({ color: '#d6ff5a' });
+  for (const sx of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), eyeM); e.position.set(sx * 5, 3, 8); g.add(e); }
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.4, 12), skin); rod.position.set(0, 12, 6); rod.rotation.x = 0.7; g.add(rod);
+  const lure = new THREE.Mesh(new THREE.SphereGeometry(1.4, 10, 8), new THREE.MeshBasicMaterial({ color: '#b6ffef' })); lure.position.set(0, 16, 11); g.add(lure);
+  const lureGlow = new THREE.Mesh(new THREE.SphereGeometry(5, 10, 8), new THREE.MeshBasicMaterial({ color: '#b6ffef', transparent: true, opacity: 0.2, depthWrite: false })); lureGlow.position.copy(lure.position); g.add(lureGlow);
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(5, 8, 4), skin); tail.rotation.x = -Math.PI / 2; tail.position.z = -13; g.add(tail);
+  g.position.set(TRENCH.x, DEEP_Y - 40, TRENCH.z); scene.add(g);
+  Object.assign(angler, { g, tail, health: SUB.anglerHealth, dead: false, deadT: 0, yaw: 0, seen: false, home: g.position.clone() });
+}
+const DEEP_FACTS = {
+  enter: { title: '🌊 The Deep Sea', text: 'Sunlight only reaches about 200 meters down. Below that the ocean is pitch black and freezing cold, and the water pushes on you super hard. That push is called <b>pressure</b>. Real subs need thick, strong hulls so they don&#39;t get squished!' },
+  jelly: { title: '🪼 Glowing Jellyfish', text: 'Lots of deep sea animals make their own light! It&#39;s called <b>bioluminescence</b>. Jellyfish don&#39;t have a brain, a heart, or bones.' },
+  angler: { title: '🎣 Angler Titan', text: 'Based on the real <b>anglerfish</b>! It has a glowing lure on its head, like a fishing rod. Little fish swim toward the light... and CHOMP!' },
+  ruins: { title: '🏛️ Sunken Ruins', text: 'An old city from before the tripods came. In real life, sunken ships and buildings turn into <b>reefs</b>: coral grows on them and fish move in!' },
+  trench: { title: '🕳️ The Trench', text: 'The deepest place in the real ocean is the <b>Mariana Trench</b>. It is deeper than Mount Everest is tall!' },
+};
+const seenDeep = new Set();
+function deepFact(k) { if (seenDeep.has(k)) return; seenDeep.add(k); FACTS.push(DEEP_FACTS[k]); factsKnown = FACTS.length; toast(`📖 New journal page: <b>${DEEP_FACTS[k].title}</b> (J)`, 4); }
+let subVel = new THREE.Vector3(), subYaw = 0;
+function enterSea() {
+  jack.inSea = true; jack.sneaking = false;
+  jack.group.visible = false; subMesh.visible = true; dockSub.visible = false;
+  jack.pos.set(0, DEEP_Y + 30, 12); subVel.set(0, 0, 0); subYaw = Math.PI;
+  scene.fog.near = 10; scene.fog.far = 170;
+  toast('🚢 The sub dives through the secret tunnel to the DEEP SEA WORLD! WASD/stick = swim, look up or down to dive, Space = up, C = down, FIRE = torpedo.', 7);
+  setTimeout(() => deepFact('enter'), 7200);
+}
+function leaveSea(died) {
+  jack.inSea = false; subMesh.visible = false; dockSub.visible = true; jack.group.visible = true;
+  jack.pos.set(SUBBAY.x - 10, heightAt(SUBBAY.x - 10, SUBBAY.z) + 1, SUBBAY.z); jack.vel.set(0, 0, 0);
+  scene.fog.near = 140; scene.fog.far = 520; scene.background.set('#9fd3f5'); scene.fog.color.set('#bfe0f2');
+  if (!died) toast('🚢 Back in the Last City&#39;s Sub Bay!', 3);
+}
+function nearChest() { return chests.find(c => c.alive && jack.pos.distanceTo(c.g.position) < 9) || null; }
+function nearExit() { return Math.hypot(jack.pos.x, jack.pos.z) < 12; }
+function seaAction() {
+  const c = nearChest();
+  if (c) { c.alive = false; c.g.visible = false; c.back = 120; jack.ore += SUB.chestOre; jack.samples += 1; toast(`💰 TREASURE! +${SUB.chestOre} ore and +1 sample!`, 3); return; }
+  if (nearExit()) { leaveSea(false); return; }
+  toast('Swim to the bubble column ⚪ (white dot on the radar) and press E to go home.', 3);
+}
+function seaPrompt() {
+  if (nearChest()) return 'Press E (✋) to open the TREASURE CHEST! 💰';
+  if (nearExit()) return 'Press E (✋) to ride the bubbles back home 🫧';
+  return '🚢 Sub: FIRE = torpedo · Space = up · C = down · E at the bubbles = go home';
+}
+const torpGeo = new THREE.CapsuleGeometry(0.35, 1.6, 4, 8); torpGeo.rotateX(Math.PI / 2);
+const torpMat = new THREE.MeshBasicMaterial({ color: '#ff9f43' });
+function torpedo() {
+  if (jack.fireCooldown > 0) return;
+  jack.fireCooldown = 0.45;
+  const dir = new THREE.Vector3(); camera.getWorldDirection(dir);
+  const m = new THREE.Mesh(torpGeo, torpMat); m.position.copy(jack.pos).addScaledVector(dir, 5); m.lookAt(m.position.clone().add(dir));
+  scene.add(m); deep.torps.push({ m, vel: dir.multiplyScalar(70), life: 2.5 });
+}
+function updateDeepFog(dt) {
+  const depth = Math.min(1, (DEEP_Y + 150 - jack.pos.y) / 220);
+  scene.background.set('#1c6fa8').lerp(new THREE.Color('#02081a'), depth);
+  scene.fog.color.copy(scene.background); scene.fog.near = 10; scene.fog.far = 200 - depth * 70;
+  const b = jack.pos.y < DEEP_Y - 15 ? '🕳️ The Trench' : Math.hypot(jack.pos.x - RUINS.x, jack.pos.z - RUINS.z) < 70 ? '🏛️ Sunken Ruins' : '🌊 Deep Sea World';
+  $('biome').textContent = b;
+  if (b === '🕳️ The Trench') deepFact('trench');
+  if (b === '🏛️ Sunken Ruins') deepFact('ruins');
+}
+function updateDeep(dt, time) {
+  // things that move even when you're not there
+  deep.kelp.forEach((k, i) => { k.rotation.z = Math.sin(time * 0.8 + i) * 0.12; });
+  deep.bubbles.position.y = (time * 18) % 30;
+  for (const c of chests) if (!c.alive) { c.back -= dt; if (c.back <= 0) { c.alive = true; c.g.visible = true; } }
+  if (!jack.inSea) return;
+  jack.fireCooldown -= dt;
+  // ---- drive the sub
+  let mx = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + touch.mx;
+  let mz = (keys.KeyS ? 1 : 0) - (keys.KeyW ? 1 : 0) + touch.my;
+  const len = Math.hypot(mx, mz); if (len > 1) { mx /= len; mz /= len; }
+  const fwd = new THREE.Vector3(); camera.getWorldDirection(fwd);
+  const right = new THREE.Vector3(Math.cos(camYaw), 0, -Math.sin(camYaw));
+  const want = new THREE.Vector3().addScaledVector(fwd, -mz).addScaledVector(right, mx).multiplyScalar(SUB.speed * ((keys.ShiftLeft || touch.sprint) ? 1.6 : 1));
+  if (keys.Space || touch.jump) { want.y += SUB.speed * 0.7; jack.sneaking = false; }
+  if (keys.KeyC || jack.sneaking) want.y -= SUB.speed * 0.7;
+  subVel.lerp(want, Math.min(1, dt * 2));
+  jack.pos.addScaledVector(subVel, dt);
+  const r = Math.hypot(jack.pos.x, jack.pos.z); if (r > DEEP_R) { jack.pos.x *= DEEP_R / r; jack.pos.z *= DEEP_R / r; }
+  jack.pos.y = Math.min(DEEP_Y + 140, Math.max(deepFloor(jack.pos.x, jack.pos.z) + 2.5, jack.pos.y));
+  if (Math.hypot(subVel.x, subVel.z) > 1) subYaw = Math.atan2(subVel.x, subVel.z);
+  subMesh.position.copy(jack.pos);
+  subMesh.rotation.set(0, 0, 0); subMesh.rotateY(subYaw); subMesh.rotateX(-Math.max(-0.5, Math.min(0.5, subVel.y / SUB.speed)));
+  subMesh.children[0].userData.prop.rotation.z += dt * (5 + subVel.length());
+  // ---- jellyfish
+  seaHurt = true;
+  for (const j of deep.jellies) {
+    j.position.y = j.userData.base + Math.sin(time * 0.8 + j.userData.ph) * 4;
+    j.position.x += j.userData.drift * dt; j.scale.y = 1 + Math.sin(time * 3 + j.userData.ph) * 0.15;
+    const d = j.position.distanceTo(jack.pos);
+    if (d < 45) deepFact('jelly');
+    if (d < 4.5 && j.visible) hurtJack(SUB.jellySting * dt);
+  }
+  // ---- fish schools swim in circles
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S1 = new THREE.Vector3(1, 1, 1), P = new THREE.Vector3();
+  for (const f of deep.fish) {
+    const a = time * f.sp;
+    for (let i = 0; i < 30; i++) {
+      const o = f.off[i], aa = a + i * 0.02;
+      P.set(f.cx + Math.cos(aa) * f.R + o[0], f.cy + o[1] + Math.sin(time + i) * 0.5, f.cz + Math.sin(aa) * f.R + o[2]);
+      Q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -aa + (f.sp > 0 ? 0 : Math.PI));
+      M.compose(P, Q, S1); f.mesh.setMatrixAt(i, M);
+    }
+    f.mesh.instanceMatrix.needsUpdate = true;
+  }
+  // ---- the Angler Titan
+  const A = angler;
+  if (A.dead) { A.deadT += dt; if (A.deadT > 90) { A.dead = false; A.health = SUB.anglerHealth; A.g.visible = true; A.g.position.copy(A.home); } }
+  else {
+    const d = A.g.position.distanceTo(jack.pos);
+    if (d < 140 && !A.seen) { A.seen = true; deepFact('angler'); toast('🎣 A glowing light in the dark... it&#39;s the <b>ANGLER TITAN</b>! Torpedo it!', 5); }
+    let goal = d < 130 ? jack.pos : A.home;
+    const dir = goal.clone().sub(A.g.position); const dl = dir.length();
+    if (dl > 17) A.g.position.addScaledVector(dir.normalize(), Math.min(dl - 17, (d < 130 ? 15 : 8) * dt));
+    A.g.lookAt(goal.x, A.g.position.y + (goal.y - A.g.position.y) * 0.3, goal.z);
+    A.tail.rotation.y = Math.sin(time * 4) * 0.4;
+    if (d < 19) hurtJack(SUB.anglerBite * dt);
+  }
+  seaHurt = false;
+  // ---- torpedoes
+  for (let i = deep.torps.length - 1; i >= 0; i--) {
+    const t = deep.torps[i];
+    t.m.position.addScaledVector(t.vel, dt); t.life -= dt;
+    let hit = false;
+    if (!A.dead && t.m.position.distanceTo(A.g.position) < 13) {
+      hit = true; A.health -= SUB.torpedoDamage;
+      if (A.health <= 0) { A.dead = true; A.deadT = 0; A.g.visible = false; jack.samples += 4; toast('🏆 You beat the ANGLER TITAN! +4 samples! It will come back later...', 5); }
+    }
+    for (const j of deep.jellies) if (j.visible && t.m.position.distanceTo(j.position) < 2.5) { hit = true; j.visible = false; setTimeout(() => { j.visible = true; }, 30000); }
+    if (hit || t.life <= 0 || t.m.position.y < deepFloor(t.m.position.x, t.m.position.z)) { scene.remove(t.m); deep.torps.splice(i, 1); }
+  }
+}
+
 // ---------------------------------------------------------------- THE LAST CITY + SURVIVORS
 // Before the game: the tripods destroyed humanity. Jack can only save what's left.
 const CITY_R = SURV.citySize;
@@ -839,6 +1115,7 @@ const city = { walls: [], houses: [], sign: null };
     if (GATES.some(gA => Math.abs(Math.atan2(Math.sin(a - gA), Math.cos(a - gA))) < 0.15)) { houseSpots.push([Math.cos(a + 0.3) * r, Math.sin(a + 0.3) * r]); continue; }
     houseSpots.push([Math.cos(a) * r, Math.sin(a) * r]);
   }
+  for (let k = houseSpots.length - 1; k >= 0; k--) if (Math.hypot(houseSpots[k][0] - SUBBAY.x, houseSpots[k][1] - SUBBAY.z) < 11) houseSpots[k] = [houseSpots[k][0] * 0.55, houseSpots[k][1] * 0.55 + 8];
   for (let k = houseSpots.length - 1; k >= 0; k--) if (Math.abs(houseSpots[k][0] - AQ.x) < 16 && Math.abs(houseSpots[k][1] - AQ.z) < 11) houseSpots[k] = [-houseSpots[k][0] * 0.9 + 6, -houseSpots[k][1] * 0.9 - 4];
   const colors = ['#c9774a', '#d8b36a', '#7a9cc6', '#b05d5d', '#8fb07a', '#c7a0d0'];
   houseSpots.forEach(([x, z], i) => {
@@ -933,7 +1210,7 @@ function updateSurvivors(dt, time) {
       if (d < 40) s.g.lookAt(jack.pos.x, s.pos.y, jack.pos.z);
     } else if (s.state === 'follow') {
       followIdx++;
-      if (!jack.inSpace && !launching) {
+      if (!jack.inSpace && !jack.inSea && !launching) {
         const d = Math.hypot(s.pos.x - jack.pos.x, s.pos.z - jack.pos.z);
         if (d > 3 + followIdx * 2) { goal = jack.pos; speed = d > 40 ? 22 : JACK.sprintSpeed * 0.95; }
         if (d > 150) s.pos.set(jack.pos.x - 3, 0, jack.pos.z - 3);
@@ -1229,7 +1506,7 @@ function updateTripod(t, dt, time) {
   t.stateT += dt;
   let speed = 0, goal = null;
   const dJack = Math.hypot(jack.pos.x - t.pos.x, jack.pos.z - t.pos.z);
-  const canSee = !jack.dead && !jack.inSpace && !launching && dJack < TRI.seeDistance && !(jack.sneaking && inTallGrass(jack.pos.x, jack.pos.z)) && Math.hypot(jack.pos.x, jack.pos.z) > CITY_R + 2;
+  const canSee = !jack.dead && !jack.inSpace && !jack.inSea && !launching && dJack < TRI.seeDistance && !(jack.sneaking && inTallGrass(jack.pos.x, jack.pos.z)) && Math.hypot(jack.pos.x, jack.pos.z) > CITY_R + 2;
   if (t.state === 'arrive') {
     // falls from the sky like a red meteor from Mars
     t.alt = Math.max(0, t.alt - dt * 120);
@@ -1363,7 +1640,7 @@ function updateLavanac(dt, time) {
   }
   lav.t += dt;
   const dJack = Math.hypot(jack.pos.x - lav.home.x, jack.pos.z - lav.home.z);
-  if (!jack.inSpace && !launching && dJack < LAVA.wakeDistance) {
+  if (!jack.inSpace && !jack.inSea && !launching && dJack < LAVA.wakeDistance) {
     if (!lav.awake) toast('🌋 The volcano RUMBLES... <b>LAVANAC</b> is awake!', 4);
     lav.awake = true;
   }
@@ -1495,7 +1772,7 @@ function updateCrawler(c, dt, time) {
   }
   const dJack = Math.hypot(jack.pos.x - c.pos.x, jack.pos.z - c.pos.z);
   const hidden = jack.sneaking && inTallGrass(jack.pos.x, jack.pos.z);
-  const canSee = !jack.dead && !jack.inSpace && !launching && !jack.swimming && dJack < (hidden ? 10 : c.info.see) && Math.hypot(jack.pos.x, jack.pos.z) > CITY_R + 2;
+  const canSee = !jack.dead && !jack.inSpace && !jack.inSea && !launching && !jack.swimming && dJack < (hidden ? 10 : c.info.see) && Math.hypot(jack.pos.x, jack.pos.z) > CITY_R + 2;
   if (!seenCrawl.has(c.kind) && dJack < 90 && !jack.inSpace) {
     seenCrawl.add(c.kind);
     FACTS.push({ title: '🐾 ' + c.info.name, text: c.info.fact });
@@ -1758,7 +2035,7 @@ function updateArmy(dt, time) {
   let fi = 0;
   for (const s of soldiers) {
     let goal = null, speed = 0;
-    if (armyMode === 'follow' && !jack.inSpace && !launching) {
+    if (armyMode === 'follow' && !jack.inSpace && !jack.inSea && !launching) {
       fi++;
       const d = Math.hypot(s.pos.x - jack.pos.x, s.pos.z - jack.pos.z);
       if (d > 4 + fi * 1.5) { goal = jack.pos; speed = d > 40 ? 26 : 15; }
@@ -1900,7 +2177,7 @@ function updateTamedTitan(t, dt, time) {
     speed = t.moving ? 1 : 0;
   } else {
     // follow Jack and fight anything nearby
-    if (!jack.inSpace && !launching) {
+    if (!jack.inSpace && !jack.inSea && !launching) {
       const d = Math.hypot(jack.pos.x - t.pos.x, jack.pos.z - t.pos.z);
       if (d > 28) { goal = jack.pos; speed = d > 80 ? GRASS_TITAN.chaseSpeed * 1.5 : GRASS_TITAN.chaseSpeed; }
       if (d > 300) t.pos.set(jack.pos.x - 40, 0, jack.pos.z - 40);
@@ -2037,7 +2314,7 @@ function toast(msg, secs = 3) { $('toast').innerHTML = msg; $('toast').style.opa
 
 // ---------------------------------------------------------------- actions
 let mining = null, mineT = 0;
-function nearCamp() { return !jack.inSpace && Math.hypot(jack.pos.x - CAMP.x, jack.pos.z - CAMP.z) < 14 && Math.hypot(jack.pos.x - PAD.x, jack.pos.z - PAD.z) > 6; }
+function nearCamp() { return !jack.inSpace && !jack.inSea && Math.hypot(jack.pos.x - CAMP.x, jack.pos.z - CAMP.z) < 14 && Math.hypot(jack.pos.x - PAD.x, jack.pos.z - PAD.z) > 6; }
 function nearestRock() {
   let best = null, bd = 4.5;
   for (const r of oreRocks) if (r.alive) {
@@ -2063,6 +2340,8 @@ function action() {
   if (jack.dead) return;
   if ($('lab').style.display === 'block') { closePanels(); return; }
   if (launching) return;
+  if (jack.inSea) { seaAction(); return; }
+  if (nearSubBay()) { enterSea(); return; }
   if (rodeo) { rodeo.tame += TAMING.tapPower; return; }
   if (riding) { if (clock.elapsedTime > (riding.tamedAt || 0) + 3) dismount(); return; }
   if (piloting) { exitMech(); return; }
@@ -2097,6 +2376,7 @@ function action() {
   if (r && !mining) { mining = r; mineT = 0; }
 }
 function fire() {
+  if (jack.inSea) { torpedo(); return; }
   if (piloting) { mechFire(); return; }
   if (riding) { titanFire(riding, null); return; }
   if (!jack.built.has('suit') || jack.dead || jack.fireCooldown > 0) return;
@@ -2198,7 +2478,7 @@ function toggleJournal() {
 // ---------------------------------------------------------------- update: Jack
 const tmp = new THREE.Vector3();
 function updateJack(dt, time) {
-  if (jack.dead || launching || rodeo) return;
+  if (jack.dead || launching || rodeo || jack.inSea) return;
   let mx = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + touch.mx;
   let mz = (keys.KeyS ? 1 : 0) - (keys.KeyW ? 1 : 0) + touch.my;
   const len = Math.hypot(mx, mz);
@@ -2308,7 +2588,7 @@ function updateTitan(t, dt, time) {
   t.stateT += dt;
   t.sampleCooldown = Math.max(0, t.sampleCooldown - dt);
   const dx = jack.pos.x - t.pos.x, dz = jack.pos.z - t.pos.z, d = Math.hypot(dx, dz);
-  const sees = !jack.dead && !jack.inSpace && !launching && !jackHiddenFrom(t, d) && Math.hypot(jack.pos.x - CAMP.x, jack.pos.z - CAMP.z) > 30;
+  const sees = !jack.dead && !jack.inSpace && !jack.inSea && !launching && !jackHiddenFrom(t, d) && Math.hypot(jack.pos.x - CAMP.x, jack.pos.z - CAMP.z) > 30;
   let speed = 0, goal = null;
 
   if (t.state === 'wander') {
@@ -2371,6 +2651,8 @@ function updateTitan(t, dt, time) {
 }
 function hurtJack(n) {
   if (jack.dead || creative) return;
+  if (jack.inSea && !seaHurt) return; // nothing on land can reach you deep in the sea
+  if (jack.inSea) n *= SUB.armor;
   if (piloting) n *= MECH.armor;
   if (riding) n *= 0.5;
   jack.health -= n; jack.hurtFlash = 0.25;
@@ -2380,6 +2662,7 @@ function hurtJack(n) {
     if (rodeo) endRodeo(false); riding = null;
     toast('💥 Jack got zapped! Back to camp in 3...', 3);
     setTimeout(() => {
+      if (jack.inSea) leaveSea(true);
       jack.dead = false; jack.health = jack.maxHealth; jack.hunger = Math.max(jack.hunger, 60); jack.pos.set(0, CAMP.y, 10); jack.inSpace = false; jack.vel.set(0, 0, 0);
       toast('You\'re safe in the Last City. Tip: sneak (C) in tall grass to hide!', 4);
     }, 3000);
@@ -2430,7 +2713,9 @@ function updateHUD() {
   if (!mining) {
     let p = '';
     if (launching) { $('prompt').textContent = ''; } else {
-    if (rodeo) { const n = Math.max(0, Math.min(100, Math.round(rodeo.tame))); p = `🤠 HOLD ON! TAP E (✋) FAST! Taming: ${'🟩'.repeat(Math.round(n / 10))}${'⬜'.repeat(10 - Math.round(n / 10))} ${n}% ⏱️ ${Math.ceil(TAMING.holdOnTime - rodeo.time)}`; }
+    if (jack.inSea) p = seaPrompt();
+    else if (nearSubBay()) p = 'Press E (✋) to board the SUBMARINE and dive to the deep sea! 🚢';
+    else if (rodeo) { const n = Math.max(0, Math.min(100, Math.round(rodeo.tame))); p = `🤠 HOLD ON! TAP E (✋) FAST! Taming: ${'🟩'.repeat(Math.round(n / 10))}${'⬜'.repeat(10 - Math.round(n / 10))} ${n}% ⏱️ ${Math.ceil(TAMING.holdOnTime - rodeo.time)}`; }
     else if (riding) p = '🦎 Riding YOUR Grass Titan! Click/FIRE = mouth laser · E = hop off';
     else if (nearTamedTitan()) p = 'Press E (✋) to climb on and RIDE your titan! 🦎';
     else if (piloting) p = `🤖 Piloting the ${MECH.name}! Click/FIRE = cannons · E = climb out`;
@@ -2459,7 +2744,11 @@ function updateHUD() {
     if (d > R - 4) { px *= (R - 4) / d; pz *= (R - 4) / d; }
     radar.fillStyle = c; radar.beginPath(); radar.arc(R - px, R - pz, s, 0, 7); radar.fill();
   };
-  if (jack.inSpace) {
+  if (jack.inSea) {
+    dot(0, 0, '#ffffff', 6);
+    if (!angler.dead) dot(angler.g.position.x, angler.g.position.z, '#ff4040', 7);
+    for (const c of chests) if (c.alive && Math.hypot(c.g.position.x - jack.pos.x, c.g.position.z - jack.pos.z) < 160) dot(c.g.position.x, c.g.position.z, '#ffd23f', 4);
+  } else if (jack.inSpace) {
     for (const b of spaceBodies) dot(b.x, b.z, b.color, 6);
     dot(manta.group.position.x, manta.group.position.z, '#b98cff', 5);
   } else {
@@ -2480,11 +2769,12 @@ function updateHUD() {
 
 // ---------------------------------------------------------------- camera
 function updateCamera() {
-  const dist = piloting || riding ? 34 : 11, h = piloting ? 14 : riding ? 12 : 3;
+  const dist = jack.inSea ? 16 : piloting || riding ? 34 : 11, h = piloting ? 14 : riding ? 12 : 3;
   const cx = jack.pos.x + Math.sin(camYaw) * Math.cos(camPitch) * dist;
   const cz = jack.pos.z + Math.cos(camYaw) * Math.cos(camPitch) * dist;
   let cy = jack.pos.y + h + Math.sin(camPitch) * dist;
-  if (!jack.inSpace) cy = Math.max(cy, heightAt(cx, cz) + 1);
+  if (jack.inSea) cy = Math.max(cy, deepFloor(cx, cz) + 2);
+  else if (!jack.inSpace) cy = Math.max(cy, heightAt(cx, cz) + 1);
   else { const b = spaceBodyAt(cx, cz); if (b) cy = Math.max(cy, spaceGroundY(b, cx, cz) + 1); }
   camera.position.set(cx, cy, cz);
   camera.lookAt(jack.pos.x, jack.pos.y + (piloting || riding ? 14 : 2.5), jack.pos.z);
@@ -2514,6 +2804,7 @@ function loop() {
     updateHunger(dt, time);
     updateArmy(dt, time);
     updateAquarium(dt, time);
+    updateDeep(dt, time);
     updateRaid(dt, time);
     updateShots(dt);
     updateSpace(dt, time);
@@ -2570,11 +2861,11 @@ function saveGame() {
     const data = {
       ore: jack.ore, samples: jack.samples, food: jack.food, rescued: jack.rescued, researched: jack.researched,
       built: [...jack.built], hunger: jack.hunger, health: jack.health,
-      pos: jack.inSpace || launching ? null : [jack.pos.x, jack.pos.z],
+      pos: jack.inSpace || jack.inSea || launching ? null : [jack.pos.x, jack.pos.z],
       babyEaten: baby.eaten, babyTamed: baby.tamed, soldiers: soldiers.length, armyMode, tamedTitans: titans.filter(t => t.tamed).length, aquarium: [...aquarium.caught],
       survivors: survivors.map(sv => sv.state === 'home' ? 'home' : 'hiding'),
       facts: FACTS.slice(0, factsKnown).map(f => [f.title, f.text]),
-      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod,
+      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep],
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (e) { /* saving isn't allowed here; the game still works */ }
@@ -2598,7 +2889,7 @@ function applySave(d) {
   titans.slice(0, d.tamedTitans || 0).forEach((t, i) => { t.tamed = true; t.state = 'tamed'; t.beam.visible = false; t.pos.set(CITY_R + 25 + i * 25, 0, CITY_R + 25); });
   if (d.facts && d.facts.length) { FACTS.length = 0; for (const [title, text] of d.facts) FACTS.push({ title, text }); factsKnown = FACTS.length; }
   (d.visited || []).forEach(v => visited.add(v)); (d.visitedSpace || []).forEach(v => visitedSpace.add(v));
-  (d.seenSea || []).forEach(v => seenSea.add(v)); (d.seenCrawl || []).forEach(v => seenCrawl.add(v)); seenTripod = !!d.seenTripod;
+  (d.seenSea || []).forEach(v => seenSea.add(v)); (d.seenCrawl || []).forEach(v => seenCrawl.add(v)); seenTripod = !!d.seenTripod; (d.seenDeep || []).forEach(v => seenDeep.add(v));
 }
 // build something without paying for it (used when loading a save)
 function build_(id) {

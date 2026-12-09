@@ -73,3 +73,10 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - Catch the Coil Serpent, Mega Jaw and Deep Kraken. ??? (Cthulhu) is WAY too big for any aquarium.
 - The survivors LOVE it: they walk over, cheer with hearts, and give you ore as a thank-you.
 - Science: real aquariums like the Monterey Bay Aquarium help scientists study ocean animals and protect them.
+
+## Submarine + Deep Sea World (Patrick: "you could make a sub... go in a sea world")
+- A yellow submarine docks in the Sub Bay pool inside the Last City. Press E to dive through the secret tunnel.
+- The Deep Sea World: coral, kelp forests, schools of fish, glowing jellyfish (they sting!), sunken ruins with treasure chests (ore + samples), and a deep trench.
+- The ANGLER TITAN lives in the trench and lures you with its glowing light. Torpedo it (FIRE) for +4 samples.
+- Controls: WASD/stick swim, look up/down to dive, Space = up, C = down, E at the bubble column = go home.
+- Science pages: pressure and darkness in the deep sea, bioluminescence, anglerfish, shipwreck reefs, the Mariana Trench.
