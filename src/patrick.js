@@ -39,6 +39,8 @@ export const UNLOCKS = [
   { id: 'suit',     name: 'Power Suit',        ore: 6,  what: 'Armor, hand blasters (click or FIRE), and it can FLY! Hold jump in the air.' },
   // Patrick: get to space with a ROCKET and a jump jet.
   { id: 'rocket',   name: 'Rocket',            ore: 9, what: 'A launch pad and rocket in the Last City. Fly to SPACE!' },
+  // Patrick: "giant mechs that can fight and look awesome"
+  { id: 'mech',     name: 'Giant Mech',        ore: 12, what: 'A giant fighting robot parked in the Last City. Climb in with E!' },
   { id: 'scanner',  name: 'Titan Scanner',     ore: 5,  what: 'Shows every titan on your radar.' },
   { id: 'armor',    name: 'Titan Scale Armor', ore: 10, what: 'Armor made from titan scales. Even more health!' },
 ];
@@ -128,4 +130,16 @@ export const HUNGER = {
     { name: 'Quesadilla', emoji: '🫓', fills: 25 },
     { name: 'Steak',      emoji: '🥩', fills: 45 },
   ],
+};
+
+// GIANT MECH: climb in with E. Click (or FIRE) to blast the shoulder cannons.
+export const MECH = {
+  name: 'Striker Titan', // Patrick can name it! (placeholder until he picks)
+  size: 1,             // 1 is about 7 times taller than Jack
+  walkSpeed: 13,
+  runSpeed: 22,
+  cannonDamage: 45,    // how much one cannon blast hurts a monster
+  armor: 0.25,         // inside the mech, Jack only takes this much of the damage (0.25 = one quarter)
+  color: '#d9dde3',
+  glowColor: '#ff8a1c',
 };

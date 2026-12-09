@@ -3,7 +3,7 @@
 // researches them back at camp, and builds better tech.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER } from './patrick.js';
+import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH } from './patrick.js';
 
 // ---------------------------------------------------------------- setup
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -1010,6 +1010,7 @@ function nearRocket() {
 function nearStation() { return Math.hypot(jack.pos.x, jack.pos.z) < 34; }
 function nearManta() { return manta.cool <= 0 && jack.pos.distanceTo(manta.group.position) < 26; }
 function launch() {
+  if (piloting) exitMech();
   const toSpace = !jack.inSpace;
   launching = { t: 0, toSpace };
   jack.group.visible = false;
@@ -1559,6 +1560,93 @@ function updateHunger(dt, time) {
   $('food2').style.width = (jack.hunger / HUNGER.max * 100) + '%';
 }
 
+// ---------------------------------------------------------------- GIANT MECH (Patrick: "giant mechs that can fight and look awesome")
+let piloting = false;
+const mech = { group: new THREE.Group(), legs: [], arms: [], walkT: 0, cannonSide: 1 };
+{
+  const S = MECH.size;
+  const plate = new THREE.MeshLambertMaterial({ color: MECH.color, flatShading: true });
+  const dark = new THREE.MeshLambertMaterial({ color: '#2b2f36', flatShading: true });
+  const accent = new THREE.MeshLambertMaterial({ color: '#c23b2b', flatShading: true });
+  const glow = new THREE.MeshBasicMaterial({ color: MECH.glowColor });
+  const g = mech.group;
+  const box = (w, h, d, m, x, y, z, parent = g) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); parent.add(b); return b; };
+  // hips + torso
+  box(5, 2, 3, dark, 0, 9, 0);
+  const torso = box(7, 6, 4.5, plate, 0, 13, 0);
+  box(7.4, 1.2, 4.8, accent, 0, 11, 0);
+  const core = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 0.5, 20), glow); core.rotation.x = Math.PI / 2; core.position.set(0, 13.5, 2.3); g.add(core);
+  // head with a glowing visor
+  box(2.8, 2.2, 2.8, plate, 0, 17.2, 0);
+  box(2.4, 0.6, 0.2, glow, 0, 17.4, 1.45);
+  const antenna = box(0.2, 2, 0.2, dark, 1, 19, -0.5);
+  // shoulder cannons
+  for (const sx of [-1, 1]) {
+    box(2.6, 2.6, 3.4, plate, sx * 4.6, 16, 0);
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 5, 12), dark); barrel.rotation.x = Math.PI / 2; barrel.position.set(sx * 4.6, 17.8, 1.8); g.add(barrel);
+    const muzzle = new THREE.Mesh(new THREE.CircleGeometry(0.5, 12), glow); muzzle.position.set(sx * 4.6, 17.8, 4.31); g.add(muzzle);
+    // arms with giant fists
+    const arm = new THREE.Group(); arm.position.set(sx * 5, 15, 0);
+    box(1.8, 5, 1.8, dark, 0, -2.5, 0, arm);
+    box(2.2, 1, 2.2, accent, 0, -5, 0, arm);
+    box(2.6, 2.6, 2.6, plate, 0, -6.8, 0.2, arm);
+    g.add(arm); mech.arms.push(arm);
+    // legs
+    const leg = new THREE.Group(); leg.position.set(sx * 1.8, 9, 0);
+    box(2.2, 4.5, 2.4, plate, 0, -2.2, 0, leg);
+    box(1.8, 4.5, 2, dark, 0, -6, 0, leg);
+    box(3, 1, 4.4, plate, 0, -8.5, 0.6, leg);
+    g.add(leg); mech.legs.push(leg);
+  }
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  g.scale.setScalar(S);
+  g.visible = false;
+  scene.add(g);
+}
+function parkMech() {
+  const x = -12, z = 12;
+  mech.group.position.set(x, heightAt(x, z), z);
+  mech.group.rotation.y = Math.PI / 4;
+}
+function nearMech() {
+  return mech.group.visible && !piloting && !jack.inSpace && Math.hypot(jack.pos.x - mech.group.position.x, jack.pos.z - mech.group.position.z) < 8 * MECH.size;
+}
+function enterMech() {
+  piloting = true;
+  jack.pos.set(mech.group.position.x, mech.group.position.y, mech.group.position.z);
+  jack.group.visible = false;
+  toast(`🤖 You climbed into the <b>${MECH.name}</b>! Stomp around, and click (or FIRE) to blast the shoulder cannons!`, 5);
+}
+function exitMech() {
+  piloting = false;
+  jack.group.visible = true;
+  jack.pos.x += Math.sin(jack.yaw + Math.PI / 2) * 6; jack.pos.z += Math.cos(jack.yaw + Math.PI / 2) * 6;
+  toast('You climbed out of the mech.', 2);
+}
+function updateMechBody(moving, sprint, time) {
+  const g = mech.group;
+  g.position.copy(jack.pos);
+  g.rotation.y = jack.yaw;
+  if (moving && jack.onGround) mech.walkT += (sprint ? 6 : 4) * 0.016;
+  const sw = moving ? Math.sin(mech.walkT * 2) * 0.5 : 0;
+  mech.legs[0].rotation.x = sw; mech.legs[1].rotation.x = -sw;
+  mech.arms[0].rotation.x = -sw * 0.6; mech.arms[1].rotation.x = sw * 0.6;
+  g.position.y += moving ? Math.abs(Math.sin(mech.walkT * 2)) * 0.6 : 0;
+  // big stomps shake the camera a tiny bit
+  if (moving && Math.abs(Math.sin(mech.walkT * 2)) < 0.08) camera.position.y += 0.3;
+}
+const mechBoltGeo = new THREE.SphereGeometry(0.9, 10, 8), mechBoltMat = new THREE.MeshBasicMaterial({ color: MECH.glowColor });
+function mechFire() {
+  if (jack.dead || jack.fireCooldown > 0) return;
+  jack.fireCooldown = 0.35;
+  mech.cannonSide *= -1;
+  const dir = new THREE.Vector3(); camera.getWorldDirection(dir);
+  const from = new THREE.Vector3(mech.cannonSide * 4.6 * MECH.size, 17.8 * MECH.size, 4 * MECH.size).applyAxisAngle(new THREE.Vector3(0, 1, 0), jack.yaw).add(jack.pos);
+  const b = new THREE.Mesh(mechBoltGeo, mechBoltMat);
+  b.position.copy(from); scene.add(b);
+  bolts.push({ mesh: b, vel: dir.multiplyScalar(120), life: 2, dmg: MECH.cannonDamage });
+}
+
 // ---------------------------------------------------------------- blaster bolts
 const bolts = [];
 const boltGeo = new THREE.SphereGeometry(0.3, 8, 6);
@@ -1684,6 +1772,8 @@ function action() {
   if (jack.dead) return;
   if ($('lab').style.display === 'block') { closePanels(); return; }
   if (launching) return;
+  if (piloting) { exitMech(); return; }
+  if (nearMech()) { enterMech(); return; }
   if (nearRocket()) { launch(); return; }
   if (nearCamp()) { openLab(); return; }
   const meal = !jack.inSpace && nearestMeal();
@@ -1710,6 +1800,7 @@ function action() {
   if (r && !mining) { mining = r; mineT = 0; }
 }
 function fire() {
+  if (piloting) { mechFire(); return; }
   if (!jack.built.has('suit') || jack.dead || jack.fireCooldown > 0) return;
   jack.fireCooldown = 0.22;
   const dir = new THREE.Vector3();
@@ -1717,7 +1808,7 @@ function fire() {
   const b = new THREE.Mesh(boltGeo, boltMat);
   b.position.copy(jack.pos).add(new THREE.Vector3(0, 2, 0));
   scene.add(b);
-  bolts.push({ mesh: b, vel: dir.multiplyScalar(90), life: 1.6 });
+  bolts.push({ mesh: b, vel: dir.multiplyScalar(90), life: 1.6, dmg: POWER_SUIT.blasterDamage });
 }
 
 // ---------------------------------------------------------------- lab (research + build)
@@ -1767,6 +1858,7 @@ function build(id) {
   const u = UNLOCKS.find(x => x.id === id);
   if (!u || jack.ore < u.ore) return;
   jack.ore -= u.ore; jack.built.add(id);
+  if (id === 'mech') { mech.group.visible = true; parkMech(); }
   if (id === 'rocket') { rocket.visible = true; toast('🚀 The rocket is on its launch pad in the Last City!', 4); }
   if (id === 'suit') {
     jack.maxFuel = POWER_SUIT.flyFuel; jack.fuel = jack.maxFuel; jack.thrust = POWER_SUIT.flyPower;
@@ -1813,6 +1905,7 @@ function updateJack(dt, time) {
   if (jack.sneaking) speed *= 0.5;
   if (mining) speed = 0;
   if (jack.swimming) speed *= 0.45;
+  if (piloting) speed = sprint ? MECH.runSpeed : MECH.walkSpeed;
 
   // move relative to camera
   const sin = Math.sin(camYaw), cos = Math.cos(camYaw);
@@ -1844,7 +1937,7 @@ function updateJack(dt, time) {
   if (jack.inSpace) jack.fuel = jack.maxFuel; // the jump jet never runs out in space
   jack.pos.addScaledVector(jack.vel, dt);
   if (jack.inSpace) { keepInSpace(jack.pos); } else keepOnLand(jack.pos, 1000);
-  if (!jack.inSpace) cityWalls(jack.pos, jack.pos.y);
+  if (!jack.inSpace && !piloting) cityWalls(jack.pos, jack.pos.y);
   if (!jack.inSpace) for (const o of obstacles) {
     const dx = jack.pos.x - o.x, dz = jack.pos.z - o.z, d = Math.hypot(dx, dz);
     if (d < o.r + 0.5) { jack.pos.x = o.x + dx / d * (o.r + 0.5); jack.pos.z = o.z + dz / d * (o.r + 0.5); }
@@ -1880,6 +1973,7 @@ function updateJack(dt, time) {
 
   jack.group.position.copy(jack.pos);
   jack.group.rotation.y = jack.yaw;
+  if (piloting) updateMechBody(moving, sprint, time);
   jack.group.scale.y = jack.sneaking ? 0.75 : 1;
   const swing = moving && jack.onGround ? Math.sin(time * (sprint ? 14 : 9)) * 0.7 : 0;
   legs[0].rotation.x = swing; legs[1].rotation.x = -swing;
@@ -1964,9 +2058,11 @@ function updateTitan(t, dt, time) {
 }
 function hurtJack(n) {
   if (jack.dead || creative) return;
+  if (piloting) n *= MECH.armor;
   jack.health -= n; jack.hurtFlash = 0.25;
   if (jack.health <= 0) {
     jack.dead = true; jack.health = 0;
+    if (piloting) { piloting = false; jack.group.visible = true; parkMech(); }
     toast('💥 Jack got zapped! Back to camp in 3...', 3);
     setTimeout(() => {
       jack.dead = false; jack.health = jack.maxHealth; jack.hunger = Math.max(jack.hunger, 60); jack.pos.set(0, CAMP.y, 10); jack.inSpace = false; jack.vel.set(0, 0, 0);
@@ -1985,7 +2081,7 @@ function updateBolts(dt) {
     for (const t of titans) if (!t.dead) {
       const p = b.mesh.position;
       if (Math.hypot(p.x - t.pos.x, p.z - t.pos.z) < t.radius * 0.7 && p.y < t.pos.y + 16 * GRASS_TITAN.size) {
-        t.health -= POWER_SUIT.blasterDamage; hit = true;
+        t.health -= b.dmg; hit = true;
         if (t.state === 'wander') { t.state = 'chase'; t.stateT = 0; }
         if (t.health <= 0) {
           t.dead = true; t.deadT = 0; t.beam.visible = false;
@@ -1994,9 +2090,9 @@ function updateBolts(dt) {
         }
       }
     }
-    if (!hit) for (const t of tripods) if (!t.dead && b.mesh.position.distanceTo(t.headPos) < 7) { hit = true; damageTripod(t, POWER_SUIT.blasterDamage); }
-    if (!hit) for (const c of crawlers) if (!c.dead && b.mesh.position.distanceTo(tmp.set(c.pos.x, c.pos.y + c.h * 0.5, c.pos.z)) < c.r + 1) { hit = true; damageCrawler(c, POWER_SUIT.blasterDamage); break; }
-    if (!hit && !lav.dead && b.mesh.position.distanceTo(lav.group.position) < 22 * LAVA.size) { hit = true; damageLavanac(POWER_SUIT.blasterDamage); }
+    if (!hit) for (const t of tripods) if (!t.dead && b.mesh.position.distanceTo(t.headPos) < 7) { hit = true; damageTripod(t, b.dmg); }
+    if (!hit) for (const c of crawlers) if (!c.dead && b.mesh.position.distanceTo(tmp.set(c.pos.x, c.pos.y + c.h * 0.5, c.pos.z)) < c.r + 1) { hit = true; damageCrawler(c, b.dmg); break; }
+    if (!hit && !lav.dead && b.mesh.position.distanceTo(lav.group.position) < 22 * LAVA.size) { hit = true; damageLavanac(b.dmg); }
     if (hit || b.life <= 0 || b.mesh.position.y < heightAt(b.mesh.position.x, b.mesh.position.z)) {
       scene.remove(b.mesh); bolts.splice(i, 1);
     }
@@ -2019,7 +2115,9 @@ function updateHUD() {
   if (!mining) {
     let p = '';
     if (launching) { $('prompt').textContent = ''; } else {
-    if (nearRocket()) p = jack.inSpace ? 'Press E (✋) to fly the rocket HOME 🌍' : 'Press E (✋) to LAUNCH to space! 🚀';
+    if (piloting) p = `🤖 Piloting the ${MECH.name}! Click/FIRE = cannons · E = climb out`;
+    else if (nearMech()) p = `Press E (✋) to climb into the ${MECH.name}! 🤖`;
+    else if (nearRocket()) p = jack.inSpace ? 'Press E (✋) to fly the rocket HOME 🌍' : 'Press E (✋) to LAUNCH to space! 🚀';
     else if (nearCamp()) p = 'Press E (✋) for the Lab';
     else if (!jack.inSpace && nearestMeal()) { const m = nearestMeal(); p = `Press E (✋) to eat the ${m.food.emoji} ${m.food.name}`; }
     else if (nearSurvivor()) p = 'Press E (✋) to rescue the survivor!';
@@ -2062,14 +2160,14 @@ function updateHUD() {
 
 // ---------------------------------------------------------------- camera
 function updateCamera() {
-  const dist = 11, h = 3;
+  const dist = piloting ? 34 : 11, h = piloting ? 14 : 3;
   const cx = jack.pos.x + Math.sin(camYaw) * Math.cos(camPitch) * dist;
   const cz = jack.pos.z + Math.cos(camYaw) * Math.cos(camPitch) * dist;
   let cy = jack.pos.y + h + Math.sin(camPitch) * dist;
   if (!jack.inSpace) cy = Math.max(cy, heightAt(cx, cz) + 1);
   else { const b = spaceBodyAt(cx, cz); if (b) cy = Math.max(cy, spaceGroundY(b, cx, cz) + 1); }
   camera.position.set(cx, cy, cz);
-  camera.lookAt(jack.pos.x, jack.pos.y + 2.5, jack.pos.z);
+  camera.lookAt(jack.pos.x, jack.pos.y + (piloting ? 14 : 2.5), jack.pos.z);
   sun.position.set(jack.pos.x + 80, jack.pos.y + 140, jack.pos.z + 40);
   sun.target.position.copy(jack.pos);
 }
