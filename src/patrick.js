@@ -107,3 +107,12 @@ export const LAVANAC = {
   wakeDistance: 160,   // how close Jack can get before Lavanac wakes up
   reward: 10,          // how many samples you get for beating it
 };
+
+// CRAWLING CREATURES UPDATE (Patrick's update name!)
+export const CRAWLERS = {
+  dogPacks: 3,         // packs of giant dogs on the plains (3 dogs in each pack)
+  cats: 4,             // giant cats in the jungle (they sneak and POUNCE)
+  scorpions: 5,        // giant scorpions in the desert
+  bite: 15,            // how much a bite, scratch, or sting hurts Jack
+  bloopSize: 1,        // THE BLOOP: the sea behemoth. 1 is gigantic.
+};

@@ -3,7 +3,7 @@
 // researches them back at camp, and builds better tech.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA } from './patrick.js';
+import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL } from './patrick.js';
 
 // ---------------------------------------------------------------- setup
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -1330,6 +1330,174 @@ function updateLavanac(dt, time) {
   lav.heads.forEach((h, i) => { h.neck.rotation.z = Math.sin(time * 1.3 + i) * 0.15; });
 }
 
+// ---------------------------------------------------------------- CRAWLING CREATURES
+const crawlers = [];
+const CRAWL_INFO = {
+  dog: { name: 'Titan Dogs', biome: 'plains', hp: 120, speed: 15, see: 55, r: 3, h: 4.5,
+    fact: 'Giant dogs that hunt in <b>packs</b>, just like their wild cousins, <b>wolves</b>. A wolf pack is usually a family: a mom, a dad, and their pups. They work as a team to hunt animals much bigger than one wolf could catch alone!' },
+  cat: { name: 'Titan Cats', biome: 'jungle', hp: 160, speed: 20, see: 45, r: 3, h: 4,
+    fact: 'Giant jungle cats that sneak up and <b>POUNCE</b>. Real big cats like jaguars hunt the same way: creep slowly, then leap! A cat\'s whiskers help it feel its way in the dark.' },
+  scorpion: { name: 'Titan Scorpions', biome: 'desert', hp: 200, speed: 9, see: 40, r: 3.5, h: 3,
+    fact: 'Giant desert scorpions with a stinger on the tail. Scorpions have <b>8 legs</b>, so they are not insects. They are <b>arachnids</b>, like spiders! Real scorpions <b>glow blue</b> under a black light, and nobody is totally sure why.' },
+};
+function makeCrawler(kind, x, z, leader) {
+  const info = CRAWL_INFO[kind];
+  const g = new THREE.Group();
+  const mat = c => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
+  const legs = [];
+  const box = (w, h, d, c, x0, y0, z0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)); m.position.set(x0, y0, z0); g.add(m); return m; };
+  if (kind === 'dog' || kind === 'cat') {
+    const fur = kind === 'dog' ? ['#8a6a48', '#5a5550', '#c9a77a'][Math.floor(Math.random() * 3)] : ['#d9a33a', '#3a3a3a', '#c9762f'][Math.floor(Math.random() * 3)];
+    box(2.2, 2, 5, fur, 0, 3, 0);
+    const head = box(1.9, 1.8, 2, fur, 0, 4.4, 3);
+    box(1, 0.8, 1.2, kind === 'dog' ? '#3a2a1a' : '#f2c9b0', 0, 4, 4.3); // snout
+    for (const sx of [-1, 1]) {
+      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.1, 4), mat(fur)); ear.position.set(sx * 0.6, 5.7, 2.8); g.add(ear);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.2, 6, 5), new THREE.MeshBasicMaterial({ color: kind === 'cat' ? '#b6ff3a' : '#111' })); eye.position.set(sx * 0.55, 4.7, 4.02); g.add(eye);
+    }
+    const tail = box(0.4, 0.4, 3, fur, 0, 4, -3.6); tail.rotation.x = kind === 'cat' ? -0.9 : -0.5;
+    for (const [lx, lz] of [[-0.8, 1.8], [0.8, 1.8], [-0.8, -1.8], [0.8, -1.8]]) {
+      const leg = new THREE.Group(); leg.position.set(lx, 2.2, lz);
+      const l = new THREE.Mesh(new THREE.BoxGeometry(0.6, 2.2, 0.6), mat(fur)); l.position.y = -1.1; leg.add(l); g.add(leg); legs.push(leg);
+    }
+  } else {
+    const shell = '#3a2a22';
+    box(3, 1.2, 4, shell, 0, 1.6, 0);
+    box(2.2, 1, 1.6, shell, 0, 1.6, 2.6);
+    for (const sx of [-1, 1]) { // claws
+      const arm = box(0.5, 0.5, 2.4, shell, sx * 1.6, 1.6, 3.6); arm.rotation.y = sx * -0.4;
+      box(1.2, 0.8, 1.4, '#5a3a2a', sx * 2.1, 1.6, 5);
+    }
+    let ty = 2, tz = -2.4;
+    for (let i = 0; i < 5; i++) { box(0.8, 0.8, 1.2, shell, 0, ty, tz); ty += 0.9; tz -= 0.4 - i * 0.3; }
+    const sting = new THREE.Mesh(new THREE.ConeGeometry(0.4, 1.4, 6), new THREE.MeshBasicMaterial({ color: '#59d8ff' }));
+    sting.position.set(0, ty + 0.2, tz + 1); sting.rotation.x = 2.2; g.add(sting);
+    for (let i = 0; i < 4; i++) for (const sx of [-1, 1]) {
+      const leg = new THREE.Group(); leg.position.set(sx * 1.4, 1.6, 1.2 - i * 0.9);
+      const l = new THREE.Mesh(new THREE.BoxGeometry(2, 0.3, 0.3), mat(shell)); l.position.x = sx * 1; l.rotation.z = sx * -0.6; leg.add(l); g.add(leg); legs.push(leg);
+    }
+  }
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  g.scale.setScalar(1.5);
+  scene.add(g);
+  const c = { kind, info, group: g, legs, pos: new THREE.Vector3(x, heightAt(x, z), z), home: new THREE.Vector3(x, 0, z), target: new THREE.Vector3(x, 0, z), yaw: rand(0, 6.3), hp: info.hp, dead: false, deadT: 0, state: 'wander', atkT: 0, walkT: 0, leader, r: info.r * 1.5, h: info.h * 1.5, pounceT: 0 };
+  crawlers.push(c);
+  return c;
+}
+function spotIn(biome) {
+  for (let i = 0; i < 400; i++) {
+    const [x, z] = biome === 'plains' ? randPlains(60) : randLand(PLAINS_R);
+    if (biomeAt(x, z) === biome && heightAt(x, z) > WATER_Y + 1) return [x, z];
+  }
+  return randPlains(60);
+}
+for (let p = 0; p < CRAWL.dogPacks; p++) {
+  const [x, z] = spotIn('plains');
+  const lead = makeCrawler('dog', x, z, null);
+  makeCrawler('dog', x + 6, z + 4, lead); makeCrawler('dog', x - 6, z + 4, lead);
+}
+for (let i = 0; i < CRAWL.cats; i++) { const [x, z] = spotIn('jungle'); makeCrawler('cat', x, z, null); }
+for (let i = 0; i < CRAWL.scorpions; i++) { const [x, z] = spotIn('desert'); makeCrawler('scorpion', x, z, null); }
+const seenCrawl = new Set();
+function damageCrawler(c, n) {
+  c.hp -= n; c.state = 'chase';
+  if (c.leader) c.leader.state = 'chase'; // the pack helps!
+  crawlers.forEach(o => { if (o.leader === c) o.state = 'chase'; });
+  if (c.hp <= 0 && !c.dead) {
+    c.dead = true; c.deadT = 0; jack.samples += 1;
+    toast(`You beat a ${c.info.name.replace('Titan ', 'titan ').replace(/s$/, '')}! +1 sample 🦷`, 3);
+  }
+}
+function updateCrawler(c, dt, time) {
+  if (c.dead) {
+    c.deadT += dt; c.group.rotation.z = Math.min(Math.PI / 2, c.deadT * 2);
+    if (c.deadT > 60) { c.dead = false; c.hp = c.info.hp; c.state = 'wander'; c.group.rotation.z = 0; c.pos.set(c.home.x, 0, c.home.z); }
+    else { c.group.position.y = c.pos.y; return; }
+  }
+  const dJack = Math.hypot(jack.pos.x - c.pos.x, jack.pos.z - c.pos.z);
+  const hidden = jack.sneaking && inTallGrass(jack.pos.x, jack.pos.z);
+  const canSee = !jack.dead && !jack.inSpace && !launching && !jack.swimming && dJack < (hidden ? 10 : c.info.see) && Math.hypot(jack.pos.x, jack.pos.z) > CITY_R + 2;
+  if (!seenCrawl.has(c.kind) && dJack < 90 && !jack.inSpace) {
+    seenCrawl.add(c.kind);
+    FACTS.push({ title: '🐾 ' + c.info.name, text: c.info.fact });
+    factsKnown = FACTS.length;
+    toast(`🐾 Crawling Creature: <b>${c.info.name}</b>! 📖 New journal page (J)`, 4);
+  }
+  let goal = null, speed = 0;
+  if (c.state === 'wander') {
+    if (c.leader && !c.leader.dead) { goal = tmp.set(c.leader.pos.x + (c.home.x > c.leader.home.x ? 6 : -6), 0, c.leader.pos.z - 4).clone(); speed = c.leader.state === 'chase' ? c.info.speed : c.info.speed * 0.3; if (c.leader.state === 'chase') c.state = 'chase'; }
+    else {
+      if (Math.hypot(c.target.x - c.pos.x, c.target.z - c.pos.z) < 3) c.target.set(c.home.x + rand(-50, 50), 0, c.home.z + rand(-50, 50));
+      goal = c.target; speed = c.info.speed * 0.25;
+    }
+    if (canSee) { c.state = 'chase'; if (c.kind === 'cat') c.pounceT = 0; }
+  } else if (c.state === 'chase') {
+    goal = jack.pos;
+    if (c.kind === 'cat') {
+      // creep slowly... then POUNCE!
+      c.pounceT += dt;
+      speed = dJack < 18 && c.pounceT > 2 ? 34 : c.info.speed * 0.35;
+      if (dJack < 18 && c.pounceT > 2.6) c.pounceT = 0;
+    } else speed = c.info.speed;
+    if (dJack < c.r + 2.5) {
+      speed = 0;
+      c.atkT -= dt;
+      if (c.atkT <= 0) { c.atkT = 1; hurtJack(CRAWL.bite); }
+    }
+    if (!canSee && dJack > c.info.see * 1.6) c.state = 'wander';
+    if (jack.dead || jack.inSpace) c.state = 'wander';
+  }
+  if (goal) {
+    const want = Math.atan2(goal.x - c.pos.x, goal.z - c.pos.z);
+    let diff = want - c.yaw; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+    c.yaw += Math.sign(diff) * Math.min(Math.abs(diff), dt * 4);
+  }
+  if (speed) {
+    c.pos.x += Math.sin(c.yaw) * speed * dt; c.pos.z += Math.cos(c.yaw) * speed * dt;
+    keepOnLand(c.pos, SHORE_R - 30);
+    const r = Math.hypot(c.pos.x, c.pos.z); if (r < CITY_R + 4) { c.pos.x *= (CITY_R + 4) / r; c.pos.z *= (CITY_R + 4) / r; }
+    c.walkT += dt * speed * 0.5;
+  }
+  c.pos.y = heightAt(c.pos.x, c.pos.z);
+  const hop = c.kind === 'cat' && speed > 30 ? 3 : 0;
+  c.group.position.set(c.pos.x, c.pos.y + hop, c.pos.z);
+  c.group.rotation.y = c.yaw;
+  c.legs.forEach((l, i) => { if (c.kind === 'scorpion') l.rotation.y = Math.sin(c.walkT + i) * 0.3; else l.rotation.x = Math.sin(c.walkT + (i % 2 ? Math.PI : 0) + (i > 1 ? Math.PI : 0)) * 0.6; });
+}
+
+// ---------------------------------------------------------------- THE BLOOP (sea behemoth)
+const bloop = { group: new THREE.Group(), angle: 2.2, t: 0, seen: false };
+{
+  const S = 2.2 * CRAWL.bloopSize;
+  const skin = new THREE.MeshLambertMaterial({ color: '#1c3b4a', flatShading: true });
+  const g = bloop.group;
+  const body = new THREE.Mesh(new THREE.SphereGeometry(10, 16, 12), skin); body.scale.set(1.4, 0.8, 3.2); g.add(body);
+  const mouth = new THREE.Mesh(new THREE.TorusGeometry(5, 1.2, 8, 20), new THREE.MeshLambertMaterial({ color: '#6b1f2a' })); mouth.position.set(0, 0, 31); g.add(mouth);
+  const glow = new THREE.MeshBasicMaterial({ color: '#7dfcff' });
+  for (let i = 0; i < 14; i++) { const d = new THREE.Mesh(new THREE.SphereGeometry(0.9, 6, 5), glow); d.position.set(i % 2 ? 12 : -12, 2, 24 - i * 3.6); g.add(d); }
+  for (const sx of [-1, 1]) { const fin = new THREE.Mesh(new THREE.ConeGeometry(6, 18, 3), skin); fin.position.set(sx * 14, 0, 4); fin.rotation.z = sx * Math.PI / 2; fin.scale.z = 0.2; g.add(fin); }
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(8, 22, 4), skin); tail.rotation.x = -Math.PI / 2; tail.position.z = -38; tail.scale.x = 0.2; g.add(tail);
+  g.scale.setScalar(S);
+  scene.add(g);
+}
+function updateBloop(dt, time) {
+  bloop.t += dt; bloop.angle -= dt * 0.012;
+  const r = 960, x = Math.cos(bloop.angle) * r, z = Math.sin(bloop.angle) * r;
+  // it only rises up for a little while, every 50 seconds
+  const ph = (bloop.t % 50) / 50, rise = ph > 0.75 ? Math.sin((ph - 0.75) / 0.25 * Math.PI) : 0;
+  bloop.group.position.set(x, WATER_Y - 40 + rise * 42, z);
+  bloop.group.rotation.y = Math.atan2(Math.sin(bloop.angle), -Math.cos(bloop.angle));
+  bloop.group.rotation.x = -rise * 0.3;
+  const d = Math.hypot(jack.pos.x - x, jack.pos.z - z);
+  if (!bloop.seen && rise > 0.3 && d < 400 && !jack.inSpace) {
+    bloop.seen = true;
+    FACTS.push({ title: '🔊 THE BLOOP', text: 'A sea behemoth bigger than any whale. Real life: in 1997, underwater microphones heard a giant mystery sound scientists named <b>the Bloop</b>. It was louder than any animal. Scientists think it was probably a huge <b>iceberg cracking</b>... probably. 😏' });
+    factsKnown = FACTS.length;
+    toast('🔊 BLOOOOOP. The sea behemoth rises! 📖 New journal page (J)', 5);
+  }
+  if (rise > 0.3 && d < 70 && jack.swimming) hurtJack(40 * dt);
+}
+
 // ---------------------------------------------------------------- blaster bolts
 const bolts = [];
 const boltGeo = new THREE.SphereGeometry(0.3, 8, 6);
@@ -1763,6 +1931,7 @@ function updateBolts(dt) {
       }
     }
     if (!hit) for (const t of tripods) if (!t.dead && b.mesh.position.distanceTo(t.headPos) < 7) { hit = true; damageTripod(t, POWER_SUIT.blasterDamage); }
+    if (!hit) for (const c of crawlers) if (!c.dead && b.mesh.position.distanceTo(tmp.set(c.pos.x, c.pos.y + c.h * 0.5, c.pos.z)) < c.r + 1) { hit = true; damageCrawler(c, POWER_SUIT.blasterDamage); break; }
     if (!hit && !lav.dead && b.mesh.position.distanceTo(lav.group.position) < 22 * LAVA.size) { hit = true; damageLavanac(POWER_SUIT.blasterDamage); }
     if (hit || b.life <= 0 || b.mesh.position.y < heightAt(b.mesh.position.x, b.mesh.position.z)) {
       scene.remove(b.mesh); bolts.splice(i, 1);
@@ -1815,6 +1984,7 @@ function updateHUD() {
   dot(CAMP.x, CAMP.z, '#ffd23f', 5);
   dot(baby.pos.x, baby.pos.z, BABY.spikeColor, 5);
   for (const t of tripods) if (!t.dead && Math.hypot(t.pos.x - jack.pos.x, t.pos.z - jack.pos.z) < 160) dot(t.pos.x, t.pos.z, '#ff2a2a', 6);
+  for (const c of crawlers) if (!c.dead && c.state === 'chase') dot(c.pos.x, c.pos.z, '#ff8a3a', 3);
   if (!lav.dead) dot(lav.group.position.x, lav.group.position.z, '#ff9a1c', 7);
   for (const sv of survivors) if (sv.state === 'hiding' && Math.hypot(sv.pos.x - jack.pos.x, sv.pos.z - jack.pos.z) < 140) dot(sv.pos.x, sv.pos.z, '#ffffff', 4);
   for (const t of titans) if (!t.dead) {
@@ -1855,6 +2025,8 @@ function loop() {
     updateSurvivors(dt, time);
     tripods.forEach(t => updateTripod(t, dt, time));
     updateLavanac(dt, time);
+    crawlers.forEach(c => updateCrawler(c, dt, time));
+    updateBloop(dt, time);
     updateShots(dt);
     updateSpace(dt, time);
     for (const f of foods) { f.mesh.rotation.y += dt; if (!f.alive && time > f.respawnAt) placeFood(f); }
