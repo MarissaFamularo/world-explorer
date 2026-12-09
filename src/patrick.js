@@ -134,7 +134,7 @@ export const HUNGER = {
 
 // GIANT MECH: climb in with E. Click (or FIRE) to blast the shoulder cannons.
 export const MECH = {
-  name: 'Striker Titan', // Patrick can name it! (placeholder until he picks)
+  name: 'Striker Titan', // Patrick picked this name!
   size: 1,             // 1 is about 7 times taller than Jack
   walkSpeed: 13,
   runSpeed: 22,
