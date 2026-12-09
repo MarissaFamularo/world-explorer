@@ -64,3 +64,12 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - When you hop off, it follows you and blasts monsters (blue dot on the radar).
 - Only SOME titans can be tamed: Lavanac and Cthulhu are way too wild.
 - Science: real people tamed wild horses and elephants by earning their trust slowly, over weeks, not seconds!
+
+## Journal scrolls on iPad (Patrick: "make it so the sea book can scroll")
+- Drag a finger on the journal or lab to scroll.
+
+## The Aquarium (Patrick: "collect all the sea monsters in an aquarium... and the survivors love it")
+- A giant glass tank in the Last City. Swim near a sea monster when it surfaces and press E to catch a baby one.
+- Catch the Coil Serpent, Mega Jaw and Deep Kraken. ??? (Cthulhu) is WAY too big for any aquarium.
+- The survivors LOVE it: they walk over, cheer with hearts, and give you ore as a thank-you.
+- Science: real aquariums like the Monterey Bay Aquarium help scientists study ocean animals and protect them.

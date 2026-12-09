@@ -737,6 +737,7 @@ function updateSea(dt, time) {
       else p.rotation.z += Math.sin(time * 2 + i) * dt * 0.4;
     });
     const above = up > 0.4;
+    m.surfaced = up > 0.15;
     const d = Math.hypot(jack.pos.x - x, jack.pos.z - z);
     if (above && d < 220 && !jack.inSpace && !seenSea.has(m.kind)) {
       seenSea.add(m.kind);
@@ -754,6 +755,62 @@ function updateSea(dt, time) {
     if (m.kind === 'cthulhu') {
       if (up > 0.2 && d < SEA.cthulhuRange * SEA.cthulhuSize) hurtJack(SEA.cthulhuDamage * dt);
     } else if (jack.swimming && d < 14 && up > -0.3) hurtJack(SEA.biteDamage * dt);
+  }
+}
+
+const AQ = new THREE.Vector3(0, 0, -0.62 * SURV.citySize); // the AQUARIUM (Patrick's idea)
+// ---------------------------------------------------------------- THE AQUARIUM (Patrick: "collect all the sea monsters in an aquarium")
+const aquarium = { fish: [], caught: new Set() };
+const CATCHABLE = ['serpent', 'shark', 'squid'];
+function buildAquarium() {
+  const W = 26, H = 9, D = 13, y0 = heightAt(AQ.x, AQ.z);
+  const g = new THREE.Group(); g.position.set(AQ.x, y0, AQ.z);
+  const frame = new THREE.MeshLambertMaterial({ color: '#2d3a48' });
+  const box = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); g.add(b); return b; };
+  box(W + 1, 1, D + 1, frame, 0, 0.5, 0);                    // base
+  box(W, 0.6, D, new THREE.MeshLambertMaterial({ color: '#e8d6a0' }), 0, 1.3, 0); // sand
+  const water = box(W, H, D, new THREE.MeshLambertMaterial({ color: '#3fa9f5', transparent: true, opacity: 0.32, depthWrite: false }), 0, 1 + H / 2 + 0.6, 0);
+  for (const [x, z] of [[-W / 2, -D / 2], [W / 2, -D / 2], [-W / 2, D / 2], [W / 2, D / 2]]) box(0.5, H + 1, 0.5, frame, x, 1 + H / 2, z);
+  box(W + 1, 0.5, D + 1, frame, 0, H + 1.8, 0).material = frame;
+  // seaweed + rocks
+  const weed = new THREE.MeshLambertMaterial({ color: '#2f9a4a' });
+  for (let i = 0; i < 9; i++) { const w = box(0.3, rand(2, 6), 0.3, weed, rand(-W / 2 + 1, W / 2 - 1), 0, rand(-D / 2 + 1, D / 2 - 1)); w.position.y = 1.6 + w.geometry.parameters.height / 2; }
+  // a sign
+  const sign = box(10, 2, 0.3, new THREE.MeshLambertMaterial({ color: '#f2c94c' }), 0, H + 3.5, D / 2);
+  scene.add(g);
+  aquarium.group = g; aquarium.W = W; aquarium.H = H; aquarium.D = D;
+}
+buildAquarium();
+function addToAquarium(kind) {
+  if (aquarium.caught.has(kind)) return;
+  aquarium.caught.add(kind);
+  const src = seaMonsters.find(m => m.kind === kind);
+  const mini = src.group.clone();
+  mini.scale.setScalar(kind === 'serpent' ? 0.22 : kind === 'shark' ? 0.3 : 0.28);
+  mini.rotation.set(0, 0, 0);
+  aquarium.group.add(mini);
+  aquarium.fish.push({ g: mini, kind, a: rand(0, 6), sp: rand(0.4, 0.7), y: kind === 'squid' ? 5 : rand(3.5, 7) });
+}
+function catchableSea() {
+  if (jack.inSpace || piloting || riding || rodeo) return null;
+  return seaMonsters.find(m => m.surfaced && Math.hypot(m.group.position.x - jack.pos.x, m.group.position.z - jack.pos.z) < (m.kind === 'cthulhu' ? 120 : 34)) || null;
+}
+function catchSea(m) {
+  if (m.kind === 'cthulhu') { toast('😱 You try to catch ??? ... it is WAY too big for any aquarium! RUN!', 4); return; }
+  if (aquarium.caught.has(m.kind)) { toast(`You already have a ${m.name} in your aquarium! 🐟`, 3); return; }
+  addToAquarium(m.kind);
+  const gift = jack.rescued * 2;
+  jack.ore += gift;
+  toast(`🐟 You caught a baby <b>${m.name}</b>! It's swimming in the Last City Aquarium! (${aquarium.caught.size}/${CATCHABLE.length})` + (jack.rescued ? `<br>😍 The survivors LOVE it! They give you +${gift} ore as a thank-you!` : ''), 6);
+  if (aquarium.caught.size === CATCHABLE.length) setTimeout(() => toast('🏆 You collected EVERY sea monster you can catch! (??? is way too big...)', 6), 5200);
+}
+function updateAquarium(dt, time) {
+  const { W, D } = aquarium;
+  for (const f of aquarium.fish) {
+    f.a += f.sp * dt;
+    const x = Math.cos(f.a) * (W / 2 - 4), z = Math.sin(f.a) * (D / 2 - 3);
+    f.g.position.set(x, f.y + Math.sin(time * 1.3 + f.a) * 0.6, z);
+    f.g.rotation.y = Math.atan2(-Math.sin(f.a) * (W / 2 - 4), Math.cos(f.a) * (D / 2 - 3));
   }
 }
 
@@ -782,6 +839,7 @@ const city = { walls: [], houses: [], sign: null };
     if (GATES.some(gA => Math.abs(Math.atan2(Math.sin(a - gA), Math.cos(a - gA))) < 0.15)) { houseSpots.push([Math.cos(a + 0.3) * r, Math.sin(a + 0.3) * r]); continue; }
     houseSpots.push([Math.cos(a) * r, Math.sin(a) * r]);
   }
+  for (let k = houseSpots.length - 1; k >= 0; k--) if (Math.abs(houseSpots[k][0] - AQ.x) < 16 && Math.abs(houseSpots[k][1] - AQ.z) < 11) houseSpots[k] = [-houseSpots[k][0] * 0.9 + 6, -houseSpots[k][1] * 0.9 - 4];
   const colors = ['#c9774a', '#d8b36a', '#7a9cc6', '#b05d5d', '#8fb07a', '#c7a0d0'];
   houseSpots.forEach(([x, z], i) => {
     const h = new THREE.Group();
@@ -815,6 +873,7 @@ function cityWalls(p, y) {
 }
 
 const survivors = [];
+const heartMat = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.font = '52px serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('❤️', 32, 36); return new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthWrite: false }); })();
 const SURVIVOR_LINES = ['Are... are the tripods gone?', 'I thought nobody was left!', 'Please, take me somewhere safe!', 'I\'ve been hiding for so long...', 'A real human! Finally!', 'Is it true there\'s a safe city?'];
 function makePerson(shirt) {
   const g = new THREE.Group();
@@ -853,7 +912,8 @@ function makePerson(shirt) {
       w.position.set(x + Math.cos(wa) * 3, y + 1, z + Math.sin(wa) * 3); w.rotation.y = -wa + Math.PI / 2; w.rotation.z = rand(-0.2, 0.2);
       w.castShadow = true; scene.add(w);
     }
-    survivors.push({ g, arms, pos: g.position, state: 'hiding', line: SURVIVOR_LINES[i % SURVIVOR_LINES.length], walkT: 0, home: new THREE.Vector3() });
+    const heart = new THREE.Sprite(heartMat); heart.scale.set(1.2, 1.2, 1); heart.visible = false; g.add(heart);
+    survivors.push({ g, arms, heart, pos: g.position, state: 'hiding', line: SURVIVOR_LINES[i % SURVIVOR_LINES.length], walkT: 0, home: new THREE.Vector3() });
   }
 }
 function nearSurvivor() {
@@ -888,8 +948,19 @@ function updateSurvivors(dt, time) {
       }
     } else if (s.state === 'home') {
       // walk around inside the city
-      if (Math.hypot(s.home.x - s.pos.x, s.home.z - s.pos.z) < 1) s.home.set(rand(-CITY_R * 0.6, CITY_R * 0.6), 0, rand(-CITY_R * 0.6, CITY_R * 0.6));
-      goal = s.home; speed = 2;
+      // the survivors LOVE the aquarium (Patrick's idea), so they often go and look at it
+      const atHome = Math.hypot(s.home.x - s.pos.x, s.home.z - s.pos.z) < 1;
+      if (atHome) {
+        s.lookT = (s.lookT || 0) + dt;
+        const watching = aquarium.fish.length && Math.abs(s.pos.z - (AQ.z + aquarium.D / 2 + 2.5)) < 1.5 && Math.abs(s.pos.x - AQ.x) < aquarium.W / 2;
+        if (watching) { s.g.rotation.y = Math.PI; s.arms[0].rotation.x = s.arms[1].rotation.x = -2.6 + Math.sin(time * 8 + s.walkT) * 0.4; s.heart.visible = true; s.heart.position.y = 3.6 + Math.sin(time * 3) * 0.3; }
+        if (!watching || s.lookT > 8) {
+          s.lookT = 0; s.heart.visible = false;
+          if (aquarium.fish.length && Math.random() < 0.6) s.home.set(AQ.x + rand(-aquarium.W / 2 + 2, aquarium.W / 2 - 2), 0, AQ.z + aquarium.D / 2 + 2.5);
+          else s.home.set(rand(-CITY_R * 0.6, CITY_R * 0.6), 0, rand(-CITY_R * 0.6, CITY_R * 0.6));
+        }
+      } else s.heart.visible = false;
+      goal = atHome ? null : s.home; speed = 2;
     }
     if (goal && speed) {
       const a = Math.atan2(goal.x - s.pos.x, goal.z - s.pos.z);
@@ -1895,6 +1966,7 @@ addEventListener('mousemove', e => {
 });
 
 // touch controls
+let panelY = null;
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 const touch = { mx: 0, my: 0, jump: false, sprint: false };
 if (isTouch) setupTouch();
@@ -1905,8 +1977,9 @@ function setupTouch() {
   let stickId = null, lookId = null, lx = 0, ly = 0;
   const center = () => { const r = stick.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width / 2]; };
   addEventListener('touchstart', e => {
+    panelY = e.target.closest?.('.panel') ? e.touches[0].clientY : null;
     for (const t of e.changedTouches) {
-      if (t.target.closest('.tbtn')) continue;
+      if (t.target.closest('.tbtn') || t.target.closest('.panel')) continue;
       if (t.clientX < innerWidth / 2 && stickId === null) { stickId = t.identifier; moveStick(t); }
       else if (lookId === null) { lookId = t.identifier; lx = t.clientX; ly = t.clientY; }
     }
@@ -1920,6 +1993,14 @@ function setupTouch() {
     knob.style.transform = `translate(${dx}px, ${dy}px)`;
   }
   addEventListener('touchmove', e => {
+    const panel = e.target.closest?.('.panel');
+    if (panel) { // drag a finger to scroll the journal + lab pages!
+      e.preventDefault();
+      const t = e.touches[0];
+      if (panelY !== null) panel.scrollTop -= t.clientY - panelY;
+      panelY = t.clientY;
+      return;
+    }
     e.preventDefault();
     for (const t of e.changedTouches) {
       if (t.identifier === stickId) moveStick(t);
@@ -1988,6 +2069,8 @@ function action() {
   if (nearMech()) { enterMech(); return; }
   if (nearRocket()) { launch(); return; }
   if (nearCamp()) { openLab(); return; }
+  const sm = catchableSea();
+  if (sm) { catchSea(sm); return; }
   const meal = !jack.inSpace && nearestMeal();
   if (meal) { eatMeal(meal); return; }
   const sv = nearSurvivor();
@@ -2354,6 +2437,7 @@ function updateHUD() {
     else if (nearMech()) p = `Press E (✋) to climb into the ${MECH.name}! 🤖`;
     else if (nearRocket()) p = jack.inSpace ? 'Press E (✋) to fly the rocket HOME 🌍' : 'Press E (✋) to LAUNCH to space! 🚀';
     else if (nearCamp()) p = 'Press E (✋) for the Lab';
+    else if (catchableSea()) { const m = catchableSea(); p = m.kind === 'cthulhu' ? 'Press E (✋) to catch ??? ...are you SURE?' : aquarium.caught.has(m.kind) ? `${m.name} (already in your aquarium 🐟)` : `Press E (✋) to CATCH the ${m.name} for your aquarium! 🐟`; }
     else if (!jack.inSpace && nearestMeal()) { const m = nearestMeal(); p = `Press E (✋) to eat the ${m.food.emoji} ${m.food.name}`; }
     else if (nearSurvivor()) p = 'Press E (✋) to rescue the survivor!';
     else if (jack.inSpace && nearManta()) p = 'Press E (✋) to grab a Void Manta sample!';
@@ -2429,6 +2513,7 @@ function loop() {
     updateBloop(dt, time);
     updateHunger(dt, time);
     updateArmy(dt, time);
+    updateAquarium(dt, time);
     updateRaid(dt, time);
     updateShots(dt);
     updateSpace(dt, time);
@@ -2486,7 +2571,7 @@ function saveGame() {
       ore: jack.ore, samples: jack.samples, food: jack.food, rescued: jack.rescued, researched: jack.researched,
       built: [...jack.built], hunger: jack.hunger, health: jack.health,
       pos: jack.inSpace || launching ? null : [jack.pos.x, jack.pos.z],
-      babyEaten: baby.eaten, babyTamed: baby.tamed, soldiers: soldiers.length, armyMode, tamedTitans: titans.filter(t => t.tamed).length,
+      babyEaten: baby.eaten, babyTamed: baby.tamed, soldiers: soldiers.length, armyMode, tamedTitans: titans.filter(t => t.tamed).length, aquarium: [...aquarium.caught],
       survivors: survivors.map(sv => sv.state === 'home' ? 'home' : 'hiding'),
       facts: FACTS.slice(0, factsKnown).map(f => [f.title, f.text]),
       visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod,
@@ -2509,6 +2594,7 @@ function applySave(d) {
   jack.rescued = survivors.filter(sv => sv.state === 'home').length; growCity();
   for (let i = 0; i < Math.min(d.soldiers || 0, jack.rescued); i++) { jack.ore += ARMY.trainCost; trainSoldier(); }
   if (d.armyMode) armyMode = d.armyMode;
+  (d.aquarium || []).forEach(addToAquarium);
   titans.slice(0, d.tamedTitans || 0).forEach((t, i) => { t.tamed = true; t.state = 'tamed'; t.beam.visible = false; t.pos.set(CITY_R + 25 + i * 25, 0, CITY_R + 25); });
   if (d.facts && d.facts.length) { FACTS.length = 0; for (const [title, text] of d.facts) FACTS.push({ title, text }); factsKnown = FACTS.length; }
   (d.visited || []).forEach(v => visited.add(v)); (d.visitedSpace || []).forEach(v => visitedSpace.add(v));

@@ -36,7 +36,7 @@
   #flash { position: fixed; inset: 0; background: #ff0000; opacity: 0; pointer-events: none; transition: opacity .1s; }
   #keys { position: fixed; bottom: 10px; left: 16px; font-size: 13px; opacity: .8; text-shadow: 0 1px 2px #000; }
   #crosshair { position: fixed; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #fff8; }
-  .panel { display: none; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, 90vw); max-height: 80vh; overflow: auto; background: #14202bee; border: 3px solid #3cf2ff; border-radius: 16px; padding: 20px 26px; z-index: 5; font-size: 18px; }
+  .panel { display: none; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, 90vw); max-height: 80vh; overflow: auto; background: #14202bee; border: 3px solid #3cf2ff; border-radius: 16px; padding: 20px 26px; z-index: 5; font-size: 18px; touch-action: pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
   .panel h2 { margin-top: 0; } .dim { opacity: .7; }
   #touch { display: none; }
   body.touch .kbd { display: none; }
