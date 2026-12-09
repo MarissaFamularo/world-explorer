@@ -3,7 +3,7 @@
 // researches them back at camp, and builds better tech.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY } from './patrick.js';
+import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING } from './patrick.js';
 
 // ---------------------------------------------------------------- setup
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -1673,10 +1673,10 @@ function trainSoldier() {
   soldiers.push({ g, arms, pos: g.position, post, shootT: rand(0, 1), walkT: 0 });
   toast(`🪖 A survivor trained as a soldier! Army: ${soldiers.length}`, 3);
 }
-function nearestEnemy(p, range) {
+function nearestEnemy(p, range, self = null) {
   let best = null, bd = range;
   const check = (pos, hit) => { const d = p.distanceTo(pos); if (d < bd) { bd = d; best = { pos: pos.clone() }; } };
-  for (const t of titans) if (!t.dead) check(new THREE.Vector3(t.pos.x, t.pos.y + 9 * GRASS_TITAN.size, t.pos.z));
+  for (const t of titans) if (!t.dead && !t.tamed && t !== self) check(new THREE.Vector3(t.pos.x, t.pos.y + 9 * GRASS_TITAN.size, t.pos.z));
   for (const t of tripods) if (!t.dead && t.state !== 'arrive') check(t.headPos);
   for (const c of crawlers) if (!c.dead) check(new THREE.Vector3(c.pos.x, c.pos.y + c.h * 0.5, c.pos.z));
   if (!lav.dead && lav.awake) check(lav.group.position);
@@ -1753,6 +1753,108 @@ function updateRaid(dt, time) {
       toast('The raiders gave up and wandered off... the walls held!', 4);
     }
   }
+}
+
+// ---------------------------------------------------------------- TAMING TITANS (Patrick: "like in Avatar, just try to ride it, then you tame it")
+let rodeo = null, riding = null, rodeoCool = 0;
+function titanBackY() { return 12 * GRASS_TITAN.size; }
+function startRodeo(t) {
+  rodeo = { t, tame: 20, time: 0 };
+  t.state = 'buck'; t.stateT = 0; t.beam.visible = false; t.mouthMat.opacity = 0.2; t.mouth.scale.setScalar(1);
+  toast('🤠 You jumped on a Grass Titan! It is BUCKING! Tap E (✋) super fast to tame it!', 4);
+}
+function endRodeo(won) {
+  const t = rodeo.t; rodeo = null;
+  t.group.rotation.x = 0; t.group.rotation.z = 0;
+  if (won) {
+    t.tamed = true; t.state = 'tamed'; t.health = GRASS_TITAN.health; t.tamedAt = clock.elapsedTime;
+    toast('🎉 YOU TAMED A GRASS TITAN! It is YOUR titan now. Ride it around, click (or FIRE) for its mouth laser, E to hop off!', 7);
+    mountTitan(t, true);
+  } else {
+    t.state = 'chase'; t.stateT = 0; t.lostT = 0;
+    jack.vel.set(Math.sin(t.yaw + Math.PI / 2) * 22, 16, Math.cos(t.yaw + Math.PI / 2) * 22);
+    jack.pos.y += 2; jack.onGround = false; rodeoCool = 3;
+    toast('💨 The titan threw you off! Try again and tap faster!', 4);
+  }
+}
+function updateRodeo(dt, time) {
+  if (!rodeo) return;
+  const t = rodeo.t;
+  rodeo.time += dt; rodeo.tame -= TAMING.slipSpeed * dt;
+  jack.pos.set(t.pos.x, t.pos.y + titanBackY() + 0.4 + Math.abs(Math.sin(time * 10)) * 1.2, t.pos.z);
+  jack.vel.set(0, 0, 0);
+  jack.group.position.copy(jack.pos); jack.group.rotation.y = t.yaw;
+  if (rodeo.tame >= 100) endRodeo(true);
+  else if (rodeo.tame <= 0 || rodeo.time > TAMING.holdOnTime) endRodeo(false);
+}
+function mountTitan(t, quiet) {
+  riding = t; t.state = 'tamed';
+  jack.pos.set(t.pos.x, t.pos.y, t.pos.z); jack.yaw = t.yaw; jack.vel.set(0, 0, 0);
+  if (!quiet) toast('🦎 You climbed onto your titan! E = hop off', 3);
+}
+function dismount() {
+  const t = riding; riding = null; rodeoCool = 2;
+  jack.pos.x += Math.sin(t.yaw + Math.PI / 2) * (t.radius + 3); jack.pos.z += Math.cos(t.yaw + Math.PI / 2) * (t.radius + 3);
+  jack.pos.y = heightAt(jack.pos.x, jack.pos.z) + 1;
+  toast('You hopped off. Your titan will follow you and fight for you!', 3);
+}
+function nearTamedTitan() {
+  if (riding || rodeo || piloting || jack.inSpace) return null;
+  return titans.find(t => t.tamed && !t.dead && Math.hypot(t.pos.x - jack.pos.x, t.pos.z - jack.pos.z) < t.radius + 4) || null;
+}
+const titanBoltGeo = new THREE.SphereGeometry(1.3, 10, 8), titanBoltMat = new THREE.MeshBasicMaterial({ color: GRASS_TITAN.laserColor });
+function titanFire(t, target) {
+  if (t.fireT > 0) return;
+  t.fireT = target ? 2.2 : 0.45;
+  const from = t.mouth.getWorldPosition(new THREE.Vector3());
+  const dir = new THREE.Vector3();
+  if (target) dir.copy(target).sub(from).normalize(); else camera.getWorldDirection(dir);
+  const b = new THREE.Mesh(titanBoltGeo, titanBoltMat);
+  b.position.copy(from); scene.add(b);
+  bolts.push({ mesh: b, vel: dir.multiplyScalar(110), life: 2, dmg: TAMING.laserDamage });
+  t.mouthMat.opacity = 1; t.mouth.scale.setScalar(2);
+}
+function updateTamedTitan(t, dt, time) {
+  t.stateT += dt; t.fireT = (t.fireT || 0) - dt;
+  t.mouthMat.opacity = Math.max(0.2, t.mouthMat.opacity - dt * 2); t.mouth.scale.setScalar(Math.max(1, t.mouth.scale.x - dt * 3));
+  let speed = 0, goal = null;
+  if (t.state === 'buck') {
+    // wild bucking! it runs around and shakes
+    if (t.stateT > 1.2) { t.stateT = 0; t.target.set(t.pos.x + rand(-60, 60), 0, t.pos.z + rand(-60, 60)); }
+    goal = t.target; speed = GRASS_TITAN.chaseSpeed * 1.2;
+    t.group.rotation.z = Math.sin(time * 9) * 0.2; t.group.rotation.x = Math.sin(time * 6) * 0.12;
+  } else if (riding === t) {
+    t.pos.set(jack.pos.x, 0, jack.pos.z); t.yaw = jack.yaw;
+    if (t.moving) t.walkT += dt * (t.sprint ? 24 : 16) * 0.35;
+    speed = t.moving ? 1 : 0;
+  } else {
+    // follow Jack and fight anything nearby
+    if (!jack.inSpace && !launching) {
+      const d = Math.hypot(jack.pos.x - t.pos.x, jack.pos.z - t.pos.z);
+      if (d > 28) { goal = jack.pos; speed = d > 80 ? GRASS_TITAN.chaseSpeed * 1.5 : GRASS_TITAN.chaseSpeed; }
+      if (d > 300) t.pos.set(jack.pos.x - 40, 0, jack.pos.z - 40);
+    }
+    const enemy = nearestEnemy(new THREE.Vector3(t.pos.x, t.pos.y + 12, t.pos.z), 90, t);
+    if (enemy) { goal = enemy.pos; if (Math.hypot(enemy.pos.x - t.pos.x, enemy.pos.z - t.pos.z) < 60) speed = 0; titanFire(t, enemy.pos); }
+  }
+  if (goal) {
+    const want = Math.atan2(goal.x - t.pos.x, goal.z - t.pos.z);
+    let diff = want - t.yaw; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+    t.yaw += Math.sign(diff) * Math.min(Math.abs(diff), dt * 2);
+  }
+  if (speed > 0 && riding !== t) {
+    t.pos.x = clampWorld(t.pos.x + Math.sin(t.yaw) * speed * dt);
+    t.pos.z = clampWorld(t.pos.z + Math.cos(t.yaw) * speed * dt);
+    keepOnLand(t.pos);
+    t.walkT += dt * speed * 0.35;
+  }
+  t.pos.y = Math.max(heightAt(t.pos.x, t.pos.z), WATER_Y - 6);
+  t.group.position.copy(t.pos);
+  t.group.rotation.y = t.yaw;
+  const sw = Math.sin(t.walkT) * (speed > 0 ? 0.45 : 0);
+  t.legs[0].rotation.x = sw; t.legs[3].rotation.x = sw;
+  t.legs[1].rotation.x = -sw; t.legs[2].rotation.x = -sw;
+  t.tail.forEach((s, i) => { s.position.x = Math.sin(time * 1.5 + i * 0.6) * i * 0.5; });
 }
 
 // ---------------------------------------------------------------- blaster bolts
@@ -1866,7 +1968,7 @@ function nearestRock() {
 // Can Jack grab a scale? He must be close to the titan's side or tail, NOT in front of its mouth.
 function sampleTarget() {
   for (const t of titans) {
-    if (t.dead || t.sampleCooldown > 0) continue;
+    if (t.dead || t.tamed || t.state === 'buck' || t.sampleCooldown > 0) continue;
     const dx = jack.pos.x - t.pos.x, dz = jack.pos.z - t.pos.z;
     const d = Math.hypot(dx, dz);
     if (d > t.radius + 5) continue;
@@ -1880,6 +1982,8 @@ function action() {
   if (jack.dead) return;
   if ($('lab').style.display === 'block') { closePanels(); return; }
   if (launching) return;
+  if (rodeo) { rodeo.tame += TAMING.tapPower; return; }
+  if (riding) { if (clock.elapsedTime > (riding.tamedAt || 0) + 3) dismount(); return; }
   if (piloting) { exitMech(); return; }
   if (nearMech()) { enterMech(); return; }
   if (nearRocket()) { launch(); return; }
@@ -1896,6 +2000,8 @@ function action() {
   }
   const f = nearestFood();
   if (f) { f.alive = false; f.mesh.visible = false; f.respawnAt = clock.elapsedTime + 50; jack.food++; toast(`+1 ${BABY.foodName} ⚡🪨 (you have ${jack.food})`, 2); return; }
+  const myT = nearTamedTitan();
+  if (myT) { mountTitan(myT); return; }
   const t = sampleTarget();
   if (t) {
     jack.samples++;
@@ -1909,6 +2015,7 @@ function action() {
 }
 function fire() {
   if (piloting) { mechFire(); return; }
+  if (riding) { titanFire(riding, null); return; }
   if (!jack.built.has('suit') || jack.dead || jack.fireCooldown > 0) return;
   jack.fireCooldown = 0.22;
   const dir = new THREE.Vector3();
@@ -2008,7 +2115,7 @@ function toggleJournal() {
 // ---------------------------------------------------------------- update: Jack
 const tmp = new THREE.Vector3();
 function updateJack(dt, time) {
-  if (jack.dead || launching) return;
+  if (jack.dead || launching || rodeo) return;
   let mx = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + touch.mx;
   let mz = (keys.KeyS ? 1 : 0) - (keys.KeyW ? 1 : 0) + touch.my;
   const len = Math.hypot(mx, mz);
@@ -2019,6 +2126,7 @@ function updateJack(dt, time) {
   if (mining) speed = 0;
   if (jack.swimming) speed *= 0.45;
   if (piloting) speed = sprint ? MECH.runSpeed : MECH.walkSpeed;
+  if (riding) speed = sprint ? TAMING.rideSpeed * 1.5 : TAMING.rideSpeed;
 
   // move relative to camera
   const sin = Math.sin(camYaw), cos = Math.cos(camYaw);
@@ -2029,7 +2137,7 @@ function updateJack(dt, time) {
   // (the line above keeps forward = away from camera)
   jack.vel.x = wx * speed; jack.vel.z = wz * speed;
 
-  const jumpHeld = keys.Space || touch.jump;
+  const jumpHeld = (keys.Space || touch.jump) && !riding;
   if (jumpHeld && jack.onGround) { jack.vel.y = JACK.jumpPower; jack.onGround = false; jack.jumpReleased = false; }
   if (!jumpHeld) jack.jumpReleased = true;
   // jump pack: hold jump again in the air
@@ -2050,23 +2158,30 @@ function updateJack(dt, time) {
   if (jack.inSpace) jack.fuel = jack.maxFuel; // the jump jet never runs out in space
   jack.pos.addScaledVector(jack.vel, dt);
   if (jack.inSpace) { keepInSpace(jack.pos); } else keepOnLand(jack.pos, 1000);
-  if (!jack.inSpace && !piloting) cityWalls(jack.pos, jack.pos.y);
+  if (!jack.inSpace && !piloting && !riding) cityWalls(jack.pos, jack.pos.y);
   if (!jack.inSpace) for (const o of obstacles) {
     const dx = jack.pos.x - o.x, dz = jack.pos.z - o.z, d = Math.hypot(dx, dz);
     if (d < o.r + 0.5) { jack.pos.x = o.x + dx / d * (o.r + 0.5); jack.pos.z = o.z + dz / d * (o.r + 0.5); }
   }
-  if (!jack.inSpace) for (const t of titans) if (!t.dead) {
+  if (!jack.inSpace) for (const t of titans) if (!t.dead && t !== riding) {
     const dx = jack.pos.x - t.pos.x, dz = jack.pos.z - t.pos.z, d = Math.hypot(dx, dz), r = t.radius * 0.6;
-    if (d < r && jack.pos.y < t.pos.y + 12 * GRASS_TITAN.size) { jack.pos.x = t.pos.x + dx / d * r; jack.pos.z = t.pos.z + dz / d * r; }
+    if (d < r && jack.pos.y < t.pos.y + titanBackY() - 1.5) { jack.pos.x = t.pos.x + dx / d * r; jack.pos.z = t.pos.z + dz / d * r; }
   }
-  let gy;
+  let gy, landedOn = null;
   if (jack.inSpace) { gy = body ? spaceGroundY(body, jack.pos.x, jack.pos.z) : -1e9; jack.swimming = false; }
   else {
     gy = heightAt(jack.pos.x, jack.pos.z);
     jack.swimming = gy < WATER_Y - 1.5 && jack.pos.y <= WATER_Y - 1.2;
     if (gy < WATER_Y - 1.5) gy = WATER_Y - 1.2; // float on the water
+    // you can land on a titan's back!
+    if (!riding) for (const t of titans) if (!t.dead && Math.hypot(jack.pos.x - t.pos.x, jack.pos.z - t.pos.z) < t.radius * 0.55 && jack.pos.y >= t.pos.y + titanBackY() - 1.5) {
+      if (jack.pos.y <= t.pos.y + titanBackY() && jack.vel.y <= 0) landedOn = t;
+      gy = Math.max(gy, t.pos.y + titanBackY());
+    }
   }
   if (jack.pos.y <= gy) { jack.pos.y = gy; jack.vel.y = 0; jack.onGround = true; jack.jumpReleased = false; }
+  if (landedOn && !piloting && rodeoCool <= 0) { if (landedOn.tamed) mountTitan(landedOn); else startRodeo(landedOn); return; }
+  rodeoCool -= dt;
 
   // mining
   if (mining) {
@@ -2087,6 +2202,7 @@ function updateJack(dt, time) {
   jack.group.position.copy(jack.pos);
   jack.group.rotation.y = jack.yaw;
   if (piloting) updateMechBody(moving, sprint, time);
+  if (riding) { jack.group.position.y += titanBackY(); riding.moving = moving; riding.sprint = sprint; }
   jack.group.scale.y = jack.sneaking ? 0.75 : 1;
   const swing = moving && jack.onGround ? Math.sin(time * (sprint ? 14 : 9)) * 0.7 : 0;
   legs[0].rotation.x = swing; legs[1].rotation.x = -swing;
@@ -2105,6 +2221,7 @@ function updateTitan(t, dt, time) {
     if (t.deadT > 45) spawnTitan(t);
     return;
   }
+  if (t.state === 'buck' || t.tamed) { updateTamedTitan(t, dt, time); return; }
   t.stateT += dt;
   t.sampleCooldown = Math.max(0, t.sampleCooldown - dt);
   const dx = jack.pos.x - t.pos.x, dz = jack.pos.z - t.pos.z, d = Math.hypot(dx, dz);
@@ -2172,10 +2289,12 @@ function updateTitan(t, dt, time) {
 function hurtJack(n) {
   if (jack.dead || creative) return;
   if (piloting) n *= MECH.armor;
+  if (riding) n *= 0.5;
   jack.health -= n; jack.hurtFlash = 0.25;
   if (jack.health <= 0) {
     jack.dead = true; jack.health = 0;
     if (piloting) { piloting = false; jack.group.visible = true; parkMech(); }
+    if (rodeo) endRodeo(false); riding = null;
     toast('💥 Jack got zapped! Back to camp in 3...', 3);
     setTimeout(() => {
       jack.dead = false; jack.health = jack.maxHealth; jack.hunger = Math.max(jack.hunger, 60); jack.pos.set(0, CAMP.y, 10); jack.inSpace = false; jack.vel.set(0, 0, 0);
@@ -2191,7 +2310,7 @@ function updateBolts(dt) {
     b.mesh.position.addScaledVector(b.vel, dt);
     b.life -= dt;
     let hit = false;
-    for (const t of titans) if (!t.dead) {
+    for (const t of titans) if (!t.dead && !t.tamed && t.state !== 'buck') {
       const p = b.mesh.position;
       if (Math.hypot(p.x - t.pos.x, p.z - t.pos.z) < t.radius * 0.7 && p.y < t.pos.y + 16 * GRASS_TITAN.size) {
         t.health -= b.dmg; hit = true;
@@ -2228,7 +2347,10 @@ function updateHUD() {
   if (!mining) {
     let p = '';
     if (launching) { $('prompt').textContent = ''; } else {
-    if (piloting) p = `🤖 Piloting the ${MECH.name}! Click/FIRE = cannons · E = climb out`;
+    if (rodeo) { const n = Math.max(0, Math.min(100, Math.round(rodeo.tame))); p = `🤠 HOLD ON! TAP E (✋) FAST! Taming: ${'🟩'.repeat(Math.round(n / 10))}${'⬜'.repeat(10 - Math.round(n / 10))} ${n}% ⏱️ ${Math.ceil(TAMING.holdOnTime - rodeo.time)}`; }
+    else if (riding) p = '🦎 Riding YOUR Grass Titan! Click/FIRE = mouth laser · E = hop off';
+    else if (nearTamedTitan()) p = 'Press E (✋) to climb on and RIDE your titan! 🦎';
+    else if (piloting) p = `🤖 Piloting the ${MECH.name}! Click/FIRE = cannons · E = climb out`;
     else if (nearMech()) p = `Press E (✋) to climb into the ${MECH.name}! 🤖`;
     else if (nearRocket()) p = jack.inSpace ? 'Press E (✋) to fly the rocket HOME 🌍' : 'Press E (✋) to LAUNCH to space! 🚀';
     else if (nearCamp()) p = 'Press E (✋) for the Lab';
@@ -2237,7 +2359,7 @@ function updateHUD() {
     else if (jack.inSpace && nearManta()) p = 'Press E (✋) to grab a Void Manta sample!';
     else if (nearBaby() && !baby.tamed) p = jack.food > 0 ? `Press E (✋) to feed Baby Thunderclaw a ${BABY.foodName}` : 'Baby Thunderclaw looks hungry...';
     else if (nearestFood()) p = `Press E (✋) to pick up a ${BABY.foodName}`;
-    else if (sampleTarget()) p = 'Press E (✋) to GRAB A SCALE!';
+    else if (sampleTarget()) p = 'Press E (✋) to GRAB A SCALE! (or jump onto its back to TAME it! 🤠)';
     else if (nearestRock()) p = 'Press E (✋) to mine ore';
     $('prompt').textContent = p; }
   }
@@ -2265,7 +2387,8 @@ function updateHUD() {
   for (const sv of survivors) if (sv.state === 'hiding' && Math.hypot(sv.pos.x - jack.pos.x, sv.pos.z - jack.pos.z) < 140) dot(sv.pos.x, sv.pos.z, '#ffffff', 4);
   for (const t of titans) if (!t.dead) {
     const d = Math.hypot(t.pos.x - jack.pos.x, t.pos.z - jack.pos.z);
-    if (jack.built.has('scanner') || d < 110) dot(t.pos.x, t.pos.z, t.state === 'wander' ? '#7dff4a' : '#ff4040', 6);
+    if (t.tamed) dot(t.pos.x, t.pos.z, '#4fc3ff', 6);
+    else if (jack.built.has('scanner') || d < 110) dot(t.pos.x, t.pos.z, t.state === 'wander' ? '#7dff4a' : '#ff4040', 6);
   }
   }
   radar.fillStyle = '#fff'; radar.beginPath(); radar.moveTo(R, R - 7); radar.lineTo(R - 5, R + 5); radar.lineTo(R + 5, R + 5); radar.fill();
@@ -2273,14 +2396,14 @@ function updateHUD() {
 
 // ---------------------------------------------------------------- camera
 function updateCamera() {
-  const dist = piloting ? 34 : 11, h = piloting ? 14 : 3;
+  const dist = piloting || riding ? 34 : 11, h = piloting ? 14 : riding ? 12 : 3;
   const cx = jack.pos.x + Math.sin(camYaw) * Math.cos(camPitch) * dist;
   const cz = jack.pos.z + Math.cos(camYaw) * Math.cos(camPitch) * dist;
   let cy = jack.pos.y + h + Math.sin(camPitch) * dist;
   if (!jack.inSpace) cy = Math.max(cy, heightAt(cx, cz) + 1);
   else { const b = spaceBodyAt(cx, cz); if (b) cy = Math.max(cy, spaceGroundY(b, cx, cz) + 1); }
   camera.position.set(cx, cy, cz);
-  camera.lookAt(jack.pos.x, jack.pos.y + (piloting ? 14 : 2.5), jack.pos.z);
+  camera.lookAt(jack.pos.x, jack.pos.y + (piloting || riding ? 14 : 2.5), jack.pos.z);
   sun.position.set(jack.pos.x + 80, jack.pos.y + 140, jack.pos.z + 40);
   sun.target.position.copy(jack.pos);
 }
@@ -2294,6 +2417,7 @@ function loop() {
   if (started && !paused) {
     updateJack(dt, time);
     titans.forEach(t => updateTitan(t, dt, time));
+    updateRodeo(dt, time);
     updateBolts(dt);
     updateBaby(dt, time);
     updateBiome(dt);
@@ -2362,7 +2486,7 @@ function saveGame() {
       ore: jack.ore, samples: jack.samples, food: jack.food, rescued: jack.rescued, researched: jack.researched,
       built: [...jack.built], hunger: jack.hunger, health: jack.health,
       pos: jack.inSpace || launching ? null : [jack.pos.x, jack.pos.z],
-      babyEaten: baby.eaten, babyTamed: baby.tamed, soldiers: soldiers.length, armyMode,
+      babyEaten: baby.eaten, babyTamed: baby.tamed, soldiers: soldiers.length, armyMode, tamedTitans: titans.filter(t => t.tamed).length,
       survivors: survivors.map(sv => sv.state === 'home' ? 'home' : 'hiding'),
       facts: FACTS.slice(0, factsKnown).map(f => [f.title, f.text]),
       visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod,
@@ -2385,6 +2509,7 @@ function applySave(d) {
   jack.rescued = survivors.filter(sv => sv.state === 'home').length; growCity();
   for (let i = 0; i < Math.min(d.soldiers || 0, jack.rescued); i++) { jack.ore += ARMY.trainCost; trainSoldier(); }
   if (d.armyMode) armyMode = d.armyMode;
+  titans.slice(0, d.tamedTitans || 0).forEach((t, i) => { t.tamed = true; t.state = 'tamed'; t.beam.visible = false; t.pos.set(CITY_R + 25 + i * 25, 0, CITY_R + 25); });
   if (d.facts && d.facts.length) { FACTS.length = 0; for (const [title, text] of d.facts) FACTS.push({ title, text }); factsKnown = FACTS.length; }
   (d.visited || []).forEach(v => visited.add(v)); (d.visitedSpace || []).forEach(v => visitedSpace.add(v));
   (d.seenSea || []).forEach(v => seenSea.add(v)); (d.seenCrawl || []).forEach(v => seenCrawl.add(v)); seenTripod = !!d.seenTripod;

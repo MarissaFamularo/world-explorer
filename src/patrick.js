@@ -154,3 +154,13 @@ export const ARMY = {
   attackEvery: 240,    // seconds between monster attacks on the Last City (240 = 4 minutes)
   defendReward: 10,    // ore you get for saving the Last City
 };
+
+// TAMING TITANS (Patrick: "like in Avatar, just try to ride it, then you tame it")
+// Jump onto a Grass Titan's back, then tap E (or the hand button) super fast while it bucks!
+export const TAMING = {
+  tapPower: 9,        // how much each tap fills the taming bar
+  slipSpeed: 9,       // how fast the bar drains while the titan bucks
+  holdOnTime: 12,     // seconds you have before it throws you off
+  laserDamage: 40,    // how much your tamed titan's mouth laser hurts monsters
+  rideSpeed: 16,      // how fast your titan runs when you ride it
+};

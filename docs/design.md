@@ -56,3 +56,11 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 
 ## Bigger Last City (Patrick: "And the last city is biger")
 - The city is almost twice as wide now (48 instead of 26), with 2 new houses for every survivor you save.
+
+## Taming Titans (Patrick: "some titans can be tamed... like in Avatar, just try to ride it, then you tame it")
+- Use the jump pack to land on a Grass Titan's back. It starts BUCKING like a rodeo!
+- Tap E (or ✋) super fast to fill the taming bar before the timer runs out. Too slow and it throws you off.
+- A tamed titan is YOURS: ride it (it runs fast), click/FIRE for its mouth laser, E to hop off.
+- When you hop off, it follows you and blasts monsters (blue dot on the radar).
+- Only SOME titans can be tamed: Lavanac and Cthulhu are way too wild.
+- Science: real people tamed wild horses and elephants by earning their trust slowly, over weeks, not seconds!
