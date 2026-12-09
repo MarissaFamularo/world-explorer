@@ -78,6 +78,8 @@ export const SEA_MONSTERS = {
 // SURVIVORS: the tripods destroyed humanity. Jack can only save what's left.
 // Every survivor you bring home helps build THE LAST CITY.
 export const SURVIVORS = {
+  citySize: 48,        // how wide the Last City is (Patrick made it BIGGER! it was 26)
+  housesPerSurvivor: 2, // new houses that appear for each survivor you save
   howMany: 12,         // how many survivors are hiding around the world
   wallGrowth: 2.5,     // how much taller the city walls get for each survivor
   maxWallHeight: 32,   // the tallest the walls can get (a Grass Titan is about 16 tall)
@@ -142,4 +144,13 @@ export const MECH = {
   armor: 0.25,         // inside the mech, Jack only takes this much of the damage (0.25 = one quarter)
   color: '#d9dde3',
   glowColor: '#ff8a1c',
+};
+
+// THE ARMY: survivors in the Last City can train as soldiers to fight back!
+export const ARMY = {
+  trainCost: 3,        // ore to train one soldier (you need a rescued survivor for each soldier)
+  shotDamage: 8,       // how much one soldier shot hurts a monster
+  range: 60,           // how far soldiers can shoot
+  attackEvery: 240,    // seconds between monster attacks on the Last City (240 = 4 minutes)
+  defendReward: 10,    // ore you get for saving the Last City
 };

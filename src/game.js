@@ -3,7 +3,7 @@
 // researches them back at camp, and builds better tech.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH } from './patrick.js';
+import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY } from './patrick.js';
 
 // ---------------------------------------------------------------- setup
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -132,12 +132,12 @@ const BIOME_COLORS = { plains: '#6f9a3a', desert: '#e2c27a', ice: '#e9f1f7', vol
   }
 }
 // a random spot on the plains (not too close to camp)
-function randPlains(minR = 30, maxR = PLAINS_R - 20) {
+function randPlains(minR = SURV.citySize + 12, maxR = PLAINS_R - 20) {
   const a = Math.random() * Math.PI * 2, r = rand(minR, maxR);
   return [Math.cos(a) * r, Math.sin(a) * r];
 }
 // a random spot anywhere on land
-function randLand(minR = 30) {
+function randLand(minR = SURV.citySize + 12) {
   const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * (SHORE_R - 50);
   return r < minR ? randLand(minR) : [Math.cos(a) * r, Math.sin(a) * r];
 }
@@ -157,7 +157,7 @@ const grassPatches = [];
   const col = new THREE.Color();
   for (let i = 0; i < 34; i++) {
     let x, z;
-    [x, z] = randPlains(30, PLAINS_R - 30);
+    [x, z] = randPlains(SURV.citySize + 20, PLAINS_R - 30);
     grassPatches.push({ x, z, r: rand(9, 18) });
   }
   for (let i = 0; i < count; i++) {
@@ -183,7 +183,7 @@ const obstacles = []; // {x,z,r}
   const trunkMat = new THREE.MeshLambertMaterial({ color: '#6b4a2b' });
   const leafMat = new THREE.MeshLambertMaterial({ color: '#4f7d2a' });
   for (let i = 0; i < 45; i++) {
-    const [x, z] = randPlains(35);
+    const [x, z] = randPlains(SURV.citySize + 15);
     const t = new THREE.Group();
     const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.8, 7, 6), trunkMat);
     trunk.position.y = 3.5;
@@ -306,7 +306,7 @@ const oreRocks = [];
 }
 function placeRock(r) {
   let x, z;
-  [x, z] = randLand(25);
+  [x, z] = randLand(SURV.citySize + 8);
   r.group.position.set(x, heightAt(x, z) + 0.4, z);
   r.group.visible = true;
   r.alive = true;
@@ -759,12 +759,12 @@ function updateSea(dt, time) {
 
 // ---------------------------------------------------------------- THE LAST CITY + SURVIVORS
 // Before the game: the tripods destroyed humanity. Jack can only save what's left.
-const CITY_R = 26;
+const CITY_R = SURV.citySize;
 const GATES = [0, Math.PI / 2, Math.PI, -Math.PI / 2]; // gate directions
 const city = { walls: [], houses: [], sign: null };
 {
   const wallMat = new THREE.MeshLambertMaterial({ color: '#8d8f93', flatShading: true });
-  const N = 40;
+  const N = Math.round(CITY_R * Math.PI * 2 / 4.2);
   for (let i = 0; i < N; i++) {
     const a = i / N * Math.PI * 2;
     if (GATES.some(gA => Math.abs(Math.atan2(Math.sin(a - gA), Math.cos(a - gA))) < 0.12)) continue;
@@ -775,8 +775,11 @@ const city = { walls: [], houses: [], sign: null };
     scene.add(seg); city.walls.push(seg);
   }
   const houseSpots = [];
-  for (let i = 0; i < SURV.howMany; i++) {
-    const a = i / SURV.howMany * Math.PI * 2 + 0.3, r = i % 2 ? 19 : 14;
+  const nHouses = SURV.howMany * SURV.housesPerSurvivor;
+  for (let i = 0; i < nHouses; i++) {
+    const ring = i % 3, r = (0.38 + ring * 0.2) * CITY_R;
+    const a = i / nHouses * Math.PI * 2 + 0.3 + ring * 0.4;
+    if (GATES.some(gA => Math.abs(Math.atan2(Math.sin(a - gA), Math.cos(a - gA))) < 0.15)) { houseSpots.push([Math.cos(a + 0.3) * r, Math.sin(a + 0.3) * r]); continue; }
     houseSpots.push([Math.cos(a) * r, Math.sin(a) * r]);
   }
   const colors = ['#c9774a', '#d8b36a', '#7a9cc6', '#b05d5d', '#8fb07a', '#c7a0d0'];
@@ -797,7 +800,7 @@ function cityWallHeight() { return Math.min(SURV.maxWallHeight, 2 + jack.rescued
 function growCity() {
   const H = cityWallHeight();
   city.walls.forEach(w => { w.scale.y = H; w.position.y = heightAt(w.position.x, w.position.z) + H / 2; });
-  city.houses.forEach((h, i) => { h.visible = i < jack.rescued; });
+  city.houses.forEach((h, i) => { h.visible = i < jack.rescued * SURV.housesPerSurvivor; });
 }
 growCity();
 // walls block Jack (except at the 4 gates, or if he flies over them)
@@ -877,7 +880,7 @@ function updateSurvivors(dt, time) {
       }
       if (Math.hypot(s.pos.x, s.pos.z) < CITY_R - 3) {
         s.state = 'home'; jack.rescued++;
-        s.home.set(rand(-12, 12), 0, rand(-12, 12));
+        s.home.set(rand(-CITY_R * 0.6, CITY_R * 0.6), 0, rand(-CITY_R * 0.6, CITY_R * 0.6));
         growCity();
         if (jack.rescued === 1) toast('🏰 Your first survivor! Together you start building <b>THE LAST CITY</b>. Its walls will grow taller with every survivor!', 7);
         else if (jack.rescued === SURV.howMany) toast('🎉 You saved EVERY survivor! The Last City is complete. Humanity has a new home!', 8);
@@ -885,7 +888,7 @@ function updateSurvivors(dt, time) {
       }
     } else if (s.state === 'home') {
       // walk around inside the city
-      if (Math.hypot(s.home.x - s.pos.x, s.home.z - s.pos.z) < 1) s.home.set(rand(-12, 12), 0, rand(-12, 12));
+      if (Math.hypot(s.home.x - s.pos.x, s.home.z - s.pos.z) < 1) s.home.set(rand(-CITY_R * 0.6, CITY_R * 0.6), 0, rand(-CITY_R * 0.6, CITY_R * 0.6));
       goal = s.home; speed = 2;
     }
     if (goal && speed) {
@@ -1191,6 +1194,10 @@ function updateTripod(t, dt, time) {
     if (!canSee && t.stateT > 6) { t.state = 'wander'; t.stateT = 0; }
     if (canSee) t.stateT = 0;
   }
+  if (t.raid && t.state !== 'arrive' && (t.state !== 'attack' || !canSee)) {
+    goal = t.raidGoal; speed = TRI.speed;
+    if (Math.hypot(t.pos.x, t.pos.z) < CITY_R + 25) { speed = 0; t.shotT -= dt; if (t.shotT <= 0) { t.shotT = 1.6; enemyShot(t.headPos.clone(), new THREE.Vector3(t.raidGoal.x * 0.6, heightAt(0, 0) + 6, t.raidGoal.z * 0.6), 60, TRI.laserColor, 0.5, TRI.laserDamage); } }
+  }
   const look = goal || (t.state === 'attack' ? jack.pos : null);
   if (look) {
     const want = Math.atan2(look.x - t.pos.x, look.z - t.pos.z);
@@ -1448,6 +1455,7 @@ function updateCrawler(c, dt, time) {
     if (!canSee && dJack > c.info.see * 1.6) c.state = 'wander';
     if (jack.dead || jack.inSpace) c.state = 'wander';
   }
+  if (c.raid && c.state === 'wander') { goal = c.raidGoal; speed = Math.hypot(c.pos.x, c.pos.z) < CITY_R + 8 ? 0 : c.info.speed * 0.6; }
   if (goal) {
     const want = Math.atan2(goal.x - c.pos.x, goal.z - c.pos.z);
     let diff = want - c.yaw; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
@@ -1647,6 +1655,106 @@ function mechFire() {
   bolts.push({ mesh: b, vel: dir.multiplyScalar(120), life: 2, dmg: MECH.cannonDamage });
 }
 
+// ---------------------------------------------------------------- THE ARMY (Patrick: "make a military to fight back and save the Last City")
+const soldiers = [];
+let armyMode = 'guard';
+function trainSoldier() {
+  if (soldiers.length >= jack.rescued || jack.ore < ARMY.trainCost) return;
+  jack.ore -= ARMY.trainCost;
+  const { g, arms } = makePerson('#4a5d3a');
+  const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.4, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#3d4f30' }));
+  helmet.position.y = 2.65; g.add(helmet);
+  const gun = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.2, 1.2), new THREE.MeshLambertMaterial({ color: '#222' }));
+  gun.position.set(0.55, 1.7, 0.5); g.add(gun);
+  const i = soldiers.length, a = (i % 4) * Math.PI / 2 + Math.floor(i / 4) * 0.25;
+  const post = new THREE.Vector3(Math.cos(a) * (CITY_R - 4), 0, Math.sin(a) * (CITY_R - 4));
+  g.position.set(0, heightAt(0, 0), 0);
+  scene.add(g);
+  soldiers.push({ g, arms, pos: g.position, post, shootT: rand(0, 1), walkT: 0 });
+  toast(`🪖 A survivor trained as a soldier! Army: ${soldiers.length}`, 3);
+}
+function nearestEnemy(p, range) {
+  let best = null, bd = range;
+  const check = (pos, hit) => { const d = p.distanceTo(pos); if (d < bd) { bd = d; best = { pos: pos.clone() }; } };
+  for (const t of titans) if (!t.dead) check(new THREE.Vector3(t.pos.x, t.pos.y + 9 * GRASS_TITAN.size, t.pos.z));
+  for (const t of tripods) if (!t.dead && t.state !== 'arrive') check(t.headPos);
+  for (const c of crawlers) if (!c.dead) check(new THREE.Vector3(c.pos.x, c.pos.y + c.h * 0.5, c.pos.z));
+  if (!lav.dead && lav.awake) check(lav.group.position);
+  return best;
+}
+const armyBoltMat = new THREE.MeshBasicMaterial({ color: '#9dff5a' });
+function updateArmy(dt, time) {
+  let fi = 0;
+  for (const s of soldiers) {
+    let goal = null, speed = 0;
+    if (armyMode === 'follow' && !jack.inSpace && !launching) {
+      fi++;
+      const d = Math.hypot(s.pos.x - jack.pos.x, s.pos.z - jack.pos.z);
+      if (d > 4 + fi * 1.5) { goal = jack.pos; speed = d > 40 ? 26 : 15; }
+      if (d > 160) s.pos.set(jack.pos.x - 3, 0, jack.pos.z - 3);
+    } else if (armyMode === 'guard') {
+      if (Math.hypot(s.post.x - s.pos.x, s.post.z - s.pos.z) > 1) { goal = s.post; speed = 10; }
+    }
+    if (goal) {
+      const a = Math.atan2(goal.x - s.pos.x, goal.z - s.pos.z);
+      s.pos.x += Math.sin(a) * speed * dt; s.pos.z += Math.cos(a) * speed * dt;
+      s.g.rotation.y = a; s.walkT += dt * speed;
+      s.arms[0].rotation.x = Math.sin(s.walkT) * 0.6;
+    }
+    s.pos.y = Math.max(heightAt(s.pos.x, s.pos.z), WATER_Y - 1.2);
+    // shoot at the closest monster
+    s.shootT -= dt;
+    const eye = new THREE.Vector3(s.pos.x, s.pos.y + 2, s.pos.z);
+    const target = nearestEnemy(eye, ARMY.range);
+    if (target) {
+      s.g.rotation.y = Math.atan2(target.pos.x - s.pos.x, target.pos.z - s.pos.z);
+      s.arms[1].rotation.x = -1.4;
+      if (s.shootT <= 0) {
+        s.shootT = 0.9;
+        const b = new THREE.Mesh(boltGeo, armyBoltMat);
+        b.position.copy(eye);
+        // soldiers on guard shoot from the top of the wall
+        if (armyMode === 'guard') b.position.y = heightAt(s.pos.x, s.pos.z) + cityWallHeight() + 1;
+        scene.add(b);
+        bolts.push({ mesh: b, vel: target.pos.clone().sub(b.position).normalize().multiplyScalar(90), life: 1.5, dmg: ARMY.shotDamage });
+      }
+    } else s.arms[1].rotation.x = 0;
+  }
+}
+
+// ---------------------------------------------------------------- ATTACKS ON THE LAST CITY
+let raidT = 0, raid = null;
+function updateRaid(dt, time) {
+  if (jack.rescued < 2 || creative) return;
+  if (!raid) {
+    raidT += dt;
+    if (raidT > ARMY.attackEvery) {
+      raidT = 0;
+      const a = rand(0, Math.PI * 2);
+      const gx = Math.cos(a) * (CITY_R + 10), gz = Math.sin(a) * (CITY_R + 10);
+      const raiders = [];
+      const t = tripods.find(t => !t.dead);
+      if (t) { t.pos.set(Math.cos(a) * 170, 0, Math.sin(a) * 170); t.raid = true; t.raidGoal = new THREE.Vector3(gx, 0, gz); t.state = 'hunt'; raiders.push(t); }
+      const lead = crawlers.find(c => c.kind === 'dog' && !c.leader && !c.dead);
+      if (lead) crawlers.filter(c => c === lead || c.leader === lead).forEach((c, i) => { c.pos.set(Math.cos(a + 0.2) * 150 + i * 5, 0, Math.sin(a + 0.2) * 150); c.raid = true; c.raidGoal = new THREE.Vector3(gx, 0, gz); c.state = 'wander'; raiders.push(c); });
+      raid = { raiders, t: 0 };
+      toast('🚨 THE LAST CITY IS UNDER ATTACK! A tripod and a dog pack are coming! Defend it! 🪖', 6);
+    }
+  } else {
+    raid.t += dt;
+    const left = raid.raiders.filter(r => !r.dead);
+    if (!left.length) {
+      raid.raiders.forEach(r => { r.raid = false; });
+      raid = null; jack.ore += ARMY.defendReward;
+      toast(`🏰 YOU SAVED THE LAST CITY! +${ARMY.defendReward} ore`, 6);
+    } else if (raid.t > 150) {
+      raid.raiders.forEach(r => { r.raid = false; });
+      raid = null;
+      toast('The raiders gave up and wandered off... the walls held!', 4);
+    }
+  }
+}
+
 // ---------------------------------------------------------------- blaster bolts
 const bolts = [];
 const boltGeo = new THREE.SphereGeometry(0.3, 8, 6);
@@ -1840,9 +1948,14 @@ function renderLab() {
     if (jack.built.has(u.id)) html += `<p>✅ <b>${u.name}</b>: ${u.what}</p>`;
     else html += `<p><button data-build="${u.id}" ${jack.ore < u.ore ? 'disabled' : ''}>Build <b>${u.name}</b> (${u.ore} ore)</button><br><span class="dim">${u.what}</span></p>`;
   }
+  html += `<h3>🪖 Army of the Last City</h3><p>Soldiers: <b>${soldiers.length}</b> (each one needs a rescued survivor: ${jack.rescued} saved)</p>`;
+  html += `<button id="train" ${soldiers.length >= jack.rescued || jack.ore < ARMY.trainCost ? 'disabled' : ''}>Train a soldier (${ARMY.trainCost} ore)</button> `;
+  if (soldiers.length) html += `<button id="armyMode">${armyMode === 'guard' ? '🛡️ Guarding the city → switch to FOLLOW JACK' : '⚔️ Following Jack → switch to GUARD THE CITY'}</button>`;
   html += `<p class="dim">Resting at camp heals you. Press E or Esc to close.</p><button id="closeLab">Close</button>`;
   $('lab').innerHTML = html;
   $('doResearch')?.addEventListener('click', research);
+  $('train')?.addEventListener('click', () => { trainSoldier(); renderLab(); });
+  $('armyMode')?.addEventListener('click', () => { armyMode = armyMode === 'guard' ? 'follow' : 'guard'; renderLab(); });
   $('closeLab').addEventListener('click', closePanels);
   document.querySelectorAll('[data-build]').forEach(b => b.addEventListener('click', () => build(b.dataset.build)));
 }
@@ -2191,6 +2304,8 @@ function loop() {
     crawlers.forEach(c => updateCrawler(c, dt, time));
     updateBloop(dt, time);
     updateHunger(dt, time);
+    updateArmy(dt, time);
+    updateRaid(dt, time);
     updateShots(dt);
     updateSpace(dt, time);
     for (const f of foods) { f.mesh.rotation.y += dt; if (!f.alive && time > f.respawnAt) placeFood(f); }
@@ -2247,7 +2362,7 @@ function saveGame() {
       ore: jack.ore, samples: jack.samples, food: jack.food, rescued: jack.rescued, researched: jack.researched,
       built: [...jack.built], hunger: jack.hunger, health: jack.health,
       pos: jack.inSpace || launching ? null : [jack.pos.x, jack.pos.z],
-      babyEaten: baby.eaten, babyTamed: baby.tamed,
+      babyEaten: baby.eaten, babyTamed: baby.tamed, soldiers: soldiers.length, armyMode,
       survivors: survivors.map(sv => sv.state === 'home' ? 'home' : 'hiding'),
       facts: FACTS.slice(0, factsKnown).map(f => [f.title, f.text]),
       visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod,
@@ -2265,9 +2380,11 @@ function applySave(d) {
   if (d.babyTamed) { baby.tamed = true; baby.pos.set(jack.pos.x - 4, 0, jack.pos.z - 4); }
   (d.survivors || []).forEach((st, i) => {
     const sv = survivors[i]; if (!sv || st !== 'home') return;
-    sv.state = 'home'; sv.home.set(rand(-12, 12), 0, rand(-12, 12)); sv.pos.set(sv.home.x, 0, sv.home.z);
+    sv.state = 'home'; sv.home.set(rand(-CITY_R * 0.6, CITY_R * 0.6), 0, rand(-CITY_R * 0.6, CITY_R * 0.6)); sv.pos.set(sv.home.x, 0, sv.home.z);
   });
   jack.rescued = survivors.filter(sv => sv.state === 'home').length; growCity();
+  for (let i = 0; i < Math.min(d.soldiers || 0, jack.rescued); i++) { jack.ore += ARMY.trainCost; trainSoldier(); }
+  if (d.armyMode) armyMode = d.armyMode;
   if (d.facts && d.facts.length) { FACTS.length = 0; for (const [title, text] of d.facts) FACTS.push({ title, text }); factsKnown = FACTS.length; }
   (d.visited || []).forEach(v => visited.add(v)); (d.visitedSpace || []).forEach(v => visitedSpace.add(v));
   (d.seenSea || []).forEach(v => seenSea.add(v)); (d.seenCrawl || []).forEach(v => seenCrawl.add(v)); seenTripod = !!d.seenTripod;

@@ -47,3 +47,12 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - **Save game** (Patrick: "you can continue even if you go off"): the game saves every few seconds on that device; CONTINUE or NEW GAME on the start screen.
 - **Creative mode** (Patrick): can't get hurt, never hungry, everything unlocked, 999 ore, and a 🎨 summon menu (B) to call any creature. Creative games don't overwrite your real save.
 - **Giant mech** (Patrick: "giant mechs that can fight and look awesome"): 3rd unlock, parked in the Last City. Climb in with E, stomp around, shoulder cannons, takes only 1/4 damage. Patrick wanted the name Striker Eureka (from a movie), then picked his own name: **Striker Titan**.
+
+## The Army (Patrick: "you could make a military to fight back and save the last city")
+- At the Camp Lab, a rescued survivor can train as a soldier (3 ore each). Soldiers wear helmets and carry blasters.
+- Switch the army between 🛡️ GUARD THE CITY (they shoot from the walls) and ⚔️ FOLLOW JACK (they fight beside you).
+- Every 4 minutes once you've saved 2 survivors, a tripod and a dog pack attack the Last City. Beat them all for +10 ore.
+- Science: real soldier ants have giant heads and jaws, and their whole job is guarding the colony, just like the Last City's army.
+
+## Bigger Last City (Patrick: "And the last city is biger")
+- The city is almost twice as wide now (48 instead of 26), with 2 new houses for every survivor you save.
