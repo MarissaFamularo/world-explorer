@@ -1299,13 +1299,13 @@ function updateLavanac(dt, time) {
   if (lav.awake) {
     // fly in big circles around Jack... and every so often, SWOOP down to EAT him!
     const a = lav.t * 0.35;
-    lav.diveT = (lav.diveT ?? 8) - dt;
+    lav.diveT = (lav.diveT ?? 12) - dt;
     if (lav.diveT < 0) {
       want = new THREE.Vector3(jack.pos.x, jack.pos.y + 4, jack.pos.z);
       if (lav.diveT > -0.1) toast('⚠️ LAVANAC IS DIVING AT YOU! RUN!', 2);
-      if (lav.diveT < -4) lav.diveT = 9;
+      if (lav.diveT < -4) lav.diveT = 14;
       if (g.position.distanceTo(want) < 13 * LAVA.size && !jack.dead) {
-        lav.diveT = 9;
+        lav.diveT = 14;
         hurtJack(99999);
         toast('🐉 GULP! Lavanac is SO big it ATE you! Back to the Last City...', 4);
       }
@@ -1873,7 +1873,7 @@ function updateJack(dt, time) {
     } else if (!nearestRock()) mining = null;
   }
 
-  if (nearCamp() || (jack.inSpace && nearStation())) jack.health = Math.min(jack.maxHealth, jack.health + 12 * dt);
+  if (nearCamp() || (jack.inSpace && nearStation())) jack.health = Math.min(jack.maxHealth, jack.health + 25 * dt);
   if (Math.hypot(jack.pos.x, jack.pos.z) < CITY_R && !jack.inSpace && jack.rescued > 0) jack.hunger = Math.min(HUNGER.max, jack.hunger + jack.rescued * 0.5 * dt); // survivors cook for you!
 
   jack.group.position.copy(jack.pos);
@@ -1968,8 +1968,7 @@ function hurtJack(n) {
     toast('💥 Jack got zapped! Back to camp in 3...', 3);
     setTimeout(() => {
       jack.dead = false; jack.health = jack.maxHealth; jack.hunger = Math.max(jack.hunger, 60); jack.pos.set(0, CAMP.y, 10); jack.inSpace = false; jack.vel.set(0, 0, 0);
-      jack.samples = 0;
-      toast('You lost your samples. Be sneakier! (C = sneak in tall grass)', 4);
+      toast('You\'re safe in the Last City. Tip: sneak (C) in tall grass to hide!', 4);
     }, 3000);
   }
 }

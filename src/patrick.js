@@ -6,7 +6,7 @@
 
 // JACK COOPER: the explorer.
 export const JACK = {
-  health: 100,        // how much damage Jack can take
+  health: 150,        // how much damage Jack can take (Patrick said 'make it easier': 100 -> 150)
   walkSpeed: 9,       // how fast Jack walks
   sprintSpeed: 16,    // how fast Jack runs (hold Shift)
   jumpPower: 11,      // how high Jack jumps
@@ -20,9 +20,9 @@ export const GRASS_TITAN = {
   size: 1,              // 1 is normal. 2 is twice as big!
   walkSpeed: 5,         // how fast it walks around
   chaseSpeed: 11,       // how fast it runs after Jack
-  laserDamage: 30,      // how much a laser hurts Jack every second
+  laserDamage: 15,      // how much a laser hurts Jack every second (easier: was 30)
   laserColor: '#7dff4a',// the colour of its mouth laser. '#ff0000' is red
-  seeDistance: 70,      // how far away it can see Jack
+  seeDistance: 50,      // how far away it can see Jack (easier: was 70)
   grassSeeDistance: 12, // how close it has to be to see Jack hiding in tall grass
 };
 
@@ -36,9 +36,9 @@ export const ORE = {
 // After you research, you still need ORE to build it.
 export const UNLOCKS = [
   // Patrick's idea: the FIRST unlock is a high-tech flying power suit. "Now you see how high tech it's going to get!"
-  { id: 'suit',     name: 'Power Suit',        ore: 9,  what: 'Armor, hand blasters (click or FIRE), and it can FLY! Hold jump in the air.' },
+  { id: 'suit',     name: 'Power Suit',        ore: 6,  what: 'Armor, hand blasters (click or FIRE), and it can FLY! Hold jump in the air.' },
   // Patrick: get to space with a ROCKET and a jump jet.
-  { id: 'rocket',   name: 'Rocket',            ore: 15, what: 'A launch pad and rocket in the Last City. Fly to SPACE!' },
+  { id: 'rocket',   name: 'Rocket',            ore: 9, what: 'A launch pad and rocket in the Last City. Fly to SPACE!' },
   { id: 'scanner',  name: 'Titan Scanner',     ore: 5,  what: 'Shows every titan on your radar.' },
   { id: 'armor',    name: 'Titan Scale Armor', ore: 10, what: 'Armor made from titan scales. Even more health!' },
 ];
@@ -56,7 +56,7 @@ export const POWER_SUIT = {
 // BABY THUNDERCLAW: the baby king titan. Feed it to TAME it! (The grown-up is WAY bigger... coming soon.)
 export const BABY_THUNDERCLAW = {
   foodName: 'Lightning Rock', // what it eats. Patrick can change this!
-  foodNeeded: 5,              // how many it has to eat before it is tamed
+  foodNeeded: 3,              // how many it has to eat before it is tamed
   foodOnMap: 18,              // how many are lying around the plains
   size: 1,                    // 1 is normal (about twice as tall as Jack)
   skinColor: '#2f3a4a',       // dark storm-grey skin
@@ -70,7 +70,7 @@ export const SEA_MONSTERS = {
   cthulhuSize: 1,        // 1 is ENORMOUS. 2 is even more enormous!
   cthulhuDamage: 60,     // how much it hurts Jack every second if he gets too close
   cthulhuRange: 90,      // how close is "too close"
-  biteDamage: 25,        // how much the other sea monsters hurt a swimming Jack every second
+  biteDamage: 12,        // how much the other sea monsters hurt a swimming Jack every second
 };
 
 // SURVIVORS: the tripods destroyed humanity. Jack can only save what's left.
@@ -94,15 +94,15 @@ export const TRIPODS = {
   howMany: 3,          // how many tripods are on Earth at once
   health: 500,         // how much damage one can take
   speed: 6,            // how fast they walk
-  laserDamage: 10,     // how much one laser shot hurts Jack
+  laserDamage: 5,      // how much one laser shot hurts Jack (easier: was 10)
   laserColor: '#ff2a2a',
-  seeDistance: 60,     // how far their scanner can see Jack
+  seeDistance: 45,     // how far their scanner can see Jack (easier: was 60)
 };
 
 // LAVANAC: King of the Volcano. A dragon with FOUR heads, like a hydra.
 export const LAVANAC = {
-  health: 3000,        // VERY hard to beat
-  fireDamage: 25,      // how much one fireball hurts Jack
+  health: 1800,        // VERY hard to beat (easier: was 3000)
+  fireDamage: 12,      // how much one fireball hurts Jack (easier: was 25)
   size: 1,             // 1 is huge. 2 is HUGE-ER.
   wakeDistance: 160,   // how close Jack can get before Lavanac wakes up
   reward: 10,          // how many samples you get for beating it
@@ -113,15 +113,15 @@ export const CRAWLERS = {
   dogPacks: 3,         // packs of giant dogs on the plains (3 dogs in each pack)
   cats: 4,             // giant cats in the jungle (they sneak and POUNCE)
   scorpions: 5,        // giant scorpions in the desert
-  bite: 15,            // how much a bite, scratch, or sting hurts Jack
+  bite: 7,             // how much a bite, scratch, or sting hurts Jack (easier: was 15)
   bloopSize: 1,        // THE BLOOP: the sea behemoth. 1 is gigantic.
 };
 
 // FOOD BAR: Jack gets hungry while he explores. When the food bar is empty, his health goes down!
 export const HUNGER = {
   max: 100,              // how full Jack can get
-  emptyAfterSeconds: 300, // how long a full food bar lasts (300 seconds = 5 minutes)
-  starveDamage: 3,       // health lost every second when the food bar is empty
+  emptyAfterSeconds: 600, // how long a full food bar lasts (600 seconds = 10 minutes)
+  starveDamage: 1,       // health lost every second when the food bar is empty
   foodOnMap: 45,         // how many foods are lying around the world
   FOODS: [
     { name: 'Burger',     emoji: '🍔', fills: 35 },
