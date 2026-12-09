@@ -25,9 +25,10 @@
   .bar div { height: 100%; }
   #hpBar { top: 16px; } #hp { background: #ff4d4d; width: 100%; }
   #fuelBar { top: 40px; } #fuel { background: #59c8ff; width: 100%; }
+  #foodBar { top: 64px; } #food2 { background: #ff9f1c; width: 100%; }
   .label { position: fixed; left: 264px; font-size: 13px; text-shadow: 0 1px 2px #000; }
-  #stats { position: fixed; left: 16px; top: 64px; font-size: 20px; text-shadow: 0 2px 3px #000; }
-  #stealth { position: fixed; left: 16px; top: 96px; font-size: 18px; color: #c6ff7a; text-shadow: 0 2px 3px #000; }
+  #stats { position: fixed; left: 16px; top: 88px; font-size: 20px; text-shadow: 0 2px 3px #000; }
+  #stealth { position: fixed; left: 16px; top: 120px; font-size: 18px; color: #c6ff7a; text-shadow: 0 2px 3px #000; }
   #biome { position: fixed; right: 16px; top: 162px; width: 140px; text-align: center; font-size: 16px; text-shadow: 0 2px 3px #000; }
   #radar { position: fixed; right: 16px; top: 16px; }
   #prompt { position: fixed; bottom: 22%; width: 100%; text-align: center; font-size: 24px; text-shadow: 0 2px 4px #000; }
@@ -58,6 +59,7 @@
 <div id="hud">
   <div id="hpBar" class="bar"><div id="hp"></div></div><span class="label" style="top:16px">HEALTH</span>
   <div id="fuelBar" class="bar"><div id="fuel"></div></div><span class="label" style="top:40px">JUMP PACK</span>
+  <div id="foodBar" class="bar"><div id="food2"></div></div><span class="label" style="top:64px">FOOD 🍔</span>
   <div id="stats">⛏️ <span id="ore">0</span> &nbsp; 🦷 <span id="samples">0</span> &nbsp; ⚡ <span id="food">0</span> &nbsp; 🧑 <span id="rescued">0</span></div>
   <div id="stealth"></div>
   <div id="biome"></div>

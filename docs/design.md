@@ -42,3 +42,4 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - **Lavanac, King of the Volcano** (Patrick's name): a dragon with **4 heads, like a hydra**. **So big it can eat you.** (Claude's calls: it sleeps above the volcano, wakes when you get close, circles you shooting fireballs, and sometimes swoops down to swallow Jack.)
 - **Coming next:** the **Crawling Creatures** update (Patrick named it), **dragons**, and **dungeons**.
 - **Crawling Creatures update** (built, Patrick's name): giant **dogs**, **cats**, **scorpions**, and the sea behemoth **THE BLOOP**. (Claude's calls: dogs hunt in packs of 3 on the plains, cats sneak and pounce in the jungle, scorpions sting in the desert; the Bloop rises from the deep ocean every so often.)
+- **Food bar** (Patrick): Jack gets hungry. Foods: **burgers, quesadillas, and steak**. (Claude's calls: empty food bar makes health drop; survivors in the Last City cook for you.)

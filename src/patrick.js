@@ -116,3 +116,16 @@ export const CRAWLERS = {
   bite: 15,            // how much a bite, scratch, or sting hurts Jack
   bloopSize: 1,        // THE BLOOP: the sea behemoth. 1 is gigantic.
 };
+
+// FOOD BAR: Jack gets hungry while he explores. When the food bar is empty, his health goes down!
+export const HUNGER = {
+  max: 100,              // how full Jack can get
+  emptyAfterSeconds: 300, // how long a full food bar lasts (300 seconds = 5 minutes)
+  starveDamage: 3,       // health lost every second when the food bar is empty
+  foodOnMap: 45,         // how many foods are lying around the world
+  FOODS: [
+    { name: 'Burger',     emoji: '🍔', fills: 35 },
+    { name: 'Quesadilla', emoji: '🫓', fills: 25 },
+    { name: 'Steak',      emoji: '🥩', fills: 45 },
+  ],
+};

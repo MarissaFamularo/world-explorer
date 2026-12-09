@@ -3,7 +3,7 @@
 // researches them back at camp, and builds better tech.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL } from './patrick.js';
+import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER } from './patrick.js';
 
 // ---------------------------------------------------------------- setup
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -320,7 +320,7 @@ const jack = {
   yaw: Math.PI, onGround: true,
   health: JACK.health, maxHealth: JACK.health,
   fuel: JACK.jumpPackFuel, maxFuel: JACK.jumpPackFuel, thrust: 22,
-  ore: 0, samples: 0, food: 0, rescued: 0, inSpace: false, researched: 0, built: new Set(),
+  ore: 0, samples: 0, food: 0, rescued: 0, inSpace: false, hunger: HUNGER.max, researched: 0, built: new Set(),
   sneaking: false, hurtFlash: 0, dead: false, fireCooldown: 0,
 };
 const legs = [];
@@ -1498,6 +1498,66 @@ function updateBloop(dt, time) {
   if (rise > 0.3 && d < 70 && jack.swimming) hurtJack(40 * dt);
 }
 
+// ---------------------------------------------------------------- FOOD BAR (Patrick's idea): burgers, quesadillas, steak
+const meals = [];
+function makeMealMesh(name) {
+  const g = new THREE.Group();
+  const m = c => new THREE.MeshLambertMaterial({ color: c });
+  if (name === 'Burger') {
+    const parts = [['#d99a4a', 0.35, 0], ['#5a3318', 0.25, 0.32], ['#f2c84b', 0.08, 0.48], ['#4fa83a', 0.08, 0.56], ['#e8a95a', 0.4, 0.78]];
+    for (const [c, h, y] of parts) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, h, 16), m(c)); p.position.y = y; g.add(p); }
+  } else if (name === 'Quesadilla') {
+    const q = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.25, 16, 1, false, 0, Math.PI), m('#e8c27a')); q.rotation.y = Math.PI / 2; g.add(q);
+    const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.27, 16, 1, false, 0, Math.PI), m('#ffd23f')); ch.rotation.y = Math.PI / 2; ch.position.y = 0.01; ch.scale.set(1, 1, 0.98); g.add(ch);
+  } else {
+    const st = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), m('#8a2f25')); st.scale.set(1.2, 0.3, 0.8); g.add(st);
+    const bone = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1.6), m('#f2ead8')); bone.rotation.z = Math.PI / 2; bone.position.y = 0.2; g.add(bone);
+  }
+  // a glowing ring so you can spot food from far away
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.4, 0.08, 6, 24), new THREE.MeshBasicMaterial({ color: '#fff1a8' }));
+  ring.rotation.x = Math.PI / 2; ring.position.y = -0.3; g.add(ring);
+  g.scale.setScalar(1.1);
+  scene.add(g);
+  return g;
+}
+for (let i = 0; i < HUNGER.foodOnMap; i++) {
+  const f = HUNGER.FOODS[i % HUNGER.FOODS.length];
+  const meal = { food: f, mesh: makeMealMesh(f.name), alive: true, respawnAt: 0 };
+  placeMeal(meal); meals.push(meal);
+}
+function placeMeal(meal) {
+  let x, z, tries = 0;
+  do { [x, z] = randLand(20); } while ((heightAt(x, z) < WATER_Y + 1 || Math.hypot(x - VOLCANO.x, z - VOLCANO.z) < 40) && tries++ < 50);
+  meal.mesh.position.set(x, heightAt(x, z) + 1.2, z); meal.mesh.visible = true; meal.alive = true;
+}
+function nearestMeal() {
+  let best = null, bd = 3.5;
+  for (const m of meals) if (m.alive) { const d = Math.hypot(m.mesh.position.x - jack.pos.x, m.mesh.position.z - jack.pos.z); if (d < bd) { bd = d; best = m; } }
+  return best;
+}
+let hungerWarned = false, foodFactShown = false;
+function eatMeal(m) {
+  m.alive = false; m.mesh.visible = false; m.respawnAt = clock.elapsedTime + 90;
+  jack.hunger = Math.min(HUNGER.max, jack.hunger + m.food.fills);
+  toast(`${m.food.emoji} Yum! Jack ate a <b>${m.food.name}</b>. (+${m.food.fills} food)`, 2.5);
+  if (!foodFactShown) {
+    foodFactShown = true;
+    FACTS.push({ title: '🍔 Food = Fuel', text: 'Your body turns food into <b>energy</b>, like a car uses gas. Meat like steak and burgers has lots of <b>protein</b>, which builds strong muscles. The tortilla in a quesadilla has <b>carbs</b>, which give quick energy for running!' });
+    factsKnown = FACTS.length;
+  }
+}
+function updateHunger(dt, time) {
+  for (const m of meals) { if (m.alive) m.mesh.rotation.y += dt; else if (time > m.respawnAt) placeMeal(m); }
+  if (jack.dead || launching) return;
+  jack.hunger = Math.max(0, jack.hunger - HUNGER.max / HUNGER.emptyAfterSeconds * dt * (jack.inSpace ? 0.5 : 1));
+  if (jack.hunger <= 0) {
+    if (!hungerWarned) { hungerWarned = true; toast('😫 Jack is STARVING! Find a 🍔 🫓 or 🥩 fast!', 4); }
+    hurtJack(HUNGER.starveDamage * dt);
+  } else if (jack.hunger < 25 && !hungerWarned) { hungerWarned = true; toast('🍔 Jack is getting hungry... find some food!', 3); }
+  if (jack.hunger > 30) hungerWarned = false;
+  $('food2').style.width = (jack.hunger / HUNGER.max * 100) + '%';
+}
+
 // ---------------------------------------------------------------- blaster bolts
 const bolts = [];
 const boltGeo = new THREE.SphereGeometry(0.3, 8, 6);
@@ -1624,6 +1684,8 @@ function action() {
   if (launching) return;
   if (nearRocket()) { launch(); return; }
   if (nearCamp()) { openLab(); return; }
+  const meal = !jack.inSpace && nearestMeal();
+  if (meal) { eatMeal(meal); return; }
   const sv = nearSurvivor();
   if (sv) { sv.state = 'follow'; toast(`🧑 "${sv.line}" A survivor is following you! Bring them to the <b>Last City</b>.`, 4); return; }
   if (jack.inSpace && nearManta()) { manta.cool = 30; jack.samples++; toast('🦷 You grabbed a <b>Void Manta</b> sample! Research it back home.', 4); return; }
@@ -1812,6 +1874,7 @@ function updateJack(dt, time) {
   }
 
   if (nearCamp() || (jack.inSpace && nearStation())) jack.health = Math.min(jack.maxHealth, jack.health + 12 * dt);
+  if (Math.hypot(jack.pos.x, jack.pos.z) < CITY_R && !jack.inSpace && jack.rescued > 0) jack.hunger = Math.min(HUNGER.max, jack.hunger + jack.rescued * 0.5 * dt); // survivors cook for you!
 
   jack.group.position.copy(jack.pos);
   jack.group.rotation.y = jack.yaw;
@@ -1904,7 +1967,7 @@ function hurtJack(n) {
     jack.dead = true; jack.health = 0;
     toast('💥 Jack got zapped! Back to camp in 3...', 3);
     setTimeout(() => {
-      jack.dead = false; jack.health = jack.maxHealth; jack.pos.set(0, CAMP.y, 10); jack.inSpace = false; jack.vel.set(0, 0, 0);
+      jack.dead = false; jack.health = jack.maxHealth; jack.hunger = Math.max(jack.hunger, 60); jack.pos.set(0, CAMP.y, 10); jack.inSpace = false; jack.vel.set(0, 0, 0);
       jack.samples = 0;
       toast('You lost your samples. Be sneakier! (C = sneak in tall grass)', 4);
     }, 3000);
@@ -1957,6 +2020,7 @@ function updateHUD() {
     if (launching) { $('prompt').textContent = ''; } else {
     if (nearRocket()) p = jack.inSpace ? 'Press E (✋) to fly the rocket HOME 🌍' : 'Press E (✋) to LAUNCH to space! 🚀';
     else if (nearCamp()) p = 'Press E (✋) for the Lab';
+    else if (!jack.inSpace && nearestMeal()) { const m = nearestMeal(); p = `Press E (✋) to eat the ${m.food.emoji} ${m.food.name}`; }
     else if (nearSurvivor()) p = 'Press E (✋) to rescue the survivor!';
     else if (jack.inSpace && nearManta()) p = 'Press E (✋) to grab a Void Manta sample!';
     else if (nearBaby() && !baby.tamed) p = jack.food > 0 ? `Press E (✋) to feed Baby Thunderclaw a ${BABY.foodName}` : 'Baby Thunderclaw looks hungry...';
@@ -2027,6 +2091,7 @@ function loop() {
     updateLavanac(dt, time);
     crawlers.forEach(c => updateCrawler(c, dt, time));
     updateBloop(dt, time);
+    updateHunger(dt, time);
     updateShots(dt);
     updateSpace(dt, time);
     for (const f of foods) { f.mesh.rotation.y += dt; if (!f.alive && time > f.respawnAt) placeFood(f); }
