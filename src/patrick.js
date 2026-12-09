@@ -1,0 +1,109 @@
+// ============================================================================
+//  PATRICK'S NUMBERS
+//  This file is yours, Patrick. Change a number, rebuild, and the game changes.
+//  That is coding!
+// ============================================================================
+
+// JACK COOPER: the explorer.
+export const JACK = {
+  health: 100,        // how much damage Jack can take
+  walkSpeed: 9,       // how fast Jack walks
+  sprintSpeed: 16,    // how fast Jack runs (hold Shift)
+  jumpPower: 11,      // how high Jack jumps
+  jumpPackFuel: 100,  // how much fuel the basic jump pack has
+};
+
+// THE GRASS TITAN: a giant lizard of the plains. Very deadly. Always awake.
+export const GRASS_TITAN = {
+  howMany: 3,           // how many Grass Titans live on the plains
+  health: 600,          // how much damage it can take
+  size: 1,              // 1 is normal. 2 is twice as big!
+  walkSpeed: 5,         // how fast it walks around
+  chaseSpeed: 11,       // how fast it runs after Jack
+  laserDamage: 30,      // how much a laser hurts Jack every second
+  laserColor: '#7dff4a',// the colour of its mouth laser. '#ff0000' is red
+  seeDistance: 70,      // how far away it can see Jack
+  grassSeeDistance: 12, // how close it has to be to see Jack hiding in tall grass
+};
+
+// ORE: rocks with metal inside. Jack needs ore to BUILD stuff.
+export const ORE = {
+  rocks: 80,           // how many ore rocks are on the plains
+  orePerRock: 3,       // how much ore one rock gives
+};
+
+// UNLOCKS: what Jack gets from RESEARCHING titan samples, in order.
+// After you research, you still need ORE to build it.
+export const UNLOCKS = [
+  // Patrick's idea: the FIRST unlock is a high-tech flying power suit. "Now you see how high tech it's going to get!"
+  { id: 'suit',     name: 'Power Suit',        ore: 9,  what: 'Armor, hand blasters (click or FIRE), and it can FLY! Hold jump in the air.' },
+  // Patrick: get to space with a ROCKET and a jump jet.
+  { id: 'rocket',   name: 'Rocket',            ore: 15, what: 'A launch pad and rocket in the Last City. Fly to SPACE!' },
+  { id: 'scanner',  name: 'Titan Scanner',     ore: 5,  what: 'Shows every titan on your radar.' },
+  { id: 'armor',    name: 'Titan Scale Armor', ore: 10, what: 'Armor made from titan scales. Even more health!' },
+];
+
+// POWER SUIT numbers
+export const POWER_SUIT = {
+  extraHealth: 100,   // health added when you wear it
+  flyFuel: 400,       // how much flying fuel it has
+  flyPower: 40,       // how strong the thrusters are
+  blasterDamage: 12,  // how much one blaster shot hurts a titan
+  suitColor: '#2fb8c9', // the suit's colour
+  glowColor: '#7fffff', // the colour of the glowing parts
+};
+
+// BABY THUNDERCLAW: the baby king titan. Feed it to TAME it! (The grown-up is WAY bigger... coming soon.)
+export const BABY_THUNDERCLAW = {
+  foodName: 'Lightning Rock', // what it eats. Patrick can change this!
+  foodNeeded: 5,              // how many it has to eat before it is tamed
+  foodOnMap: 18,              // how many are lying around the plains
+  size: 1,                    // 1 is normal (about twice as tall as Jack)
+  skinColor: '#2f3a4a',       // dark storm-grey skin
+  spikeColor: '#59c8ff',      // glowing back spikes
+  zapDamage: 40,              // how hard its lightning zap hurts a titan
+};
+
+// SEA MONSTERS: they live in the ocean all around the world. The journal tells you about all of them...
+// except ONE. Nobody knows anything about Cthulhu.
+export const SEA_MONSTERS = {
+  cthulhuSize: 1,        // 1 is ENORMOUS. 2 is even more enormous!
+  cthulhuDamage: 60,     // how much it hurts Jack every second if he gets too close
+  cthulhuRange: 90,      // how close is "too close"
+  biteDamage: 25,        // how much the other sea monsters hurt a swimming Jack every second
+};
+
+// SURVIVORS: the tripods destroyed humanity. Jack can only save what's left.
+// Every survivor you bring home helps build THE LAST CITY.
+export const SURVIVORS = {
+  howMany: 12,         // how many survivors are hiding around the world
+  wallGrowth: 2.5,     // how much taller the city walls get for each survivor
+  maxWallHeight: 32,   // the tallest the walls can get (a Grass Titan is about 16 tall)
+};
+
+// SPACE: gravity is how hard a place pulls you down. Earth is 1.
+export const SPACE = {
+  moonGravity: 0.17,        // the real Moon pulls about 1/6 as hard as Earth. You can jump super high!
+  alienGravity: 2.5,        // a big heavy planet pulls harder. Jumping is tough!
+  spaceTitanDamage: 20,     // how much the Void Manta hurts Jack every second if he's too close
+};
+
+// MARS TRIPODS: they came from Mars and destroyed humanity. Now they hunt the survivors.
+// If a tripod grabs a survivor, it keeps them in a cage. Destroy the tripod to set them free!
+export const TRIPODS = {
+  howMany: 3,          // how many tripods are on Earth at once
+  health: 500,         // how much damage one can take
+  speed: 6,            // how fast they walk
+  laserDamage: 10,     // how much one laser shot hurts Jack
+  laserColor: '#ff2a2a',
+  seeDistance: 60,     // how far their scanner can see Jack
+};
+
+// LAVANAC: King of the Volcano. A dragon with FOUR heads, like a hydra.
+export const LAVANAC = {
+  health: 3000,        // VERY hard to beat
+  fireDamage: 25,      // how much one fireball hurts Jack
+  size: 1,             // 1 is huge. 2 is HUGE-ER.
+  wakeDistance: 160,   // how close Jack can get before Lavanac wakes up
+  reward: 10,          // how many samples you get for beating it
+};

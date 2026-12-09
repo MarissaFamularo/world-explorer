@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>World Explorer - a game by Patrick</title>
+<meta name="claude:search" content="A 3D exploration game where an explorer roams grassy plains, mines ore, sneaks up on giant laser-shooting lizard titans to grab scale samples, and researches them at camp to unlock a flying power suit. Works with keyboard and mouse or iPad touch buttons.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="World Explorer">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-family: -apple-system, 'Trebuchet MS', sans-serif; color: #fff; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas { display: block; }
+  #title { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: linear-gradient(#2a6f97cc, #3d5a1ecc); text-align: center; z-index: 10; }
+  #title h1 { font-size: 64px; margin: 0; letter-spacing: 3px; text-shadow: 0 4px 0 #1b3b12; }
+  #title p { font-size: 20px; max-width: 640px; }
+  button { font: inherit; font-size: 18px; padding: 10px 18px; border-radius: 10px; border: none; background: #ffb02e; color: #222; cursor: pointer; margin: 4px; }
+  button:disabled { background: #777; color: #ccc; cursor: default; }
+  #start { font-size: 30px; padding: 16px 40px; }
+  #hud { display: none; }
+  .bar { position: fixed; left: 16px; width: 240px; height: 16px; background: #0007; border-radius: 8px; overflow: hidden; }
+  .bar div { height: 100%; }
+  #hpBar { top: 16px; } #hp { background: #ff4d4d; width: 100%; }
+  #fuelBar { top: 40px; } #fuel { background: #59c8ff; width: 100%; }
+  .label { position: fixed; left: 264px; font-size: 13px; text-shadow: 0 1px 2px #000; }
+  #stats { position: fixed; left: 16px; top: 64px; font-size: 20px; text-shadow: 0 2px 3px #000; }
+  #stealth { position: fixed; left: 16px; top: 96px; font-size: 18px; color: #c6ff7a; text-shadow: 0 2px 3px #000; }
+  #biome { position: fixed; right: 16px; top: 162px; width: 140px; text-align: center; font-size: 16px; text-shadow: 0 2px 3px #000; }
+  #radar { position: fixed; right: 16px; top: 16px; }
+  #prompt { position: fixed; bottom: 22%; width: 100%; text-align: center; font-size: 24px; text-shadow: 0 2px 4px #000; }
+  #toast { position: fixed; top: 18%; width: 100%; text-align: center; font-size: 24px; text-shadow: 0 2px 4px #000; transition: opacity .4s; pointer-events: none; }
+  #flash { position: fixed; inset: 0; background: #ff0000; opacity: 0; pointer-events: none; transition: opacity .1s; }
+  #keys { position: fixed; bottom: 10px; left: 16px; font-size: 13px; opacity: .8; text-shadow: 0 1px 2px #000; }
+  #crosshair { position: fixed; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #fff8; }
+  .panel { display: none; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, 90vw); max-height: 80vh; overflow: auto; background: #14202bee; border: 3px solid #3cf2ff; border-radius: 16px; padding: 20px 26px; z-index: 5; font-size: 18px; }
+  .panel h2 { margin-top: 0; } .dim { opacity: .7; }
+  #touch { display: none; }
+  body.touch .kbd { display: none; }
+  #stick { position: fixed; left: 40px; bottom: 40px; width: 140px; height: 140px; border-radius: 50%; background: #fff2; border: 2px solid #fff5; }
+  #knob { position: absolute; left: 45px; top: 45px; width: 50px; height: 50px; border-radius: 50%; background: #fff8; }
+  .tbtn { position: fixed; width: 78px; height: 78px; border-radius: 50%; background: #0006; border: 2px solid #fff8; color: #fff; font-size: 14px; display: flex; align-items: center; justify-content: center; text-align: center; }
+  #bJump { right: 30px; bottom: 40px; } #bAct { right: 120px; bottom: 40px; } #bFire { right: 30px; bottom: 130px; }
+  #bSneak { right: 120px; bottom: 130px; } #bBook { right: 210px; bottom: 40px; }
+</style>
+</head>
+<body>
+<div id="title">
+  <h1>WORLD EXPLORER</h1>
+  <p><i>a game by Patrick</i></p>
+  <p>Long ago, the <b>tripods</b> came and destroyed humanity. Now giant <b>titans</b> rule the world.</p>
+  <p><b>Jack Cooper:</b> <i>"We can't save everyone. We can only save what's left of humanity."</i></p>
+  <p>Find the survivors. Build <b>THE LAST CITY</b>. Grab titan samples to unlock awesome tech... all the way to space.</p>
+  <button id="start">PLAY</button>
+</div>
+<div id="hud">
+  <div id="hpBar" class="bar"><div id="hp"></div></div><span class="label" style="top:16px">HEALTH</span>
+  <div id="fuelBar" class="bar"><div id="fuel"></div></div><span class="label" style="top:40px">JUMP PACK</span>
+  <div id="stats">⛏️ <span id="ore">0</span> &nbsp; 🦷 <span id="samples">0</span> &nbsp; ⚡ <span id="food">0</span> &nbsp; 🧑 <span id="rescued">0</span></div>
+  <div id="stealth"></div>
+  <div id="biome"></div>
+  <canvas id="radar" width="140" height="140"></canvas>
+  <div id="crosshair"></div>
+  <div id="prompt"></div>
+  <div id="keys" class="kbd">WASD move · Mouse look (or drag) · Shift run · Space jump (hold in air = jump pack) · C sneak · E grab / mine / lab · Click fire · J journal</div>
+</div>
+<div id="toast"></div>
+<div id="flash"></div>
+<div id="lab" class="panel"></div>
+<div id="journal" class="panel"></div>
+<div id="touch">
+  <div id="stick"><div id="knob"></div></div>
+  <div class="tbtn" id="bJump">JUMP</div>
+  <div class="tbtn" id="bAct">✋</div>
+  <div class="tbtn" id="bFire">FIRE</div>
+  <div class="tbtn" id="bSneak">SNEAK</div>
+  <div class="tbtn" id="bBook">📖</div>
+</div>
+<script src="game.bundle.js"></script>
+</body>
+</html>

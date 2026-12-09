@@ -1,0 +1,43 @@
+# World Explorer: Patrick's design
+
+Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed any time.
+
+## The big idea
+- A **world exploration game** in a made-up world full of giant creatures called **titans**.
+- **More than one biome.** Jack starts in the **plains** (a grassland). More biomes come later.
+
+## The hero
+- **Jack Cooper**, an explorer. He starts with **basic tech**, but the tech gets super high tech later.
+- He can get around **on foot, with a jump pack, in a giant robot, in a vehicle, and riding tamed titans** (the jump pack is in; the rest come later).
+
+## What you do (the core loop)
+- When Jack finds a titan he can **fight it, sneak past it, tame it, or study it**.
+- **Ore** is used to **build** stuff.
+- New stuff is **unlocked only by researching titans**. You research by **grabbing a sample**.
+
+## Titans
+- **Grass Titan**: a giant lizard. Very deadly. **Shoots lasers out of its mouth.** **Always awake.**
+- **King titan** (name coming soon): Godzilla-style, **way bigger**. You meet the **baby first**, then the grown-up.
+
+## Unlocks
+1. **Power Suit** (Patrick's first unlock): high-tech flying armor with hand blasters. "Now you see how high tech it's going to get."
+
+## How it works in the game right now (Claude's calls)
+- Grab a scale by sneaking up **beside or behind** a titan (not in front of its mouth) and pressing E. That makes it angry!
+- Sneak (C) inside **tall grass** and titans can barely see you (camouflage).
+- The laser mouth glows before it fires, and the beam follows you slowly, so run sideways to dodge.
+- Bring samples to the **Camp Lab**: research a sample to unlock, then spend ore to build.
+- The **Field Journal** (J) fills with real science facts as you research.
+- Change numbers in `src/patrick.js` to change the game.
+
+## Added 2026-12-09 (later the same day)
+- **Unlock order:** Power Suit, then **Rocket**, then Titan Scanner, then Titan Scale Armor.
+- **Thunderclaw** (Patrick's name): the king titan, Godzilla-style, way bigger. You meet the **baby first**. You **tame** the baby with **food** (Claude's call: glowing Lightning Rocks, 5 of them). Tamed, it follows Jack and zaps titans.
+- **More than one biome:** desert, frozen land, volcano land, jungle, and the ocean all around.
+- **Sea monsters** live in the ocean. **The journal tells you about all of them except one: Cthulhu.** Cthulhu is **so big and deadly**. (Claude's calls: Coil Serpent, Mega Jaw, Deep Kraken; Cthulhu's page just says "???".)
+- **Space:** get there with a **rocket and a jump jet**. Space has **all of it**: the Moon, an alien planet, a space station, and space titans (Claude's call: the Void Manta).
+- **The story:** before the game, **tripods destroyed humanity**. Jack Cooper says you can **only save what's left of humanity**. The survivors **rebuilt a city with walls so high a titan can't see over it**, a new home for humanity called **THE LAST CITY**.
+- **Coming next:** **tripods from Mars** are **searching for survivors** and **shoot lasers**. At the end, Jack and humanity **get revenge and destroy Mars**.
+- **Mars tripods** (built): they hunt survivors and shoot lasers. (Claude's call: a captured survivor goes in a cage under the tripod; destroy the tripod to free them. They can't get into the Last City.)
+- **Lavanac, King of the Volcano** (Patrick's name): a dragon with **4 heads, like a hydra**. **So big it can eat you.** (Claude's calls: it sleeps above the volcano, wakes when you get close, circles you shooting fireballs, and sometimes swoops down to swallow Jack.)
+- **Coming next:** the **Crawling Creatures** update (Patrick named it), **dragons**, and **dungeons**.

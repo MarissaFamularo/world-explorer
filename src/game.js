@@ -1,0 +1,1877 @@
+// WORLD EXPLORER — a game by Patrick.
+// Jack Cooper explores the plains, mines ore, grabs samples from Grass Titans,
+// researches them back at camp, and builds better tech.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA } from './patrick.js';
+
+// ---------------------------------------------------------------- setup
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#9fd3f5');
+scene.fog = new THREE.Fog('#bfe0f2', 140, 520);
+
+const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 1200);
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+scene.add(new THREE.HemisphereLight('#dff3ff', '#6b8a3a', 1.1));
+const sun = new THREE.DirectionalLight('#fff4d6', 2.2);
+sun.position.set(80, 140, 40);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -90, right: 90, top: 90, bottom: -90, near: 10, far: 400 });
+scene.add(sun, sun.target);
+
+const rand = (a, b) => a + Math.random() * (b - a);
+
+// ---------------------------------------------------------------- terrain + BIOMES
+// The plains are in the middle. Around them: frozen land (north), desert (east),
+// volcano land (south), jungle (west). Ocean all around the outside edge.
+const HALF = 350;            // the plains area
+const PLAINS_R = 300;        // where the plains end and other biomes start
+const SHORE_R = 680;         // where the land ends and the ocean starts
+const WATER_Y = -3;
+const BIOMES = {
+  ice:     { angle: -Math.PI / 2, name: 'Frozen Land', emoji: '🧊', fog: '#dfeaf5' },
+  desert:  { angle: 0,            name: 'Desert',      emoji: '🏜️', fog: '#f2dfb5' },
+  volcano: { angle: Math.PI / 2,  name: 'Volcano Land',emoji: '🌋', fog: '#8a7a74' },
+  jungle:  { angle: Math.PI,      name: 'Jungle',      emoji: '🌴', fog: '#a9cf9a' },
+};
+const VOLCANO = { x: 0, z: 520 };
+const smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+// how much of each biome is at this spot (0 to 1)
+function biomeWeights(x, z) {
+  const r = Math.hypot(x, z), out = smooth(PLAINS_R - 30, PLAINS_R + 50, r);
+  const a = Math.atan2(z, x);
+  const w = {}; let sum = 0;
+  for (const k in BIOMES) { const c = Math.max(0, Math.cos(a - BIOMES[k].angle)); w[k] = c ** 6; sum += w[k]; }
+  for (const k in w) w[k] = w[k] / sum * out;
+  w.plains = 1 - out;
+  return w;
+}
+function biomeAt(x, z) {
+  const w = biomeWeights(x, z);
+  if (Math.hypot(x, z) > SHORE_R) return 'ocean';
+  let best = 'plains'; for (const k in w) if (w[k] > w[best]) best = k;
+  return best;
+}
+function heightAt(x, z) {
+  const w = biomeWeights(x, z);
+  // Plains: mostly flat, with long gentle rolling hills.
+  const plains = 7 + Math.sin(x * 0.012) * 4 + Math.cos(z * 0.015) * 3.5 +
+    Math.sin((x + z) * 0.03) * 1.2 + Math.cos(x * 0.05 - z * 0.04) * 0.6;
+  // Desert: sand dunes made by the wind
+  const desert = Math.sin(x * 0.035 + Math.sin(z * 0.02) * 2) * 6 + 4;
+  // Frozen land: icy mountains
+  const ice = Math.abs(Math.sin(x * 0.018) * Math.cos(z * 0.021)) * 40 + Math.abs(Math.sin(x * 0.05 + z * 0.04)) * 8;
+  // Volcano land: rough rock, plus ONE giant volcano with a crater on top
+  const dv = Math.hypot(x - VOLCANO.x, z - VOLCANO.z);
+  const cone = Math.max(0, 1 - dv / 170) * 95 - (dv < 22 ? (22 - dv) * 1.6 : 0);
+  const volcano = Math.sin(x * 0.06) * Math.cos(z * 0.05) * 3 + cone + 2;
+  // Jungle: bumpy hills
+  const jungle = Math.sin(x * 0.03) * Math.cos(z * 0.035) * 8 + 4;
+  let h = plains * w.plains + desert * w.desert + ice * w.ice + volcano * w.volcano + jungle * w.jungle;
+  // the land slopes down into the ocean at the edge
+  const r = Math.hypot(x, z);
+  h -= smooth(SHORE_R - 40, SHORE_R + 30, r) * (h + 14);
+  return h;
+}
+const BIOME_COLORS = { plains: '#6f9a3a', desert: '#e2c27a', ice: '#e9f1f7', volcano: '#4a3f3b', jungle: '#2f6b2a' };
+{
+  const geo = new THREE.PlaneGeometry(1500, 1500, 300, 300);
+  geo.rotateX(-Math.PI / 2);
+  const pos = geo.attributes.position;
+  const colors = [];
+  const c = new THREE.Color(), tmpC = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i);
+    const h = heightAt(x, z);
+    pos.setY(i, h);
+    const w = biomeWeights(x, z);
+    c.setRGB(0, 0, 0);
+    for (const k in BIOME_COLORS) c.add(tmpC.set(BIOME_COLORS[k]).multiplyScalar(w[k]));
+    const n = Math.sin(x * 0.21) * Math.cos(z * 0.17) * 0.06;
+    c.offsetHSL(0, 0, n + h * 0.002);
+    // lava glows near the volcano top, sand on the beach
+    const dv = Math.hypot(x - VOLCANO.x, z - VOLCANO.z);
+    if (dv < 26) c.set('#ff5a1f');
+    if (h < 1.5 && Math.hypot(x, z) > SHORE_R - 60) c.set('#e8d9a6');
+    colors.push(c.r, c.g, c.b);
+  }
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geo.computeVertexNormals();
+  const ground = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  ground.receiveShadow = true;
+  scene.add(ground);
+  const ocean = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshLambertMaterial({ color: '#2a7fb8', transparent: true, opacity: 0.85 }));
+  ocean.rotation.x = -Math.PI / 2; ocean.position.y = WATER_Y;
+  scene.add(ocean);
+  // lava glow in the crater
+  const lava = new THREE.PointLight('#ff6a2a', 4000, 160);
+  lava.position.set(VOLCANO.x, heightAt(VOLCANO.x, VOLCANO.z) + 20, VOLCANO.z);
+  scene.add(lava);
+  const lavaPool = new THREE.Mesh(new THREE.CircleGeometry(20, 24), new THREE.MeshBasicMaterial({ color: '#ff7b1c' }));
+  lavaPool.rotation.x = -Math.PI / 2; lavaPool.position.set(VOLCANO.x, heightAt(VOLCANO.x, VOLCANO.z) + 4, VOLCANO.z);
+  scene.add(lavaPool);
+  // smoke puffs above the volcano
+  const smokeM = new THREE.MeshLambertMaterial({ color: '#777', transparent: true, opacity: 0.6 });
+  for (let i = 0; i < 8; i++) {
+    const p = new THREE.Mesh(new THREE.SphereGeometry(rand(8, 14), 8, 6), smokeM);
+    p.position.set(VOLCANO.x + rand(-10, 10), lavaPool.position.y + 20 + i * 14, VOLCANO.z + rand(-10, 10));
+    scene.add(p);
+  }
+}
+// a random spot on the plains (not too close to camp)
+function randPlains(minR = 30, maxR = PLAINS_R - 20) {
+  const a = Math.random() * Math.PI * 2, r = rand(minR, maxR);
+  return [Math.cos(a) * r, Math.sin(a) * r];
+}
+// a random spot anywhere on land
+function randLand(minR = 30) {
+  const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * (SHORE_R - 50);
+  return r < minR ? randLand(minR) : [Math.cos(a) * r, Math.sin(a) * r];
+}
+
+const clampWorld = v => Math.max(-SHORE_R, Math.min(SHORE_R, v));
+function keepOnLand(p, maxR = SHORE_R - 25) { const r = Math.hypot(p.x, p.z); if (r > maxR) { p.x *= maxR / r; p.z *= maxR / r; } }
+
+// ---------------------------------------------------------------- tall grass (hiding spots)
+const grassPatches = [];
+{
+  const blade = new THREE.ConeGeometry(0.18, 2.4, 3);
+  blade.translate(0, 1.2, 0);
+  const mat = new THREE.MeshLambertMaterial({ color: '#7fa83a' });
+  const count = 9000;
+  const mesh = new THREE.InstancedMesh(blade, mat, count);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
+  const col = new THREE.Color();
+  for (let i = 0; i < 34; i++) {
+    let x, z;
+    [x, z] = randPlains(30, PLAINS_R - 30);
+    grassPatches.push({ x, z, r: rand(9, 18) });
+  }
+  for (let i = 0; i < count; i++) {
+    const g = grassPatches[i % grassPatches.length];
+    const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * g.r;
+    p.set(g.x + Math.cos(a) * r, 0, g.z + Math.sin(a) * r);
+    p.y = heightAt(p.x, p.z) - 0.1;
+    q.setFromEuler(new THREE.Euler(rand(-0.25, 0.25), rand(0, 6.3), rand(-0.25, 0.25)));
+    const h = rand(0.7, 1.3);
+    s.set(1, h, 1);
+    m.compose(p, q, s);
+    mesh.setMatrixAt(i, m);
+    col.setHSL(rand(0.17, 0.24), 0.5, rand(0.35, 0.5));
+    mesh.setColorAt(i, col);
+  }
+  scene.add(mesh);
+}
+const inTallGrass = (x, z) => grassPatches.some(g => Math.hypot(x - g.x, z - g.z) < g.r);
+
+// ---------------------------------------------------------------- trees + boulders (scenery)
+const obstacles = []; // {x,z,r}
+{
+  const trunkMat = new THREE.MeshLambertMaterial({ color: '#6b4a2b' });
+  const leafMat = new THREE.MeshLambertMaterial({ color: '#4f7d2a' });
+  for (let i = 0; i < 45; i++) {
+    const [x, z] = randPlains(35);
+    const t = new THREE.Group();
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.8, 7, 6), trunkMat);
+    trunk.position.y = 3.5;
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(6, 4, 2, 8), leafMat); // flat-topped plains tree
+    top.position.y = 7.5;
+    t.add(trunk, top);
+    t.traverse(o => { o.castShadow = true; });
+    t.position.set(x, heightAt(x, z), z);
+    scene.add(t);
+    obstacles.push({ x, z, r: 1.2 });
+  }
+}
+
+// ---------------------------------------------------------------- biome scenery
+// Puts lots of copies of one thing in one biome (fast, even on an iPad).
+function part(geo, color, x = 0, y = 0, z = 0, rx = 0, rz = 0) {
+  const g = geo.clone(); g.rotateX(rx); g.rotateZ(rz); g.translate(x, y, z);
+  const c = new THREE.Color(color), n = g.attributes.position.count, cols = [];
+  for (let i = 0; i < n; i++) cols.push(c.r, c.g, c.b);
+  g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  return g.index ? g.toNonIndexed() : g;
+}
+function scatter(parts, biome, count, scaleMin, scaleMax, blockR = 0) {
+  const geo = mergeGeometries(parts);
+  const mesh = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), count);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p = new THREE.Vector3();
+  let placed = 0, tries = 0;
+  while (placed < count && tries++ < count * 60) {
+    const [x, z] = randLand(PLAINS_R);
+    if (biomeAt(x, z) !== biome || biomeWeights(x, z)[biome] < 0.7) continue;
+    if (Math.hypot(x - VOLCANO.x, z - VOLCANO.z) < 40) continue;
+    const y = heightAt(x, z);
+    if (y < WATER_Y + 1) continue;
+    const k = rand(scaleMin, scaleMax);
+    p.set(x, y - 0.2, z); q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rand(0, 6.3)); sc.set(k, k, k);
+    m.compose(p, q, sc); mesh.setMatrixAt(placed++, m);
+    if (blockR) obstacles.push({ x, z, r: blockR * k });
+  }
+  mesh.count = placed;
+  mesh.castShadow = true; mesh.receiveShadow = true;
+  scene.add(mesh);
+}
+{
+  const cyl = (rt, rb, h, seg = 7) => new THREE.CylinderGeometry(rt, rb, h, seg);
+  // Desert: cactuses (they store water in their thick stems!)
+  scatter([
+    part(cyl(0.7, 0.8, 7), '#3f8f4a', 0, 3.5, 0),
+    part(cyl(0.45, 0.45, 3), '#3f8f4a', 1.4, 4, 0), part(cyl(0.45, 0.45, 1.6), '#3f8f4a', 0.8, 3, 0, 0, Math.PI / 2),
+    part(cyl(0.4, 0.4, 2.4), '#3f8f4a', -1.3, 5, 0), part(cyl(0.4, 0.4, 1.4), '#3f8f4a', -0.7, 4.2, 0, 0, Math.PI / 2),
+  ], 'desert', 90, 0.8, 1.4, 0.9);
+  scatter([part(new THREE.DodecahedronGeometry(2.5, 0), '#c79a5b', 0, 0.8, 0)], 'desert', 40, 0.6, 2.2, 2);
+  // Frozen land: snowy pine trees and ice spikes
+  scatter([
+    part(cyl(0.4, 0.5, 3), '#5a4330', 0, 1.5, 0),
+    part(new THREE.ConeGeometry(3, 5, 7), '#2f5d3f', 0, 5, 0), part(new THREE.ConeGeometry(2.2, 4, 7), '#3a6b4a', 0, 7.5, 0),
+    part(new THREE.ConeGeometry(1.2, 2, 7), '#ffffff', 0, 9.3, 0),
+  ], 'ice', 140, 0.8, 1.6, 0.8);
+  scatter([part(new THREE.ConeGeometry(1.4, 9, 5), '#9fe3ff', 0, 4.5, 0)], 'ice', 70, 0.6, 1.8, 1.2);
+  // Volcano land: black lava rocks and glowing hot rocks
+  scatter([part(new THREE.DodecahedronGeometry(2.4, 0), '#2a2422', 0, 1, 0)], 'volcano', 110, 0.5, 2.5, 2);
+  scatter([part(new THREE.IcosahedronGeometry(1.2, 0), '#ff6a1f', 0, 0.5, 0)], 'volcano', 60, 0.5, 1.3);
+  // Jungle: giant rainforest trees, ferns and bushes
+  scatter([
+    part(cyl(0.9, 1.3, 16), '#5b3d22', 0, 8, 0),
+    part(new THREE.SphereGeometry(5.5, 8, 6), '#1f5a22', 0, 17, 0), part(new THREE.SphereGeometry(4, 8, 6), '#2b7a2c', 3, 15, 2),
+    part(new THREE.SphereGeometry(3.5, 8, 6), '#236b25', -3, 15.5, -1.5),
+  ], 'jungle', 220, 0.8, 1.5, 1.4);
+  scatter([part(new THREE.SphereGeometry(1.6, 7, 5), '#3d8f2f', 0, 0.8, 0), part(new THREE.SphereGeometry(1.2, 7, 5), '#4fa83a', 1.2, 0.9, 0.6)], 'jungle', 260, 0.7, 1.6);
+}
+
+// ---------------------------------------------------------------- camp (home base)
+const CAMP = new THREE.Vector3(0, heightAt(0, 0), 0);
+{
+  const tent = new THREE.Mesh(new THREE.ConeGeometry(4, 5, 4), new THREE.MeshLambertMaterial({ color: '#d98b2b' }));
+  tent.position.set(-6, heightAt(-6, 4) + 2.5, 4);
+  tent.rotation.y = Math.PI / 4;
+  tent.castShadow = true;
+  const lab = new THREE.Group();
+  const table = new THREE.Mesh(new THREE.BoxGeometry(4, 1.2, 2.2), new THREE.MeshLambertMaterial({ color: '#59606b' }));
+  table.position.y = 0.6;
+  const screen = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.6, 0.2), new THREE.MeshBasicMaterial({ color: '#3cf2ff' }));
+  screen.position.set(0, 2.1, -0.7);
+  const dish = new THREE.Mesh(new THREE.SphereGeometry(1.2, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2.5), new THREE.MeshLambertMaterial({ color: '#cfd6df', side: THREE.DoubleSide }));
+  dish.position.set(1.6, 3.2, 0.2);
+  dish.rotation.x = -0.9;
+  lab.add(table, screen, dish);
+  lab.traverse(o => { o.castShadow = true; });
+  lab.position.set(5, heightAt(5, 0), 0);
+  const fire = new THREE.PointLight('#ffb347', 30, 25);
+  fire.position.set(0, CAMP.y + 1.5, 6);
+  const flag = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 14), new THREE.MeshLambertMaterial({ color: '#ddd' }));
+  flag.position.set(0, CAMP.y + 7, -5);
+  const cloth = new THREE.Mesh(new THREE.PlaneGeometry(3, 2), new THREE.MeshLambertMaterial({ color: '#ff3b3b', side: THREE.DoubleSide }));
+  cloth.position.set(1.5, CAMP.y + 13, -5);
+  scene.add(tent, lab, fire, flag, cloth);
+}
+
+// ---------------------------------------------------------------- ore rocks
+const oreRocks = [];
+{
+  const rockMat = new THREE.MeshLambertMaterial({ color: '#7d7a74', flatShading: true });
+  const oreColors = ['#e07b39', '#c9452e', '#e8c547', '#5fb4d9'];
+  for (let i = 0; i < ORE.rocks; i++) {
+    const g = new THREE.Group();
+    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(rand(1.3, 2), 0), rockMat);
+    rock.scale.y = 0.7;
+    g.add(rock);
+    const cMat = new THREE.MeshLambertMaterial({ color: oreColors[i % 4], emissive: oreColors[i % 4], emissiveIntensity: 0.35, flatShading: true });
+    for (let k = 0; k < 4; k++) {
+      const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(rand(0.3, 0.55)), cMat);
+      crystal.position.set(rand(-1, 1), rand(0.4, 1.1), rand(-1, 1));
+      g.add(crystal);
+    }
+    g.traverse(o => { o.castShadow = true; });
+    scene.add(g);
+    const r = { group: g, alive: true, respawnAt: 0 };
+    placeRock(r);
+    oreRocks.push(r);
+  }
+}
+function placeRock(r) {
+  let x, z;
+  [x, z] = randLand(25);
+  r.group.position.set(x, heightAt(x, z) + 0.4, z);
+  r.group.visible = true;
+  r.alive = true;
+}
+
+// ---------------------------------------------------------------- Jack Cooper
+const jack = {
+  group: new THREE.Group(),
+  pos: new THREE.Vector3(0, CAMP.y, 10),
+  vel: new THREE.Vector3(),
+  yaw: Math.PI, onGround: true,
+  health: JACK.health, maxHealth: JACK.health,
+  fuel: JACK.jumpPackFuel, maxFuel: JACK.jumpPackFuel, thrust: 22,
+  ore: 0, samples: 0, food: 0, rescued: 0, inSpace: false, researched: 0, built: new Set(),
+  sneaking: false, hurtFlash: 0, dead: false, fireCooldown: 0,
+};
+const legs = [];
+const thrusterFlames = [];
+{
+  const suit = new THREE.MeshLambertMaterial({ color: '#3d5a80' });
+  const armor = new THREE.MeshLambertMaterial({ color: '#c7ccd4' });
+  const dark = new THREE.MeshLambertMaterial({ color: '#2b2f36' });
+  const visor = new THREE.MeshBasicMaterial({ color: '#ffb02e' });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1, 1.3, 0.6), suit); body.position.y = 1.75;
+  const chest = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.6, 0.65), armor); chest.position.y = 2.05;
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.7, 0.7), armor); head.position.y = 2.8;
+  const vis = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.2, 0.05), visor); vis.position.set(0, 2.85, 0.36);
+  const pack = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1, 0.4), dark); pack.position.set(0, 1.9, -0.5);
+  jack.group.add(body, chest, head, vis, pack);
+  for (const side of [-1, 1]) {
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.1, 0.3), suit); arm.position.set(side * 0.68, 1.8, 0);
+    const leg = new THREE.Group();
+    const l = new THREE.Mesh(new THREE.BoxGeometry(0.38, 1.1, 0.38), dark); l.position.y = -0.55;
+    leg.add(l); leg.position.set(side * 0.26, 1.1, 0);
+    legs.push(leg);
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.18, 1, 6), new THREE.MeshBasicMaterial({ color: '#59c8ff', transparent: true, opacity: 0.85 }));
+    flame.rotation.x = Math.PI; flame.position.set(side * 0.25, 1.0, -0.55); flame.visible = false;
+    thrusterFlames.push(flame);
+    jack.group.add(arm, leg, flame);
+  }
+  jack.group.traverse(o => { o.castShadow = true; });
+  scene.add(jack.group);
+  jack.mats = { suit, armor, dark, visor };
+}
+function suitUp() {
+  jack.mats.suit.color.set(POWER_SUIT.suitColor);
+  jack.mats.armor.color.set('#e6edf2');
+  jack.mats.armor.emissive = new THREE.Color(POWER_SUIT.glowColor); jack.mats.armor.emissiveIntensity = 0.15;
+  jack.mats.visor.color.set(POWER_SUIT.glowColor);
+  const core = new THREE.Mesh(new THREE.CircleGeometry(0.2, 16), new THREE.MeshBasicMaterial({ color: POWER_SUIT.glowColor }));
+  core.position.set(0, 2.05, 0.34); jack.group.add(core);
+}
+
+// ---------------------------------------------------------------- Grass Titans
+const titans = [];
+function makeTitan() {
+  const S = GRASS_TITAN.size;
+  const g = new THREE.Group();
+  const skin = new THREE.MeshLambertMaterial({ color: '#5f8f2f', flatShading: true });
+  const belly = new THREE.MeshLambertMaterial({ color: '#c8b46a', flatShading: true });
+  const spikeMat = new THREE.MeshLambertMaterial({ color: '#9bc34a', flatShading: true });
+  const mouthMat = new THREE.MeshBasicMaterial({ color: GRASS_TITAN.laserColor, transparent: true, opacity: 0.2 });
+
+  const body = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), skin);
+  body.scale.set(5, 4, 11); body.position.y = 8;
+  const under = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), belly);
+  under.scale.set(4.3, 2.6, 9.5); under.position.y = 6.6;
+  g.add(body, under);
+
+  // neck + head (head is a child group so it can aim)
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 3.2, 7, 10), skin);
+  neck.rotation.x = Math.PI / 2.6; neck.position.set(0, 10, 11);
+  const head = new THREE.Group(); head.position.set(0, 12, 15);
+  const skull = new THREE.Mesh(new THREE.BoxGeometry(4.2, 3, 6), skin); skull.position.z = 2;
+  const jaw = new THREE.Mesh(new THREE.BoxGeometry(3.8, 1, 5.5), belly); jaw.position.set(0, -1.6, 2.2);
+  const mouth = new THREE.Mesh(new THREE.SphereGeometry(1.1, 10, 8), mouthMat); mouth.position.set(0, -0.9, 5);
+  const eyeMat = new THREE.MeshBasicMaterial({ color: '#ffe14a' });
+  for (const sx of [-1, 1]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 6), eyeMat);
+    eye.position.set(sx * 2.05, 0.6, 3.2); head.add(eye);
+  }
+  head.add(skull, jaw, mouth);
+  g.add(neck, head);
+
+  // grassy spikes down the back (camouflage!)
+  for (let i = 0; i < 9; i++) {
+    const sp = new THREE.Mesh(new THREE.ConeGeometry(0.7, 3 - Math.abs(i - 4) * 0.25, 4), spikeMat);
+    sp.position.set(0, 11.6 - Math.abs(i - 4) * 0.25, 8 - i * 2.4);
+    g.add(sp);
+  }
+  // tail
+  const tail = [];
+  let tz = -10;
+  for (let i = 0; i < 6; i++) {
+    const r = 2.6 - i * 0.4;
+    const seg = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), skin);
+    seg.scale.z = 1.6;
+    seg.position.set(0, 7 - i * 0.7, tz);
+    tz -= r * 2.2;
+    tail.push(seg); g.add(seg);
+  }
+  // legs
+  const tLegs = [];
+  for (const [lx, lz] of [[-5, 6], [5, 6], [-5, -6], [5, -6]]) {
+    const leg = new THREE.Group(); leg.position.set(lx, 8, lz);
+    const upper = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.1, 8, 8), skin);
+    upper.position.y = -4;
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1, 3.4), belly);
+    foot.position.set(0, -7.8, 0.8);
+    leg.add(upper, foot); g.add(leg); tLegs.push(leg);
+  }
+  g.traverse(o => { if (o.isMesh && o.material !== mouthMat) o.castShadow = true; });
+  g.scale.setScalar(S);
+
+  // laser beam (a long thin cylinder pointed along +Z of its own group)
+  const beamGeo = new THREE.CylinderGeometry(0.7, 0.7, 1, 10, 1, true);
+  beamGeo.rotateX(Math.PI / 2); beamGeo.translate(0, 0, 0.5);
+  const beam = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: GRASS_TITAN.laserColor, transparent: true, opacity: 0.85 }));
+  const beamCore = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: '#ffffff' }));
+  beamCore.scale.set(0.35, 0.35, 1);
+  beam.add(beamCore);
+  beam.visible = false;
+  scene.add(g, beam);
+
+  const t = {
+    group: g, head, mouth, mouthMat, legs: tLegs, tail, beam,
+    pos: new THREE.Vector3(), yaw: 0, walkT: 0,
+    health: GRASS_TITAN.health, state: 'wander', stateT: 0,
+    target: new THREE.Vector3(), aim: new THREE.Vector3(), lostT: 0,
+    sampleCooldown: 0, dead: false, deadT: 0, radius: 9 * S,
+  };
+  spawnTitan(t);
+  return t;
+}
+function spawnTitan(t) {
+  let x, z;
+  [x, z] = randPlains(110);
+  t.pos.set(x, heightAt(x, z), z);
+  t.health = GRASS_TITAN.health; t.dead = false; t.state = 'wander'; t.stateT = 0;
+  t.group.rotation.set(0, 0, 0); t.group.visible = true;
+  pickWander(t);
+}
+function pickWander(t) {
+  const [x, z] = randPlains(60);
+  t.target.set(x, 0, z);
+}
+for (let i = 0; i < GRASS_TITAN.howMany; i++) titans.push(makeTitan());
+
+// ---------------------------------------------------------------- food (lightning rocks)
+const NEST = new THREE.Vector3(-110, heightAt(-110, 90), 90); // Baby Thunderclaw's nest
+const foods = [];
+{
+  const mat = new THREE.MeshLambertMaterial({ color: BABY.spikeColor, emissive: BABY.spikeColor, emissiveIntensity: 0.9, flatShading: true });
+  for (let i = 0; i < BABY.foodOnMap; i++) {
+    const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.6, 0), mat);
+    scene.add(m);
+    const f = { mesh: m, alive: true, respawnAt: 0 };
+    placeFood(f); foods.push(f);
+  }
+}
+function placeFood(f) {
+  // they lie around Thunderclaw's nest, more spread out the farther you go
+  const a = Math.random() * Math.PI * 2, r = rand(15, 150);
+  const x = clampWorld(NEST.x + Math.cos(a) * r), z = clampWorld(NEST.z + Math.sin(a) * r);
+  f.mesh.position.set(x, heightAt(x, z) + 0.8, z);
+  f.mesh.visible = true; f.alive = true;
+}
+function nearestFood() {
+  let best = null, bd = 3.5;
+  for (const f of foods) if (f.alive) {
+    const d = Math.hypot(f.mesh.position.x - jack.pos.x, f.mesh.position.z - jack.pos.z);
+    if (d < bd) { bd = d; best = f; }
+  }
+  return best;
+}
+
+// ---------------------------------------------------------------- Baby Thunderclaw
+const baby = { group: new THREE.Group(), pos: new THREE.Vector3(), yaw: 0, eaten: 0, tamed: false, walkT: 0, target: new THREE.Vector3(), zapCooldown: 0, legs: [], spikes: [] };
+{
+  // nest: a ring of rocks and sticks
+  const nestMat = new THREE.MeshLambertMaterial({ color: '#7a6a55', flatShading: true });
+  for (let i = 0; i < 14; i++) {
+    const a = i / 14 * Math.PI * 2;
+    const rk = new THREE.Mesh(new THREE.DodecahedronGeometry(rand(0.8, 1.4), 0), nestMat);
+    const x = NEST.x + Math.cos(a) * 7, z = NEST.z + Math.sin(a) * 7;
+    rk.position.set(x, heightAt(x, z) + 0.3, z); rk.castShadow = true; scene.add(rk);
+  }
+  const egg = new THREE.Mesh(new THREE.SphereGeometry(1.2, 12, 10, 0, Math.PI * 2, Math.PI / 2.2, Math.PI), new THREE.MeshLambertMaterial({ color: '#dfe7ef', side: THREE.DoubleSide }));
+  egg.position.set(NEST.x + 2, NEST.y + 0.9, NEST.z - 1); egg.rotation.x = Math.PI; scene.add(egg); // the cracked egg it hatched from
+
+  const S = BABY.size;
+  const skin = new THREE.MeshLambertMaterial({ color: BABY.skinColor, flatShading: true });
+  const bellyM = new THREE.MeshLambertMaterial({ color: '#5d6f86', flatShading: true });
+  const glow = new THREE.MeshBasicMaterial({ color: BABY.spikeColor });
+  const g = baby.group;
+  const body = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 10), skin); body.scale.set(1.3, 1.6, 1.5); body.position.y = 3; body.rotation.x = -0.3;
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), bellyM); belly.scale.set(1, 1.3, 0.8); belly.position.set(0, 2.9, 0.6);
+  const head = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.2, 1.9), skin); head.position.set(0, 4.9, 0.9);
+  const snout = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.7, 1), bellyM); snout.position.set(0, 4.6, 2.1);
+  g.add(body, belly, head, snout);
+  const eyeM = new THREE.MeshBasicMaterial({ color: '#ffffff' }), pupilM = new THREE.MeshBasicMaterial({ color: '#111' });
+  for (const sx of [-1, 1]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 6), eyeM); eye.position.set(sx * 0.62, 5.15, 1.4);
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.14, 6, 5), pupilM); pupil.position.set(sx * 0.75, 5.15, 1.55);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.9, 0.3), skin); arm.position.set(sx * 1.2, 3.4, 1); arm.rotation.x = -0.8;
+    const leg = new THREE.Group(); leg.position.set(sx * 0.8, 2.2, 0);
+    const thigh = new THREE.Mesh(new THREE.BoxGeometry(0.75, 2.2, 0.9), skin); thigh.position.y = -1.1;
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.35, 1.3), bellyM); foot.position.set(0, -2.1, 0.3);
+    leg.add(thigh, foot); baby.legs.push(leg);
+    g.add(eye, pupil, arm, leg);
+  }
+  for (let i = 0; i < 6; i++) {
+    const sp = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.9 - i * 0.08, 4), glow);
+    sp.position.set(0, 4.5 - i * 0.55, -0.4 - i * 0.55); sp.rotation.x = -0.5;
+    g.add(sp); baby.spikes.push(sp);
+  }
+  let tz = -1.4;
+  for (let i = 0; i < 5; i++) {
+    const r = 0.8 - i * 0.13;
+    const seg = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), skin);
+    seg.scale.z = 1.5; seg.position.set(0, 2.2 - i * 0.35, tz); tz -= r * 2; g.add(seg);
+  }
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  g.scale.setScalar(S);
+  scene.add(g);
+  baby.pos.copy(NEST); baby.target.copy(NEST);
+  // its lightning zap
+  baby.zap = new THREE.Line(new THREE.BufferGeometry().setFromPoints(Array.from({ length: 12 }, () => new THREE.Vector3())), new THREE.LineBasicMaterial({ color: '#bff4ff' }));
+  baby.zap.visible = false; baby.zap.frustumCulled = false; scene.add(baby.zap);
+}
+function nearBaby() { return Math.hypot(baby.pos.x - jack.pos.x, baby.pos.z - jack.pos.z) < 8 * BABY.size; }
+function feedBaby() {
+  jack.food--; baby.eaten++;
+  baby.hop = 0.6;
+  if (baby.eaten >= BABY.foodNeeded) {
+    baby.tamed = true;
+    FACTS.push({ title: 'Taming', text: 'You tamed Baby Thunderclaw by sharing food! About 15,000 years ago, people tamed wild <b>wolves</b> the same way, and those wolves slowly became <b>dogs</b>.' });
+    factsKnown = FACTS.length;
+    toast('💙 Baby Thunderclaw is TAMED! It will follow you and zap titans with lightning! 📖 New journal page (J)', 6);
+  } else {
+    toast(`🍖 Baby Thunderclaw ate a ${BABY.foodName}! ${'💙'.repeat(baby.eaten)}${'🤍'.repeat(BABY.foodNeeded - baby.eaten)}`, 3);
+  }
+}
+function updateBaby(dt, time) {
+  const dJack = Math.hypot(jack.pos.x - baby.pos.x, jack.pos.z - baby.pos.z);
+  let speed = 0, goal = null;
+  if (baby.tamed) {
+    // follow Jack, staying a few steps behind
+    if (dJack > 7 && !jack.inSpace) { goal = jack.pos; speed = Math.min(20, dJack > 25 ? 19 : 8); }
+    if (jack.inSpace || launching) { goal = null; speed = 0; }
+    else if (dJack > 120) { baby.pos.set(jack.pos.x - 4, 0, jack.pos.z - 4); }
+    // zap titans that come after Jack
+    baby.zapCooldown -= dt;
+    if (baby.zapCooldown <= 0) {
+      for (const t of titans) if (!t.dead && t.state !== 'wander' && Math.hypot(t.pos.x - baby.pos.x, t.pos.z - baby.pos.z) < 55) {
+        const from = new THREE.Vector3(baby.pos.x, baby.pos.y + 5 * BABY.size, baby.pos.z);
+        const to = new THREE.Vector3(t.pos.x, t.pos.y + 9 * GRASS_TITAN.size, t.pos.z);
+        const pts = baby.zap.geometry.attributes.position;
+        for (let i = 0; i < 12; i++) {
+          const p = from.clone().lerp(to, i / 11);
+          if (i > 0 && i < 11) p.add(new THREE.Vector3(rand(-1.5, 1.5), rand(-1.5, 1.5), rand(-1.5, 1.5)));
+          pts.setXYZ(i, p.x, p.y, p.z);
+        }
+        pts.needsUpdate = true;
+        baby.zap.visible = true; baby.zapShow = 0.25; baby.zapCooldown = 2.5;
+        t.health -= BABY.zapDamage;
+        if (t.health <= 0) {
+          t.dead = true; t.deadT = 0; t.beam.visible = false; jack.samples += 3;
+          toast('⚡ Baby Thunderclaw zapped a Grass Titan! +3 samples', 4);
+        }
+        break;
+      }
+      if (baby.zapCooldown <= 0) for (const t of tripods) if (!t.dead && t.state !== 'arrive' && Math.hypot(t.pos.x - baby.pos.x, t.pos.z - baby.pos.z) < 55) {
+        const from = new THREE.Vector3(baby.pos.x, baby.pos.y + 5 * BABY.size, baby.pos.z);
+        const pts = baby.zap.geometry.attributes.position;
+        for (let i = 0; i < 12; i++) {
+          const p = from.clone().lerp(t.headPos, i / 11);
+          if (i > 0 && i < 11) p.add(new THREE.Vector3(rand(-1.5, 1.5), rand(-1.5, 1.5), rand(-1.5, 1.5)));
+          pts.setXYZ(i, p.x, p.y, p.z);
+        }
+        pts.needsUpdate = true; baby.zap.visible = true; baby.zapShow = 0.25; baby.zapCooldown = 2.5;
+        damageTripod(t, BABY.zapDamage);
+        break;
+      }
+    }
+  } else {
+    // wild: wanders around its nest. Looks at Jack when he's close.
+    if (Math.hypot(baby.target.x - baby.pos.x, baby.target.z - baby.pos.z) < 2) {
+      baby.target.set(NEST.x + rand(-25, 25), 0, NEST.z + rand(-25, 25));
+    }
+    if (dJack < 12) goal = null; else { goal = baby.target; speed = 3.5; }
+  }
+  if (baby.zapShow > 0) { baby.zapShow -= dt; if (baby.zapShow <= 0) baby.zap.visible = false; }
+  const look = goal || (dJack < 12 ? jack.pos : null);
+  if (look) {
+    const want = Math.atan2(look.x - baby.pos.x, look.z - baby.pos.z);
+    let diff = want - baby.yaw; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+    baby.yaw += Math.sign(diff) * Math.min(Math.abs(diff), dt * 4);
+  }
+  if (speed > 0 && goal) {
+    baby.pos.x = clampWorld(baby.pos.x + Math.sin(baby.yaw) * speed * dt);
+    baby.pos.z = clampWorld(baby.pos.z + Math.cos(baby.yaw) * speed * dt);
+    baby.walkT += dt * speed * 0.9;
+  }
+  baby.hop = Math.max(0, (baby.hop || 0) - dt);
+  baby.pos.y = heightAt(baby.pos.x, baby.pos.z);
+  baby.group.position.set(baby.pos.x, baby.pos.y + Math.sin(baby.hop * 5) * baby.hop * 2, baby.pos.z);
+  baby.group.rotation.y = baby.yaw;
+  const sw = speed > 0 ? Math.sin(baby.walkT) * 0.6 : 0;
+  baby.legs[0].rotation.x = sw; baby.legs[1].rotation.x = -sw;
+  const pulse = 0.85 + Math.sin(time * 4) * 0.15;
+  baby.spikes.forEach(sp => sp.scale.setScalar(pulse));
+}
+
+// ---------------------------------------------------------------- visiting biomes (science!)
+const BIOME_FACTS = {
+  plains: null,
+  desert: 'A <b>desert</b> is any place that gets very little rain. Cactuses store water inside their thick stems. Fun fact: the biggest desert on Earth is Antarctica, because it hardly ever rains or snows there!',
+  ice: 'In the <b>frozen land</b>, white snow bounces sunlight away, so it stays cold. Polar bear fur looks white, but each hair is actually see-through and hollow, like a tiny straw!',
+  volcano: 'A <b>volcano</b> is a crack where melted rock from deep inside Earth comes out. Underground it is called <b>magma</b>; once it comes out it is called <b>lava</b>. Lava can be about 2,000 degrees!',
+  jungle: 'A <b>jungle</b> (rainforest) gets rain almost every day. Rainforests cover only a small part of Earth, but about half of all the kinds of plants and animals live in them!',
+};
+const visited = new Set(['plains']);
+let currentBiome = 'plains';
+const plainsFog = new THREE.Color('#bfe0f2');
+function updateBiome(dt) {
+  if (jack.inSpace || launching) { updateSpaceBiome(dt); return; }
+  const b = biomeAt(jack.pos.x, jack.pos.z);
+  if (b !== currentBiome) {
+    currentBiome = b;
+    if (BIOMES[b]) {
+      if (!visited.has(b)) {
+        visited.add(b);
+        FACTS.push({ title: BIOMES[b].emoji + ' ' + BIOMES[b].name, text: BIOME_FACTS[b] });
+        factsKnown = FACTS.length;
+        toast(`${BIOMES[b].emoji} You discovered the <b>${BIOMES[b].name}</b>! 📖 New journal page (J)`, 5);
+      } else toast(`${BIOMES[b].emoji} ${BIOMES[b].name}`, 2);
+    } else if (b === 'plains') toast('🌾 The Plains', 2);
+    else if (b === 'ocean') toast('🌊 The Ocean... watch out for sea monsters!', 3);
+  }
+  const want = BIOMES[b] ? new THREE.Color(BIOMES[b].fog) : plainsFog;
+  scene.fog.color.lerp(want, Math.min(1, dt * 1.5));
+  scene.background.lerp(BIOMES[b] && b !== 'volcano' ? new THREE.Color('#9fd3f5') : b === 'volcano' ? new THREE.Color('#8d8580') : new THREE.Color('#9fd3f5'), Math.min(1, dt * 1.5));
+  $('biome').textContent = b === 'ocean' ? '🌊 Ocean' : (BIOMES[b] ? BIOMES[b].emoji + ' ' + BIOMES[b].name : '🌾 Plains');
+}
+
+// ---------------------------------------------------------------- SEA MONSTERS
+const seaMonsters = [];
+function makeSeaMonster(kind) {
+  const g = new THREE.Group();
+  const m = { kind, group: g, angle: rand(0, Math.PI * 2), r: rand(720, 900), speed: rand(0.02, 0.05) * (Math.random() < 0.5 ? -1 : 1), cycle: rand(0, 30), parts: [] };
+  const mat = c => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
+  if (kind === 'serpent') {
+    m.name = 'Coil Serpent'; m.period = 26; m.up = 10;
+    for (let i = 0; i < 14; i++) {
+      const seg = new THREE.Mesh(new THREE.SphereGeometry(2.4 - i * 0.12, 10, 8), mat(i % 2 ? '#2f6f8f' : '#3f8faf'));
+      seg.position.z = -i * 3.6; g.add(seg); m.parts.push(seg);
+    }
+    const fin = new THREE.Mesh(new THREE.ConeGeometry(1.2, 4, 4), mat('#e05a3a')); fin.position.set(0, 3.2, -1); g.add(fin);
+    m.fact = 'A long sea snake that loops in and out of the waves. Real life: the <b>oarfish</b> is the longest bony fish, longer than a car! Sailors who saw one probably told stories about sea serpents.';
+  } else if (kind === 'shark') {
+    m.name = 'Mega Jaw'; m.period = 18; m.up = 4;
+    const body = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), mat('#5c6f7d')); body.scale.set(4, 3.5, 14); g.add(body);
+    const fin = new THREE.Mesh(new THREE.ConeGeometry(2, 6, 4), mat('#4a5a66')); fin.position.set(0, 5, -1); fin.rotation.x = -0.4; g.add(fin);
+    const tail = new THREE.Mesh(new THREE.ConeGeometry(2.4, 6, 4), mat('#4a5a66')); tail.position.set(0, 1, -15); tail.rotation.x = -1.2; g.add(tail);
+    m.fact = 'A giant shark that hunts near the shore. Real life: <b>megalodon</b> was a real shark, about three times as long as a great white! It went extinct millions of years ago. We know it from its giant fossil teeth.';
+  } else if (kind === 'squid') {
+    m.name = 'Deep Kraken'; m.period = 34; m.up = 7;
+    const head = new THREE.Mesh(new THREE.ConeGeometry(4, 14, 8), mat('#b0413e')); head.rotation.x = Math.PI; head.position.y = 6; g.add(head);
+    const eyeM = new THREE.MeshBasicMaterial({ color: '#fff7c0' });
+    for (const sx of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(1.3, 8, 6), eyeM); e.position.set(sx * 2.6, 1, 1.5); g.add(e); }
+    for (let i = 0; i < 8; i++) {
+      const a = i / 8 * Math.PI * 2;
+      const t = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.7, 12, 6), mat('#c25450'));
+      t.position.set(Math.cos(a) * 2.5, -5, Math.sin(a) * 2.5); t.rotation.set(Math.sin(a) * 0.5, 0, Math.cos(a) * 0.5); g.add(t); m.parts.push(t);
+    }
+    m.fact = 'A huge squid that grabs things with its arms. Real life: <b>giant squid</b> are real! They live super deep and have eyes as big as dinner plates, the biggest eyes of any animal.';
+  } else if (kind === 'cthulhu') {
+    // ??? Nobody knows what it is.
+    const S = 3.2 * SEA.cthulhuSize;
+    m.name = '???'; m.period = 80; m.up = 40 * S / 3.2; m.r = rand(780, 860);
+    const skin = mat('#2f5a45');
+    const head = new THREE.Mesh(new THREE.SphereGeometry(10, 14, 12), skin); head.scale.set(1, 1.3, 1); head.position.y = 22; g.add(head);
+    const eyeM = new THREE.MeshBasicMaterial({ color: '#ff2a2a' });
+    for (const sx of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(1.6, 8, 6), eyeM); e.position.set(sx * 4, 26, 8.5); g.add(e); }
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10 - 0.5) * 2.2;
+      const t = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 1.6, 22, 7), skin);
+      t.position.set(Math.sin(a) * 5, 8, 7 + Math.cos(a) * 2); t.rotation.x = 0.25; g.add(t); m.parts.push(t);
+    }
+    const shoulders = new THREE.Mesh(new THREE.SphereGeometry(16, 12, 10), skin); shoulders.scale.set(1.4, 0.8, 0.9); shoulders.position.y = 0; g.add(shoulders);
+    const wingM = new THREE.MeshLambertMaterial({ color: '#1f3a2e', side: THREE.DoubleSide, flatShading: true });
+    for (const sx of [-1, 1]) {
+      const w = new THREE.Mesh(new THREE.ConeGeometry(12, 30, 3), wingM); w.position.set(sx * 22, 14, -6); w.rotation.z = sx * -0.9; g.add(w);
+    }
+    for (const sx of [-1, 1]) {
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(2, 3, 24, 7), skin); arm.position.set(sx * 20, 4, 6); arm.rotation.z = sx * 0.6; g.add(arm); m.parts.push(arm);
+      for (let k = -1; k <= 1; k++) { const claw = new THREE.Mesh(new THREE.ConeGeometry(0.9, 6, 5), mat('#c9d6a0')); claw.position.set(sx * 28 + k * 1.6, 14, 8); g.add(claw); }
+    }
+    g.scale.setScalar(S / 3.2 * 1.6);
+    m.fact = null; // the journal knows NOTHING
+  }
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  scene.add(g);
+  seaMonsters.push(m);
+}
+['serpent', 'serpent', 'shark', 'shark', 'shark', 'squid', 'squid', 'cthulhu'].forEach(makeSeaMonster);
+const seenSea = new Set();
+function updateSea(dt, time) {
+  for (const m of seaMonsters) {
+    m.angle += m.speed * dt * (m.kind === 'cthulhu' ? 0.3 : 1);
+    m.cycle += dt;
+    // sometimes it swims in close to the shore...
+    const wantR = (m.cycle % (m.period * 3)) < m.period ? 705 : 840;
+    m.r += (wantR - m.r) * dt * 0.05;
+    const x = Math.cos(m.angle) * m.r, z = Math.sin(m.angle) * m.r;
+    // ...and it rises up out of the water, then dives back down
+    const phase = (m.cycle % m.period) / m.period;
+    const rise = Math.sin(phase * Math.PI * 2);
+    const up = rise > 0 ? rise : rise * 0.6;
+    const y = WATER_Y - (m.kind === 'cthulhu' ? 30 : 6) + up * m.up;
+    m.group.position.set(x, y, z);
+    // face the way it swims
+    m.group.rotation.y = Math.atan2(-Math.sin(m.angle) * Math.sign(m.speed), Math.cos(m.angle) * Math.sign(m.speed));
+    if (m.kind === 'cthulhu') m.group.lookAt(jack.pos.x, y, jack.pos.z);
+    m.parts.forEach((p, i) => {
+      if (m.kind === 'serpent') p.position.y = Math.sin(time * 2 + i * 0.6) * 2.2;
+      else p.rotation.z += Math.sin(time * 2 + i) * dt * 0.4;
+    });
+    const above = up > 0.4;
+    const d = Math.hypot(jack.pos.x - x, jack.pos.z - z);
+    if (above && d < 220 && !jack.inSpace && !seenSea.has(m.kind)) {
+      seenSea.add(m.kind);
+      if (m.kind === 'cthulhu') {
+        FACTS.push({ title: '❓ ???', text: '<i>The page is blank. Nobody knows anything about this one. Nobody who got close came back to write it down...</i>' });
+        toast('😱 WHAT IS THAT?! 📖 Your journal has... nothing about it.', 6);
+      } else {
+        FACTS.push({ title: '🌊 ' + m.name, text: m.fact });
+        toast(`🌊 You spotted a <b>${m.name}</b>! 📖 New journal page (J)`, 4);
+      }
+      factsKnown = FACTS.length;
+    }
+    // danger!
+    if (jack.inSpace) continue;
+    if (m.kind === 'cthulhu') {
+      if (up > 0.2 && d < SEA.cthulhuRange * SEA.cthulhuSize) hurtJack(SEA.cthulhuDamage * dt);
+    } else if (jack.swimming && d < 14 && up > -0.3) hurtJack(SEA.biteDamage * dt);
+  }
+}
+
+// ---------------------------------------------------------------- THE LAST CITY + SURVIVORS
+// Before the game: the tripods destroyed humanity. Jack can only save what's left.
+const CITY_R = 26;
+const GATES = [0, Math.PI / 2, Math.PI, -Math.PI / 2]; // gate directions
+const city = { walls: [], houses: [], sign: null };
+{
+  const wallMat = new THREE.MeshLambertMaterial({ color: '#8d8f93', flatShading: true });
+  const N = 40;
+  for (let i = 0; i < N; i++) {
+    const a = i / N * Math.PI * 2;
+    if (GATES.some(gA => Math.abs(Math.atan2(Math.sin(a - gA), Math.cos(a - gA))) < 0.12)) continue;
+    const seg = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1, 2), wallMat);
+    const x = Math.cos(a) * CITY_R, z = Math.sin(a) * CITY_R;
+    seg.position.set(x, heightAt(x, z), z); seg.rotation.y = -a + Math.PI / 2;
+    seg.castShadow = true; seg.receiveShadow = true;
+    scene.add(seg); city.walls.push(seg);
+  }
+  const houseSpots = [];
+  for (let i = 0; i < SURV.howMany; i++) {
+    const a = i / SURV.howMany * Math.PI * 2 + 0.3, r = i % 2 ? 19 : 14;
+    houseSpots.push([Math.cos(a) * r, Math.sin(a) * r]);
+  }
+  const colors = ['#c9774a', '#d8b36a', '#7a9cc6', '#b05d5d', '#8fb07a', '#c7a0d0'];
+  houseSpots.forEach(([x, z], i) => {
+    const h = new THREE.Group();
+    const base = new THREE.Mesh(new THREE.BoxGeometry(3.6, 3, 3.6), new THREE.MeshLambertMaterial({ color: colors[i % colors.length] }));
+    base.position.y = 1.5;
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(3.1, 2.2, 4), new THREE.MeshLambertMaterial({ color: '#5a3a2a' }));
+    roof.position.y = 4.1; roof.rotation.y = Math.PI / 4;
+    const door = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.6, 0.1), new THREE.MeshLambertMaterial({ color: '#3a2a1a' }));
+    door.position.set(0, 0.8, 1.81);
+    h.add(base, roof, door); h.traverse(o => { o.castShadow = true; });
+    h.position.set(x, heightAt(x, z), z); h.lookAt(0, h.position.y, 0);
+    h.visible = false; scene.add(h); city.houses.push(h);
+  });
+}
+function cityWallHeight() { return Math.min(SURV.maxWallHeight, 2 + jack.rescued * SURV.wallGrowth); }
+function growCity() {
+  const H = cityWallHeight();
+  city.walls.forEach(w => { w.scale.y = H; w.position.y = heightAt(w.position.x, w.position.z) + H / 2; });
+  city.houses.forEach((h, i) => { h.visible = i < jack.rescued; });
+}
+growCity();
+// walls block Jack (except at the 4 gates, or if he flies over them)
+function cityWalls(p, y) {
+  const r = Math.hypot(p.x, p.z);
+  if (Math.abs(r - CITY_R) > 1.4) return;
+  if (y > heightAt(p.x, p.z) + cityWallHeight()) return;
+  const a = Math.atan2(p.z, p.x);
+  if (GATES.some(gA => Math.abs(Math.atan2(Math.sin(a - gA), Math.cos(a - gA))) < 0.12)) return;
+  const want = r < CITY_R ? CITY_R - 1.4 : CITY_R + 1.4;
+  p.x *= want / r; p.z *= want / r;
+}
+
+const survivors = [];
+const SURVIVOR_LINES = ['Are... are the tripods gone?', 'I thought nobody was left!', 'Please, take me somewhere safe!', 'I\'ve been hiding for so long...', 'A real human! Finally!', 'Is it true there\'s a safe city?'];
+function makePerson(shirt) {
+  const g = new THREE.Group();
+  const skinC = ['#f1c7a3', '#c98e64', '#8d5a3b', '#e8b48f'][Math.floor(Math.random() * 4)];
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.1, 0.5), new THREE.MeshLambertMaterial({ color: shirt })); body.position.y = 1.55;
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.55), new THREE.MeshLambertMaterial({ color: skinC })); head.position.y = 2.4;
+  const hair = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.18, 0.58), new THREE.MeshLambertMaterial({ color: '#3a2a1a' })); hair.position.y = 2.72;
+  const legsM = new THREE.MeshLambertMaterial({ color: '#4a4a5a' });
+  const arms = [];
+  for (const sx of [-1, 1]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1, 0.3), legsM); leg.position.set(sx * 0.2, 0.5, 0); g.add(leg);
+    const arm = new THREE.Group(); arm.position.set(sx * 0.55, 2.05, 0);
+    const am = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.9, 0.22), new THREE.MeshLambertMaterial({ color: skinC })); am.position.y = -0.4;
+    arm.add(am); g.add(arm); arms.push(arm);
+  }
+  g.add(body, head, hair);
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  return { g, arms };
+}
+{
+  const shirts = ['#d94f4f', '#4f8fd9', '#e0b03a', '#7ac74f', '#b05fd0', '#ff8c3a'];
+  const ruinMat = new THREE.MeshLambertMaterial({ color: '#6e6a66', flatShading: true });
+  for (let i = 0; i < SURV.howMany; i++) {
+    // spread them out: some on the plains, the rest in the other biomes
+    const a = i / SURV.howMany * Math.PI * 2 + rand(-0.2, 0.2);
+    const r = i % 3 === 0 ? rand(120, 260) : rand(360, 600);
+    let x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (Math.hypot(x - VOLCANO.x, z - VOLCANO.z) < 60) { x *= 0.7; z *= 0.7; }
+    const { g, arms } = makePerson(shirts[i % shirts.length]);
+    const y = heightAt(x, z);
+    g.position.set(x, y, z); scene.add(g);
+    // the broken shelter they hid in
+    for (let k = 0; k < 3; k++) {
+      const w = new THREE.Mesh(new THREE.BoxGeometry(rand(2, 4), rand(1.5, 3.5), 0.5), ruinMat);
+      const wa = k * 2.1;
+      w.position.set(x + Math.cos(wa) * 3, y + 1, z + Math.sin(wa) * 3); w.rotation.y = -wa + Math.PI / 2; w.rotation.z = rand(-0.2, 0.2);
+      w.castShadow = true; scene.add(w);
+    }
+    survivors.push({ g, arms, pos: g.position, state: 'hiding', line: SURVIVOR_LINES[i % SURVIVOR_LINES.length], walkT: 0, home: new THREE.Vector3() });
+  }
+}
+function nearSurvivor() {
+  if (jack.inSpace) return null;
+  return survivors.find(s => s.state === 'hiding' && Math.hypot(s.pos.x - jack.pos.x, s.pos.z - jack.pos.z) < 5) || null;
+}
+function updateSurvivors(dt, time) {
+  let followIdx = 0;
+  for (const s of survivors) {
+    let goal = null, speed = 0;
+    if (s.state === 'caged') continue;
+    if (s.state === 'hiding') {
+      // wave for help when Jack is close
+      const d = Math.hypot(s.pos.x - jack.pos.x, s.pos.z - jack.pos.z);
+      const wave = d < 40 ? Math.sin(time * 8) * 0.6 + 2.6 : 0;
+      s.arms[1].rotation.z = wave; s.arms[0].rotation.z = 0;
+      if (d < 40) s.g.lookAt(jack.pos.x, s.pos.y, jack.pos.z);
+    } else if (s.state === 'follow') {
+      followIdx++;
+      if (!jack.inSpace && !launching) {
+        const d = Math.hypot(s.pos.x - jack.pos.x, s.pos.z - jack.pos.z);
+        if (d > 3 + followIdx * 2) { goal = jack.pos; speed = d > 40 ? 22 : JACK.sprintSpeed * 0.95; }
+        if (d > 150) s.pos.set(jack.pos.x - 3, 0, jack.pos.z - 3);
+      }
+      if (Math.hypot(s.pos.x, s.pos.z) < CITY_R - 3) {
+        s.state = 'home'; jack.rescued++;
+        s.home.set(rand(-12, 12), 0, rand(-12, 12));
+        growCity();
+        if (jack.rescued === 1) toast('🏰 Your first survivor! Together you start building <b>THE LAST CITY</b>. Its walls will grow taller with every survivor!', 7);
+        else if (jack.rescued === SURV.howMany) toast('🎉 You saved EVERY survivor! The Last City is complete. Humanity has a new home!', 8);
+        else toast(`🏰 Survivor saved! (${jack.rescued}/${SURV.howMany}) The Last City grows. The walls are ${Math.round(cityWallHeight())} tall now!`, 5);
+      }
+    } else if (s.state === 'home') {
+      // walk around inside the city
+      if (Math.hypot(s.home.x - s.pos.x, s.home.z - s.pos.z) < 1) s.home.set(rand(-12, 12), 0, rand(-12, 12));
+      goal = s.home; speed = 2;
+    }
+    if (goal && speed) {
+      const a = Math.atan2(goal.x - s.pos.x, goal.z - s.pos.z);
+      s.pos.x += Math.sin(a) * speed * dt; s.pos.z += Math.cos(a) * speed * dt;
+      s.g.rotation.y = a; s.walkT += dt * speed;
+      if (s.state === 'follow') cityWalls(s.pos, s.pos.y);
+      s.arms[0].rotation.x = Math.sin(s.walkT) * 0.6; s.arms[1].rotation.x = -Math.sin(s.walkT) * 0.6; s.arms[1].rotation.z = 0;
+    }
+    s.pos.y = Math.max(heightAt(s.pos.x, s.pos.z), WATER_Y - 1.2);
+  }
+}
+
+// ---------------------------------------------------------------- SPACE
+const SPACE_Y = 3000;
+const spaceBodies = [
+  { id: 'station', name: 'Space Station', emoji: '🛰️', x: 0, z: 0, R: 34, k: 0.12, g: 1, color: '#c9d1da',
+    fact: 'A real <b>space station</b> zooms around Earth so fast it goes all the way around in about 90 minutes. Astronauts on it see 16 sunrises every day!' },
+  { id: 'moon', name: 'The Moon', emoji: '🌙', x: 360, z: 40, R: 120, k: 0.45, g: SPC.moonGravity, color: '#9a9a9a',
+    fact: 'The <b>Moon</b> is smaller than Earth, so its <b>gravity</b> is weaker. You weigh about 1/6 as much there, so you can jump super high! There is no wind on the Moon, so the astronauts&#39; footprints are still there.' },
+  { id: 'alien', name: 'Alien Planet', emoji: '🪐', x: -230, z: 400, R: 140, k: 0.45, g: SPC.alienGravity, color: '#7a4fa0',
+    fact: 'A huge heavy planet has <b>stronger gravity</b>. On Jupiter, the biggest planet, you would weigh more than twice as much as on Earth. Jumping would be really hard!' },
+];
+for (const b of spaceBodies) b.cy = SPACE_Y - b.k * b.R; // sphere center, so the top is at SPACE_Y
+function spaceBodyAt(x, z) { return spaceBodies.find(b => Math.hypot(x - b.x, z - b.z) < b.R) || null; }
+function spaceGroundY(b, x, z) { const d = Math.hypot(x - b.x, z - b.z); return b.cy + b.k * Math.sqrt(Math.max(0, b.R * b.R - d * d)); }
+function keepInSpace(p) { const r = Math.hypot(p.x - 60, p.z - 200); if (r > 650) { p.x = 60 + (p.x - 60) * 650 / r; p.z = 200 + (p.z - 200) * 650 / r; } }
+const PAD = new THREE.Vector3(12, 0, -12); PAD.y = heightAt(PAD.x, PAD.z);
+let rocket, spaceRocket, manta, launching = null;
+{
+  // planets: big squashed balls you walk on top of
+  for (const b of spaceBodies) {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(b.R, 48, 24), new THREE.MeshLambertMaterial({ color: b.color, flatShading: true }));
+    m.scale.y = b.k; m.position.set(b.x, b.cy, b.z); m.receiveShadow = true; scene.add(m);
+  }
+  // moon craters
+  const craterM = new THREE.MeshLambertMaterial({ color: '#7a7a7a' });
+  const moon = spaceBodies[1];
+  for (let i = 0; i < 18; i++) {
+    const a = rand(0, 6.3), r = rand(0, moon.R - 20), x = moon.x + Math.cos(a) * r, z = moon.z + Math.sin(a) * r;
+    const c = new THREE.Mesh(new THREE.TorusGeometry(rand(3, 9), rand(0.6, 1.4), 6, 16), craterM);
+    c.rotation.x = Math.PI / 2; c.position.set(x, spaceGroundY(moon, x, z), z); scene.add(c);
+  }
+  // a flag! (people really put flags on the Moon)
+  const flag = new THREE.Mesh(new THREE.PlaneGeometry(3, 2), new THREE.MeshLambertMaterial({ color: '#ff3b3b', side: THREE.DoubleSide }));
+  flag.position.set(moon.x + 1.5, SPACE_Y + 6, moon.z); scene.add(flag);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 7), new THREE.MeshLambertMaterial({ color: '#ddd' }));
+  pole.position.set(moon.x, SPACE_Y + 3.5, moon.z); scene.add(pole);
+  // alien plants
+  const alien = spaceBodies[2];
+  const stemM = new THREE.MeshLambertMaterial({ color: '#3fd6a8' }), bulbM = new THREE.MeshBasicMaterial({ color: '#ff5ce1' });
+  for (let i = 0; i < 70; i++) {
+    const a = rand(0, 6.3), r = rand(10, alien.R - 15), x = alien.x + Math.cos(a) * r, z = alien.z + Math.sin(a) * r;
+    const h = rand(3, 10), y = spaceGroundY(alien, x, z);
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.6, h, 6), stemM); st.position.set(x, y + h / 2, z);
+    const bu = new THREE.Mesh(new THREE.SphereGeometry(rand(0.8, 1.8), 8, 6), bulbM); bu.position.set(x, y + h, z);
+    scene.add(st, bu);
+  }
+  // space station modules
+  const st = spaceBodies[0];
+  const modM = new THREE.MeshLambertMaterial({ color: '#e8edf2' }), panelM = new THREE.MeshLambertMaterial({ color: '#2b4a8f' });
+  for (const [x, z, rot] of [[-14, -8, 0], [14, -8, 0], [0, -18, Math.PI / 2]]) {
+    const mod = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 12, 12), modM);
+    mod.rotation.z = Math.PI / 2; mod.rotation.y = rot; mod.position.set(st.x + x, SPACE_Y + 3, st.z + z); scene.add(mod);
+  }
+  for (const sx of [-1, 1]) {
+    const p = new THREE.Mesh(new THREE.BoxGeometry(22, 0.3, 7), panelM); p.position.set(st.x + sx * 46, SPACE_Y + 6, st.z - 8); scene.add(p);
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 16), modM); arm.rotation.z = Math.PI / 2; arm.position.set(st.x + sx * 28, SPACE_Y + 6, st.z - 8); scene.add(arm);
+  }
+  // stars
+  const starGeo = new THREE.BufferGeometry(), pts = [];
+  for (let i = 0; i < 2500; i++) {
+    const v = new THREE.Vector3(rand(-1, 1), rand(-0.3, 1), rand(-1, 1)).normalize().multiplyScalar(rand(900, 1100));
+    pts.push(v.x + 60, v.y + SPACE_Y, v.z + 200);
+  }
+  starGeo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+  scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: '#ffffff', size: 2.2, fog: false })));
+  // Earth, far below
+  const earth = new THREE.Mesh(new THREE.SphereGeometry(500, 48, 32), new THREE.MeshLambertMaterial({ color: '#2a6fc0' }));
+  earth.position.set(60, SPACE_Y - 900, 200); scene.add(earth);
+  for (let i = 0; i < 9; i++) {
+    const land = new THREE.Mesh(new THREE.SphereGeometry(rand(60, 140), 12, 8), new THREE.MeshLambertMaterial({ color: '#4f9a3a' }));
+    land.position.copy(earth.position).add(new THREE.Vector3(rand(-1, 1), rand(0.2, 1), rand(-1, 1)).normalize().multiplyScalar(470));
+    land.scale.y = 0.4; land.lookAt(earth.position); scene.add(land);
+  }
+
+  // rockets (one on the launch pad in the city, one parked at the station)
+  const makeRocket = () => {
+    const r = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 10, 16), new THREE.MeshLambertMaterial({ color: '#f2f2f2' })); body.position.y = 6;
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(1.6, 3.5, 16), new THREE.MeshLambertMaterial({ color: '#e04040' })); nose.position.y = 12.75;
+    const win = new THREE.Mesh(new THREE.CircleGeometry(0.6, 16), new THREE.MeshBasicMaterial({ color: '#59c8ff' })); win.position.set(0, 8, 1.62);
+    r.add(body, nose, win);
+    for (let i = 0; i < 3; i++) {
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.3, 3, 2), new THREE.MeshLambertMaterial({ color: '#e04040' }));
+      const a = i / 3 * Math.PI * 2; fin.position.set(Math.cos(a) * 1.8, 1.8, Math.sin(a) * 1.8); fin.rotation.y = -a; r.add(fin);
+    }
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(1.3, 6, 12), new THREE.MeshBasicMaterial({ color: '#ffb02e' }));
+    flame.rotation.x = Math.PI; flame.position.y = -2; flame.visible = false; r.add(flame); r.userData.flame = flame;
+    r.traverse(o => { o.castShadow = true; });
+    return r;
+  };
+  const padM = new THREE.Mesh(new THREE.CylinderGeometry(4, 4.5, 1, 20), new THREE.MeshLambertMaterial({ color: '#4a4f57' }));
+  padM.position.set(PAD.x, PAD.y + 0.5, PAD.z); scene.add(padM);
+  rocket = makeRocket(); rocket.position.set(PAD.x, PAD.y + 1, PAD.z); rocket.visible = false; scene.add(rocket);
+  spaceRocket = makeRocket(); spaceRocket.position.set(0, SPACE_Y, 8); scene.add(spaceRocket);
+
+  // the space titan: a giant glowing manta ray that glides between the planets
+  const mg = new THREE.Group();
+  const wing = new THREE.Mesh(new THREE.ConeGeometry(18, 22, 3), new THREE.MeshLambertMaterial({ color: '#3b2a6b', flatShading: true }));
+  wing.rotation.x = Math.PI / 2; wing.scale.y = 1.6; wing.scale.z = 0.15; mg.add(wing);
+  const glowM = new THREE.MeshBasicMaterial({ color: '#b98cff' });
+  for (let i = 0; i < 6; i++) { const sp = new THREE.Mesh(new THREE.SphereGeometry(0.9, 8, 6), glowM); sp.position.set(i % 2 ? 6 : -6, 1.5, -6 + i * 3); mg.add(sp); }
+  const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.7, 24), glowM); tail.rotation.x = Math.PI / 2; tail.position.z = -22; mg.add(tail);
+  scene.add(mg);
+  manta = { group: mg, t: 0, cool: 0, seen: false };
+}
+function nearRocket() {
+  if (jack.inSpace) return Math.hypot(jack.pos.x - spaceRocket.position.x, jack.pos.z - spaceRocket.position.z) < 6;
+  return rocket.visible && Math.hypot(jack.pos.x - PAD.x, jack.pos.z - PAD.z) < 6;
+}
+function nearStation() { return Math.hypot(jack.pos.x, jack.pos.z) < 34; }
+function nearManta() { return manta.cool <= 0 && jack.pos.distanceTo(manta.group.position) < 26; }
+function launch() {
+  const toSpace = !jack.inSpace;
+  launching = { t: 0, toSpace };
+  jack.group.visible = false;
+  toast(toSpace ? '🚀 3... 2... 1... LIFTOFF!' : '🌍 Heading home to Earth!', 3);
+}
+const visitedSpace = new Set();
+function updateSpaceBiome(dt) {
+  scene.background.lerp(new THREE.Color(jack.inSpace ? '#03030a' : '#9fd3f5'), Math.min(1, dt * 2));
+  scene.fog.color.copy(scene.background);
+  scene.fog.far = jack.inSpace ? 3000 : 520;
+  if (!jack.inSpace) return;
+  const b = spaceBodyAt(jack.pos.x, jack.pos.z);
+  $('biome').textContent = b ? b.emoji + ' ' + b.name : '✨ Outer Space';
+  if (b && !visitedSpace.has(b.id)) {
+    visitedSpace.add(b.id);
+    FACTS.push({ title: b.emoji + ' ' + b.name, text: b.fact });
+    factsKnown = FACTS.length;
+    toast(`${b.emoji} You reached <b>${b.name}</b>! 📖 New journal page (J)`, 5);
+  }
+}
+function updateSpace(dt, time) {
+  // the Void Manta glides in a big loop
+  manta.t += dt * 0.12; manta.cool -= dt;
+  const mx = 60 + Math.cos(manta.t) * 260, mz = 200 + Math.sin(manta.t * 1.3) * 220;
+  manta.group.position.set(mx, SPACE_Y + 25 + Math.sin(time) * 6, mz);
+  manta.group.rotation.y = Math.atan2(-Math.sin(manta.t) * 260, Math.cos(manta.t * 1.3) * 1.3 * 220);
+  manta.group.rotation.z = Math.sin(time * 1.5) * 0.25;
+  if (jack.inSpace) {
+    const d = jack.pos.distanceTo(manta.group.position);
+    if (d < 160 && !manta.seen) {
+      manta.seen = true;
+      FACTS.push({ title: '👾 Void Manta', text: 'A space titan that glides between planets. In space there is <b>no air</b>, and sound needs air to travel. So in real space, even a giant monster would be totally silent!' });
+      factsKnown = FACTS.length;
+      toast('👾 A space titan! The <b>Void Manta</b>. 📖 New journal page (J)', 5);
+    }
+    if (d < 14) hurtJack(SPC.spaceTitanDamage * dt);
+  }
+  // rocket launch / landing
+  if (launching) {
+    launching.t += dt;
+    const L = launching, r = L.toSpace ? rocket : spaceRocket;
+    r.userData.flame.visible = true; r.userData.flame.scale.y = 0.8 + Math.random() * 0.5;
+    const base = L.toSpace ? PAD.y + 1 : SPACE_Y;
+    r.position.y = base + L.t * L.t * 25;
+    jack.pos.set(r.position.x, r.position.y + 6, r.position.z);
+    if (L.t > 3.2) {
+      r.userData.flame.visible = false; r.position.y = base;
+      jack.inSpace = L.toSpace;
+      if (L.toSpace) jack.pos.set(4, SPACE_Y + 2, 14);
+      else jack.pos.set(PAD.x + 6, PAD.y + 2, PAD.z + 6);
+      jack.vel.set(0, 0, 0);
+      jack.group.visible = true;
+      launching = null;
+      toast(jack.inSpace ? '🛰️ Welcome to SPACE! Walk off the station and your jump jet floats you to the Moon 🌙 or the Alien Planet 🪐.' : '🌍 Back on Earth!', 6);
+    }
+  }
+}
+
+// ---------------------------------------------------------------- enemy shots (tripod lasers + Lavanac's fireballs)
+const shots = [];
+function enemyShot(from, to, speed, color, size, dmg, grav = 0) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(size, 8, 6), new THREE.MeshBasicMaterial({ color }));
+  m.position.copy(from);
+  const t = from.distanceTo(to) / speed;
+  const vel = to.clone().sub(from).divideScalar(t); vel.y += grav * t / 2; // aim so it lands on target
+  scene.add(m);
+  shots.push({ mesh: m, vel, life: 6, dmg, grav, size });
+}
+function updateShots(dt) {
+  for (let i = shots.length - 1; i >= 0; i--) {
+    const s = shots[i];
+    s.vel.y -= s.grav * dt;
+    s.mesh.position.addScaledVector(s.vel, dt);
+    s.life -= dt;
+    const p = s.mesh.position;
+    let gone = s.life <= 0 || p.y < heightAt(p.x, p.z) - 1;
+    if (!jack.inSpace && p.distanceTo(tmp.set(jack.pos.x, jack.pos.y + 1.5, jack.pos.z)) < 1.6 + s.size) { hurtJack(s.dmg); gone = true; }
+    if (gone) { scene.remove(s.mesh); shots.splice(i, 1); }
+  }
+}
+
+// ---------------------------------------------------------------- MARS TRIPODS
+// They came from Mars. They destroyed humanity. Now they hunt for the survivors.
+const tripods = [];
+function makeTripod() {
+  const g = new THREE.Group();
+  const metal = new THREE.MeshLambertMaterial({ color: '#7a3a2a', flatShading: true });
+  const dark = new THREE.MeshLambertMaterial({ color: '#3a1d17', flatShading: true });
+  const head = new THREE.Group();
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(5, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), metal);
+  const rim = new THREE.Mesh(new THREE.CylinderGeometry(6, 5, 1.6, 14), dark);
+  const eye = new THREE.Mesh(new THREE.SphereGeometry(1.2, 10, 8), new THREE.MeshBasicMaterial({ color: TRI.laserColor }));
+  eye.position.set(0, -0.2, 5.6);
+  const lightM = new THREE.MeshBasicMaterial({ color: '#ff5a5a', transparent: true, opacity: 0.12, depthWrite: false });
+  const beam = new THREE.Mesh(new THREE.ConeGeometry(14, 40, 16, 1, true), lightM); // scanner light
+  beam.rotation.x = Math.PI / 2 + 0.6; beam.position.set(0, -12, 18);
+  const cage = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 3.6, 8, 1, true), new THREE.MeshBasicMaterial({ color: '#ffb02e', wireframe: true }));
+  cage.position.y = -4; cage.visible = false;
+  head.add(dome, rim, eye, beam, cage);
+  g.add(head);
+  const legs = [];
+  for (let i = 0; i < 3; i++) {
+    const leg = new THREE.Group();
+    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.7, 14, 6), dark); upper.position.y = -7;
+    const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, 14, 6), metal); lower.position.y = -20;
+    leg.add(upper, lower); g.add(leg); legs.push(leg);
+  }
+  g.traverse(o => { if (o.isMesh && o.material !== lightM) o.castShadow = true; });
+  scene.add(g);
+  const t = { group: g, head, legs, cage, beam, lightM, pos: new THREE.Vector3(), headPos: new THREE.Vector3(), yaw: 0, state: 'arrive', stateT: 0, health: TRI.health, dead: false, deadT: 0, target: new THREE.Vector3(), prey: null, captive: null, shotT: 0, walkT: 0, alt: 0 };
+  spawnTripod(t);
+  tripods.push(t);
+}
+function spawnTripod(t) {
+  const [x, z] = randLand(120);
+  t.pos.set(x, heightAt(x, z), z); t.health = TRI.health; t.dead = false; t.state = 'arrive'; t.stateT = 0; t.alt = 300;
+  t.group.visible = true; t.group.rotation.set(0, 0, 0); t.prey = null;
+  t.target.set(x, 0, z);
+}
+function damageTripod(t, n) {
+  if (t.dead) return;
+  t.health -= n;
+  if (t.state === 'wander' || t.state === 'hunt') { t.state = 'attack'; t.stateT = 0; }
+  if (t.health <= 0) {
+    t.dead = true; t.deadT = 0; jack.samples += 2;
+    if (t.captive) {
+      t.captive.state = 'hiding'; t.captive.g.visible = true; t.captive.pos.set(t.pos.x + 3, 0, t.pos.z); t.captive = null; t.cage.visible = false;
+      toast('💥 Tripod DESTROYED! +2 samples. You freed the survivor it captured! 🧑', 5);
+    } else toast('💥 Tripod DESTROYED! +2 samples', 4);
+  }
+}
+let seenTripod = false;
+function updateTripod(t, dt, time) {
+  const H = 26;
+  if (t.dead) {
+    t.deadT += dt;
+    t.group.rotation.z = Math.min(1.4, t.deadT);
+    t.group.position.y = t.pos.y + H - Math.min(H - 3, t.deadT * 12);
+    if (t.deadT > 90) spawnTripod(t);
+    return;
+  }
+  t.stateT += dt;
+  let speed = 0, goal = null;
+  const dJack = Math.hypot(jack.pos.x - t.pos.x, jack.pos.z - t.pos.z);
+  const canSee = !jack.dead && !jack.inSpace && !launching && dJack < TRI.seeDistance && !(jack.sneaking && inTallGrass(jack.pos.x, jack.pos.z)) && Math.hypot(jack.pos.x, jack.pos.z) > CITY_R + 2;
+  if (t.state === 'arrive') {
+    // falls from the sky like a red meteor from Mars
+    t.alt = Math.max(0, t.alt - dt * 120);
+    if (t.alt <= 0) { t.state = 'wander'; t.stateT = 0; }
+  } else if (t.state === 'wander' || t.state === 'hunt') {
+    // look for survivors who are hiding or following Jack
+    if (!t.captive && (!t.prey || t.prey.state === 'home' || t.prey.state === 'caged')) {
+      t.prey = null;
+      let best = 220;
+      for (const s of survivors) if (s.state === 'hiding' || s.state === 'follow') {
+        const d = Math.hypot(s.pos.x - t.pos.x, s.pos.z - t.pos.z);
+        if (d < best) { best = d; t.prey = s; }
+      }
+    }
+    if (t.prey && !t.captive) {
+      t.state = 'hunt'; goal = t.prey.pos; speed = TRI.speed;
+      if (Math.hypot(t.prey.pos.x - t.pos.x, t.prey.pos.z - t.pos.z) < 6) {
+        t.captive = t.prey; t.prey.state = 'caged'; t.prey.g.visible = false; t.cage.visible = true; t.prey = null;
+        toast('😱 A tripod CAPTURED a survivor! Destroy it to set them free!', 5);
+      }
+    } else {
+      t.state = 'wander'; goal = t.target; speed = TRI.speed * 0.6;
+      if (Math.hypot(t.target.x - t.pos.x, t.target.z - t.pos.z) < 10) { const [x, z] = randLand(60); t.target.set(x, 0, z); }
+    }
+    if (canSee) { t.state = 'attack'; t.stateT = 0; toast('🔴 A tripod spotted you! Its horn blasts!', 2); }
+  } else if (t.state === 'attack') {
+    goal = dJack > 35 ? jack.pos : null; speed = TRI.speed;
+    t.shotT -= dt;
+    if (canSee && t.shotT <= 0) {
+      t.shotT = 1.3;
+      enemyShot(t.headPos.clone(), new THREE.Vector3(jack.pos.x, jack.pos.y + 1.5, jack.pos.z), 70, TRI.laserColor, 0.5, TRI.laserDamage);
+    }
+    if (!canSee && t.stateT > 6) { t.state = 'wander'; t.stateT = 0; }
+    if (canSee) t.stateT = 0;
+  }
+  const look = goal || (t.state === 'attack' ? jack.pos : null);
+  if (look) {
+    const want = Math.atan2(look.x - t.pos.x, look.z - t.pos.z);
+    let diff = want - t.yaw; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+    t.yaw += Math.sign(diff) * Math.min(Math.abs(diff), dt * 1.5);
+  }
+  if (goal && speed) {
+    t.pos.x += Math.sin(t.yaw) * speed * dt; t.pos.z += Math.cos(t.yaw) * speed * dt;
+    keepOnLand(t.pos, SHORE_R - 30);
+    // tripods can't get into the Last City: the walls are too high!
+    const r = Math.hypot(t.pos.x, t.pos.z); if (r < CITY_R + 12) { t.pos.x *= (CITY_R + 12) / r; t.pos.z *= (CITY_R + 12) / r; }
+    t.walkT += dt * speed * 0.15;
+  }
+  t.pos.y = heightAt(t.pos.x, t.pos.z);
+  t.group.position.set(t.pos.x, t.pos.y + H + t.alt, t.pos.z);
+  t.head.rotation.y = t.yaw;
+  t.legs.forEach((leg, i) => {
+    const a = i / 3 * Math.PI * 2 + t.yaw;
+    leg.position.set(0, 0, 0);
+    leg.rotation.set(Math.cos(a) * 0.45 + Math.sin(t.walkT + i * 2.1) * 0.15 * (speed ? 1 : 0), 0, -Math.sin(a) * 0.45);
+  });
+  t.lightM.color.set(t.state === 'attack' ? '#ff2020' : '#ffe9a0');
+  t.headPos.copy(t.group.position);
+  if (!seenTripod && dJack < 150 && t.state !== 'arrive' && !jack.inSpace) {
+    seenTripod = true;
+    FACTS.push({ title: '🔴 Mars Tripods', text: 'Giant three-legged machines from <b>Mars</b>. They destroyed humanity, and now they hunt the survivors. Mars looks red because its dirt is full of <b>rust</b>, the same orange stuff that grows on old bikes left in the rain!' });
+    factsKnown = FACTS.length;
+    toast('🔴 A MARS TRIPOD! 📖 New journal page (J)', 4);
+  }
+}
+for (let i = 0; i < TRI.howMany; i++) makeTripod();
+// first tripods start already standing, not falling
+tripods.forEach(t => { t.alt = 0; t.state = 'wander'; });
+
+// ---------------------------------------------------------------- LAVANAC, King of the Volcano (4 heads!)
+const lav = { group: new THREE.Group(), heads: [], wings: [], health: LAVA.health, dead: false, deadT: 0, awake: false, t: 0, fireT: 0, seen: false };
+{
+  const S = LAVA.size * 1.6;
+  const scale = new THREE.MeshLambertMaterial({ color: '#7a1f12', flatShading: true });
+  const belly = new THREE.MeshLambertMaterial({ color: '#e0892f', flatShading: true });
+  const glowM = new THREE.MeshBasicMaterial({ color: '#ffd23f' });
+  const g = lav.group;
+  const body = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), scale); body.scale.set(6, 5, 10); g.add(body);
+  const bel = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), belly); bel.scale.set(5, 3.6, 8.5); bel.position.y = -1.6; g.add(bel);
+  // FOUR necks and heads
+  for (let i = 0; i < 4; i++) {
+    const spread = (i - 1.5) * 0.45;
+    const neck = new THREE.Group(); neck.position.set(Math.sin(spread) * 4, 2, 7); neck.rotation.set(-0.7, spread, 0);
+    const n = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.8, 12, 8), scale); n.position.y = 6; neck.add(n);
+    const head = new THREE.Group(); head.position.y = 12.5;
+    const skull = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.2, 4.4), scale); skull.position.z = 1;
+    const jaw = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.8, 4), belly); jaw.position.set(0, -1.3, 1.2);
+    for (const sx of [-1, 1]) {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.35, 6, 5), glowM); eye.position.set(sx * 1.2, 0.5, 2.6); head.add(eye);
+      const horn = new THREE.Mesh(new THREE.ConeGeometry(0.4, 2.6, 5), belly); horn.position.set(sx * 0.9, 1.8, -0.6); horn.rotation.x = -0.6; head.add(horn);
+    }
+    head.add(skull, jaw);
+    head.rotation.x = 0.7;
+    neck.add(head); g.add(neck);
+    lav.heads.push({ neck, head });
+  }
+  for (const sx of [-1, 1]) {
+    const wing = new THREE.Group(); wing.position.set(sx * 5, 3, 1);
+    const w = new THREE.Mesh(new THREE.ConeGeometry(12, 22, 3), new THREE.MeshLambertMaterial({ color: '#4a120b', side: THREE.DoubleSide, flatShading: true }));
+    w.scale.z = 0.1; w.rotation.z = sx * Math.PI / 2; w.position.x = sx * 11; wing.add(w); g.add(wing); lav.wings.push(wing);
+  }
+  let tz = -9;
+  for (let i = 0; i < 8; i++) { const r = 2.6 - i * 0.28; const seg = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), scale); seg.position.set(0, -i * 0.3, tz); tz -= r * 1.7; g.add(seg); }
+  for (let i = 0; i < 7; i++) { const sp = new THREE.Mesh(new THREE.ConeGeometry(0.8, 3, 4), belly); sp.position.set(0, 5, 6 - i * 2.4); g.add(sp); }
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  g.scale.setScalar(S);
+  scene.add(g);
+  lav.home = new THREE.Vector3(VOLCANO.x, heightAt(VOLCANO.x, VOLCANO.z) + 30, VOLCANO.z);
+  g.position.copy(lav.home);
+}
+function damageLavanac(n) {
+  if (lav.dead) return;
+  lav.health -= n; lav.awake = true;
+  if (lav.health <= 0) {
+    lav.dead = true; lav.deadT = 0; jack.samples += LAVA.reward;
+    toast(`👑🔥 You defeated <b>LAVANAC</b>, King of the Volcano!!! +${LAVA.reward} samples!`, 8);
+  }
+}
+function updateLavanac(dt, time) {
+  const g = lav.group;
+  if (lav.dead) {
+    lav.deadT += dt;
+    g.position.y = Math.max(heightAt(g.position.x, g.position.z) + 6, g.position.y - dt * 25);
+    g.rotation.z = Math.min(1.2, lav.deadT * 0.6);
+    if (lav.deadT > 180) { lav.dead = false; lav.health = LAVA.health; lav.awake = false; g.rotation.z = 0; g.position.copy(lav.home); }
+    return;
+  }
+  lav.t += dt;
+  const dJack = Math.hypot(jack.pos.x - lav.home.x, jack.pos.z - lav.home.z);
+  if (!jack.inSpace && !launching && dJack < LAVA.wakeDistance) {
+    if (!lav.awake) toast('🌋 The volcano RUMBLES... <b>LAVANAC</b> is awake!', 4);
+    lav.awake = true;
+  }
+  if (jack.dead || jack.inSpace || dJack > LAVA.wakeDistance * 1.8) lav.awake = false;
+  if (!lav.seen && dJack < 300 && !jack.inSpace) {
+    lav.seen = true;
+    FACTS.push({ title: '👑 Lavanac, King of the Volcano', text: 'A dragon with <b>four heads</b>, like the hydra in old Greek stories. Dragons are made up, but there is a REAL <b>Komodo dragon</b>: the biggest lizard on Earth, as long as a couch! And there is a real tiny pond animal called a <b>hydra</b> that can regrow its whole body from a little piece.' });
+    factsKnown = FACTS.length;
+    toast('👑 You spotted <b>LAVANAC</b>, King of the Volcano! 📖 New journal page (J)', 5);
+  }
+  let want;
+  if (lav.awake) {
+    // fly in big circles around Jack... and every so often, SWOOP down to EAT him!
+    const a = lav.t * 0.35;
+    lav.diveT = (lav.diveT ?? 8) - dt;
+    if (lav.diveT < 0) {
+      want = new THREE.Vector3(jack.pos.x, jack.pos.y + 4, jack.pos.z);
+      if (lav.diveT > -0.1) toast('⚠️ LAVANAC IS DIVING AT YOU! RUN!', 2);
+      if (lav.diveT < -4) lav.diveT = 9;
+      if (g.position.distanceTo(want) < 13 * LAVA.size && !jack.dead) {
+        lav.diveT = 9;
+        hurtJack(99999);
+        toast('🐉 GULP! Lavanac is SO big it ATE you! Back to the Last City...', 4);
+      }
+    } else
+    want = new THREE.Vector3(jack.pos.x + Math.cos(a) * 70, Math.max(jack.pos.y, heightAt(jack.pos.x, jack.pos.z)) + 45, jack.pos.z + Math.sin(a) * 70);
+    lav.fireT -= dt;
+    if (lav.fireT <= 0) {
+      lav.fireT = 1.1;
+      const h = lav.heads[Math.floor(Math.random() * 4)].head;
+      const from = h.getWorldPosition(new THREE.Vector3());
+      const lead = new THREE.Vector3(jack.pos.x + jack.vel.x * 0.8, jack.pos.y + 1, jack.pos.z + jack.vel.z * 0.8);
+      enemyShot(from, lead, 55, '#ff7b1c', 1.4, LAVA.fireDamage, 10);
+    }
+  } else {
+    want = lav.home.clone(); want.y += Math.sin(lav.t) * 3;
+  }
+  g.position.lerp(want, Math.min(1, dt * (lav.awake && lav.diveT < 0 ? 1.1 : 0.6)));
+  const dir = want.clone().sub(g.position);
+  if (dir.lengthSq() > 4) g.rotation.y = Math.atan2(dir.x, dir.z);
+  const flap = Math.sin(time * (lav.awake ? 5 : 1.5)) * (lav.awake ? 0.6 : 0.15);
+  lav.wings[0].rotation.z = flap; lav.wings[1].rotation.z = -flap;
+  lav.heads.forEach((h, i) => { h.neck.rotation.z = Math.sin(time * 1.3 + i) * 0.15; });
+}
+
+// ---------------------------------------------------------------- blaster bolts
+const bolts = [];
+const boltGeo = new THREE.SphereGeometry(0.3, 8, 6);
+const boltMat = new THREE.MeshBasicMaterial({ color: '#7fe9ff' });
+
+// ---------------------------------------------------------------- input
+const keys = {};
+let started = false, paused = false;
+addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (!started) return;
+  if (e.code === 'KeyE') action();
+  if (e.code === 'KeyJ') toggleJournal();
+  if (e.code === 'KeyC') jack.sneaking = !jack.sneaking;
+  if (e.code === 'Escape') closePanels();
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+
+let camYaw = Math.PI, camPitch = 0.25;
+const canvas = renderer.domElement;
+function tryLock() { try { const r = canvas.requestPointerLock?.(); r?.catch?.(() => {}); } catch (e) {} }
+let mouseDown = false;
+canvas.addEventListener('mousedown', () => { mouseDown = true; });
+addEventListener('mouseup', () => { mouseDown = false; });
+canvas.addEventListener('click', () => {
+  if (!started || isTouch) return;
+  if (document.pointerLockElement !== canvas) tryLock();
+  fire();
+});
+addEventListener('mousemove', e => {
+  // look around: pointer lock if allowed, otherwise click-and-drag
+  if (document.pointerLockElement !== canvas && !mouseDown) return;
+  camYaw -= e.movementX * 0.0025;
+  camPitch = Math.max(-0.35, Math.min(1.1, camPitch + e.movementY * 0.0025));
+});
+
+// touch controls
+const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+const touch = { mx: 0, my: 0, jump: false, sprint: false };
+if (isTouch) setupTouch();
+function setupTouch() {
+  document.getElementById('touch').style.display = 'block';
+  document.body.classList.add('touch');
+  const stick = document.getElementById('stick'), knob = document.getElementById('knob');
+  let stickId = null, lookId = null, lx = 0, ly = 0;
+  const center = () => { const r = stick.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width / 2]; };
+  addEventListener('touchstart', e => {
+    for (const t of e.changedTouches) {
+      if (t.target.closest('.tbtn')) continue;
+      if (t.clientX < innerWidth / 2 && stickId === null) { stickId = t.identifier; moveStick(t); }
+      else if (lookId === null) { lookId = t.identifier; lx = t.clientX; ly = t.clientY; }
+    }
+  }, { passive: false });
+  function moveStick(t) {
+    const [cx, cy, r] = center();
+    let dx = t.clientX - cx, dy = t.clientY - cy;
+    const d = Math.hypot(dx, dy);
+    if (d > r) { dx *= r / d; dy *= r / d; }
+    touch.mx = dx / r; touch.my = dy / r; touch.sprint = d > r * 0.95;
+    knob.style.transform = `translate(${dx}px, ${dy}px)`;
+  }
+  addEventListener('touchmove', e => {
+    e.preventDefault();
+    for (const t of e.changedTouches) {
+      if (t.identifier === stickId) moveStick(t);
+      if (t.identifier === lookId) {
+        camYaw -= (t.clientX - lx) * 0.006;
+        camPitch = Math.max(-0.35, Math.min(1.1, camPitch + (t.clientY - ly) * 0.005));
+        lx = t.clientX; ly = t.clientY;
+      }
+    }
+  }, { passive: false });
+  const end = e => {
+    for (const t of e.changedTouches) {
+      if (t.identifier === stickId) { stickId = null; touch.mx = touch.my = 0; touch.sprint = false; knob.style.transform = ''; }
+      if (t.identifier === lookId) lookId = null;
+    }
+  };
+  addEventListener('touchend', end); addEventListener('touchcancel', end);
+  const btn = (id, down, up) => {
+    const b = document.getElementById(id);
+    b.addEventListener('touchstart', e => { e.preventDefault(); down(); });
+    if (up) b.addEventListener('touchend', e => { e.preventDefault(); up(); });
+  };
+  btn('bJump', () => { touch.jump = true; }, () => { touch.jump = false; });
+  btn('bAct', () => action());
+  btn('bSneak', () => { jack.sneaking = !jack.sneaking; });
+  btn('bFire', () => fire());
+  btn('bBook', () => toggleJournal());
+}
+
+// ---------------------------------------------------------------- HUD helpers
+const $ = id => document.getElementById(id);
+let toastT = 0;
+function toast(msg, secs = 3) { $('toast').innerHTML = msg; $('toast').style.opacity = 1; toastT = secs; }
+
+// ---------------------------------------------------------------- actions
+let mining = null, mineT = 0;
+function nearCamp() { return !jack.inSpace && Math.hypot(jack.pos.x - CAMP.x, jack.pos.z - CAMP.z) < 14 && Math.hypot(jack.pos.x - PAD.x, jack.pos.z - PAD.z) > 6; }
+function nearestRock() {
+  let best = null, bd = 4.5;
+  for (const r of oreRocks) if (r.alive) {
+    const d = Math.hypot(r.group.position.x - jack.pos.x, r.group.position.z - jack.pos.z);
+    if (d < bd) { bd = d; best = r; }
+  }
+  return best;
+}
+// Can Jack grab a scale? He must be close to the titan's side or tail, NOT in front of its mouth.
+function sampleTarget() {
+  for (const t of titans) {
+    if (t.dead || t.sampleCooldown > 0) continue;
+    const dx = jack.pos.x - t.pos.x, dz = jack.pos.z - t.pos.z;
+    const d = Math.hypot(dx, dz);
+    if (d > t.radius + 5) continue;
+    const fx = Math.sin(t.yaw), fz = Math.cos(t.yaw);
+    const facing = (dx * fx + dz * fz) / (d || 1);
+    if (facing < 0.55) return t; // beside or behind
+  }
+  return null;
+}
+function action() {
+  if (jack.dead) return;
+  if ($('lab').style.display === 'block') { closePanels(); return; }
+  if (launching) return;
+  if (nearRocket()) { launch(); return; }
+  if (nearCamp()) { openLab(); return; }
+  const sv = nearSurvivor();
+  if (sv) { sv.state = 'follow'; toast(`🧑 "${sv.line}" A survivor is following you! Bring them to the <b>Last City</b>.`, 4); return; }
+  if (jack.inSpace && nearManta()) { manta.cool = 30; jack.samples++; toast('🦷 You grabbed a <b>Void Manta</b> sample! Research it back home.', 4); return; }
+  if (nearBaby() && !baby.tamed) {
+    if (jack.food > 0) feedBaby();
+    else toast(`Baby Thunderclaw is hungry! Find glowing blue <b>${BABY.foodName}s</b> ⚡🪨`, 3);
+    return;
+  }
+  const f = nearestFood();
+  if (f) { f.alive = false; f.mesh.visible = false; f.respawnAt = clock.elapsedTime + 50; jack.food++; toast(`+1 ${BABY.foodName} ⚡🪨 (you have ${jack.food})`, 2); return; }
+  const t = sampleTarget();
+  if (t) {
+    jack.samples++;
+    t.sampleCooldown = 40;
+    t.state = 'chase'; t.lostT = 0; t.stateT = 0;
+    toast('🦷 You grabbed a <b>Grass Titan scale</b>! It is ANGRY! Run back to camp to research it!', 4);
+    return;
+  }
+  const r = nearestRock();
+  if (r && !mining) { mining = r; mineT = 0; }
+}
+function fire() {
+  if (!jack.built.has('suit') || jack.dead || jack.fireCooldown > 0) return;
+  jack.fireCooldown = 0.22;
+  const dir = new THREE.Vector3();
+  camera.getWorldDirection(dir);
+  const b = new THREE.Mesh(boltGeo, boltMat);
+  b.position.copy(jack.pos).add(new THREE.Vector3(0, 2, 0));
+  scene.add(b);
+  bolts.push({ mesh: b, vel: dir.multiplyScalar(90), life: 1.6 });
+}
+
+// ---------------------------------------------------------------- lab (research + build)
+function openLab() {
+  paused = true;
+  document.exitPointerLock?.();
+  $('lab').style.display = 'block';
+  renderLab();
+}
+function closePanels() {
+  $('lab').style.display = 'none';
+  $('journal').style.display = 'none';
+  paused = false;
+}
+function renderLab() {
+  const next = UNLOCKS[jack.researched];
+  let html = `<h2>🔬 Camp Lab</h2>
+  <p>Ore: <b>${jack.ore}</b> &nbsp; Titan samples: <b>${jack.samples}</b></p>
+  <h3>Research</h3>`;
+  if (next) {
+    html += jack.samples > 0
+      ? `<button id="doResearch">Research 1 sample → unlock <b>${next.name}</b></button>`
+      : `<p class="dim">Bring a Grass Titan sample to research. Sneak up beside or behind a titan and press E (or ✋).</p>`;
+  } else html += `<p>You researched everything for now! Tell Claude what to add next. 😉</p>`;
+  html += `<h3>Build</h3>`;
+  const unlocked = UNLOCKS.slice(0, jack.researched);
+  if (!unlocked.length) html += `<p class="dim">Nothing unlocked yet.</p>`;
+  for (const u of unlocked) {
+    if (jack.built.has(u.id)) html += `<p>✅ <b>${u.name}</b>: ${u.what}</p>`;
+    else html += `<p><button data-build="${u.id}" ${jack.ore < u.ore ? 'disabled' : ''}>Build <b>${u.name}</b> (${u.ore} ore)</button><br><span class="dim">${u.what}</span></p>`;
+  }
+  html += `<p class="dim">Resting at camp heals you. Press E or Esc to close.</p><button id="closeLab">Close</button>`;
+  $('lab').innerHTML = html;
+  $('doResearch')?.addEventListener('click', research);
+  $('closeLab').addEventListener('click', closePanels);
+  document.querySelectorAll('[data-build]').forEach(b => b.addEventListener('click', () => build(b.dataset.build)));
+}
+function research() {
+  const u = UNLOCKS[jack.researched];
+  if (!u || jack.samples < 1) return;
+  jack.samples--; jack.researched++;
+  unlockFact();
+  toast(`🔓 Unlocked <b>${u.name}</b>! Build it with ${u.ore} ore.`, 4);
+  renderLab();
+}
+function build(id) {
+  const u = UNLOCKS.find(x => x.id === id);
+  if (!u || jack.ore < u.ore) return;
+  jack.ore -= u.ore; jack.built.add(id);
+  if (id === 'rocket') { rocket.visible = true; toast('🚀 The rocket is on its launch pad in the Last City!', 4); }
+  if (id === 'suit') {
+    jack.maxFuel = POWER_SUIT.flyFuel; jack.fuel = jack.maxFuel; jack.thrust = POWER_SUIT.flyPower;
+    jack.maxHealth += POWER_SUIT.extraHealth; jack.health = jack.maxHealth;
+    suitUp();
+  }
+  if (id === 'armor') { jack.maxHealth += 60; jack.health = jack.maxHealth; }
+  toast(`🔧 Built <b>${u.name}</b>!`, 3);
+  renderLab();
+}
+
+// ---------------------------------------------------------------- field journal (science!)
+const FACTS = [
+  { title: 'Grass Titan: first look', text: 'A giant lizard of the plains. Shoots lasers out of its mouth. Never sleeps! Real lizards are <b>cold-blooded</b> and get sleepy when it is cold, but not this one.' },
+  { title: 'Camouflage', text: 'Its green and tan skin and grassy back spikes help it blend into the plains. That is <b>camouflage</b>. You can use it too: sneak (C) inside tall grass and titans can barely see you!' },
+  { title: 'DNA', text: 'Every scale holds the titan\'s <b>DNA</b>, the instruction book that tells a living thing how to grow. Your lab reads the DNA to invent new tech.' },
+  { title: 'Grasslands', text: 'The plains are a <b>grassland biome</b>. Grass roots grow deep underground, so grass grows back even after a fire. Big plant-eaters live here, and big hunters follow them.' },
+  { title: 'Ore', text: 'Ore is rock with metal inside. Real people dig it up and heat it until the metal melts out. Orange crystals are copper, red is iron, yellow is gold, and blue is cobalt.' },
+];
+let factsKnown = 1;
+function unlockFact() { if (factsKnown < FACTS.length) { factsKnown++; toast('📖 New page in your Field Journal! (J)', 3); } }
+function toggleJournal() {
+  const j = $('journal');
+  if (j.style.display === 'block') { closePanels(); return; }
+  paused = true; document.exitPointerLock?.();
+  j.innerHTML = `<h2>📖 Jack's Field Journal</h2>` +
+    FACTS.slice(0, factsKnown).map(f => `<h3>${f.title}</h3><p>${f.text}</p>`).join('') +
+    (factsKnown < FACTS.length ? `<p class="dim">Research titan samples to fill more pages...</p>` : '') +
+    `<button id="closeJ">Close</button>`;
+  j.style.display = 'block';
+  $('closeJ').addEventListener('click', closePanels);
+}
+
+// ---------------------------------------------------------------- update: Jack
+const tmp = new THREE.Vector3();
+function updateJack(dt, time) {
+  if (jack.dead || launching) return;
+  let mx = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + touch.mx;
+  let mz = (keys.KeyS ? 1 : 0) - (keys.KeyW ? 1 : 0) + touch.my;
+  const len = Math.hypot(mx, mz);
+  if (len > 1) { mx /= len; mz /= len; }
+  const sprint = (keys.ShiftLeft || keys.ShiftRight || touch.sprint) && !jack.sneaking;
+  let speed = sprint ? JACK.sprintSpeed : JACK.walkSpeed;
+  if (jack.sneaking) speed *= 0.5;
+  if (mining) speed = 0;
+  if (jack.swimming) speed *= 0.45;
+
+  // move relative to camera
+  const sin = Math.sin(camYaw), cos = Math.cos(camYaw);
+  const wx = mx * cos + mz * sin, wz = -mx * sin + mz * cos;
+  const moving = len > 0.1 && speed > 0;
+  if (moving) jack.yaw = Math.atan2(-wx, -wz) + Math.PI;
+  jack.vel.x = -wx * speed * -1; jack.vel.z = wz * speed;
+  // (the line above keeps forward = away from camera)
+  jack.vel.x = wx * speed; jack.vel.z = wz * speed;
+
+  const jumpHeld = keys.Space || touch.jump;
+  if (jumpHeld && jack.onGround) { jack.vel.y = JACK.jumpPower; jack.onGround = false; jack.jumpReleased = false; }
+  if (!jumpHeld) jack.jumpReleased = true;
+  // jump pack: hold jump again in the air
+  const thrusting = !jack.onGround && jumpHeld && jack.jumpReleased !== false && jack.fuel > 0;
+  if (thrusting) { jack.vel.y += jack.thrust * dt; jack.fuel = Math.max(0, jack.fuel - 30 * dt); }
+  if (jack.onGround) jack.fuel = Math.min(jack.maxFuel, jack.fuel + 18 * dt);
+  thrusterFlames.forEach(f => { f.visible = thrusting; f.scale.y = 0.8 + Math.random() * 0.6; });
+  if (!jumpHeld && !jack.onGround) jack.jumpReleased = true;
+
+  const body = jack.inSpace ? spaceBodyAt(jack.pos.x, jack.pos.z) : null;
+  if (!jack.inSpace) jack.vel.y -= 28 * dt;
+  else if (body) jack.vel.y -= 28 * body.g * dt;
+  else {
+    // zero gravity! Jack floats. The jump jet pushes him up; otherwise he drifts back to the level of the planets.
+    jack.vel.y += ((SPACE_Y + 4) - jack.pos.y) * dt * 0.8 - jack.vel.y * dt * 0.8;
+    if (jumpHeld) jack.vel.y += 16 * dt;
+  }
+  if (jack.inSpace) jack.fuel = jack.maxFuel; // the jump jet never runs out in space
+  jack.pos.addScaledVector(jack.vel, dt);
+  if (jack.inSpace) { keepInSpace(jack.pos); } else keepOnLand(jack.pos, 1000);
+  if (!jack.inSpace) cityWalls(jack.pos, jack.pos.y);
+  if (!jack.inSpace) for (const o of obstacles) {
+    const dx = jack.pos.x - o.x, dz = jack.pos.z - o.z, d = Math.hypot(dx, dz);
+    if (d < o.r + 0.5) { jack.pos.x = o.x + dx / d * (o.r + 0.5); jack.pos.z = o.z + dz / d * (o.r + 0.5); }
+  }
+  if (!jack.inSpace) for (const t of titans) if (!t.dead) {
+    const dx = jack.pos.x - t.pos.x, dz = jack.pos.z - t.pos.z, d = Math.hypot(dx, dz), r = t.radius * 0.6;
+    if (d < r && jack.pos.y < t.pos.y + 12 * GRASS_TITAN.size) { jack.pos.x = t.pos.x + dx / d * r; jack.pos.z = t.pos.z + dz / d * r; }
+  }
+  let gy;
+  if (jack.inSpace) { gy = body ? spaceGroundY(body, jack.pos.x, jack.pos.z) : -1e9; jack.swimming = false; }
+  else {
+    gy = heightAt(jack.pos.x, jack.pos.z);
+    jack.swimming = gy < WATER_Y - 1.5 && jack.pos.y <= WATER_Y - 1.2;
+    if (gy < WATER_Y - 1.5) gy = WATER_Y - 1.2; // float on the water
+  }
+  if (jack.pos.y <= gy) { jack.pos.y = gy; jack.vel.y = 0; jack.onGround = true; jack.jumpReleased = false; }
+
+  // mining
+  if (mining) {
+    mineT += dt;
+    $('prompt').textContent = `⛏️ Mining... ${Math.min(100, Math.round(mineT / 1.2 * 100))}%`;
+    mining.group.rotation.y += dt * 4;
+    if (mineT >= 1.2) {
+      jack.ore += ORE.orePerRock;
+      mining.alive = false; mining.group.visible = false; mining.respawnAt = time + 60;
+      toast(`+${ORE.orePerRock} ore ⛏️ (you have ${jack.ore})`, 2);
+      mining = null;
+    } else if (!nearestRock()) mining = null;
+  }
+
+  if (nearCamp() || (jack.inSpace && nearStation())) jack.health = Math.min(jack.maxHealth, jack.health + 12 * dt);
+
+  jack.group.position.copy(jack.pos);
+  jack.group.rotation.y = jack.yaw;
+  jack.group.scale.y = jack.sneaking ? 0.75 : 1;
+  const swing = moving && jack.onGround ? Math.sin(time * (sprint ? 14 : 9)) * 0.7 : 0;
+  legs[0].rotation.x = swing; legs[1].rotation.x = -swing;
+  jack.fireCooldown -= dt;
+}
+
+// ---------------------------------------------------------------- update: titans
+function jackHiddenFrom(t, d) {
+  const hidden = jack.sneaking && inTallGrass(jack.pos.x, jack.pos.z);
+  return d > (hidden ? GRASS_TITAN.grassSeeDistance : GRASS_TITAN.seeDistance) * GRASS_TITAN.size;
+}
+function updateTitan(t, dt, time) {
+  if (t.dead) {
+    t.deadT += dt;
+    t.group.rotation.z = Math.min(Math.PI / 2, t.deadT * 1.2);
+    if (t.deadT > 45) spawnTitan(t);
+    return;
+  }
+  t.stateT += dt;
+  t.sampleCooldown = Math.max(0, t.sampleCooldown - dt);
+  const dx = jack.pos.x - t.pos.x, dz = jack.pos.z - t.pos.z, d = Math.hypot(dx, dz);
+  const sees = !jack.dead && !jack.inSpace && !launching && !jackHiddenFrom(t, d) && Math.hypot(jack.pos.x - CAMP.x, jack.pos.z - CAMP.z) > 30;
+  let speed = 0, goal = null;
+
+  if (t.state === 'wander') {
+    goal = t.target; speed = GRASS_TITAN.walkSpeed;
+    if (Math.hypot(t.target.x - t.pos.x, t.target.z - t.pos.z) < 8) pickWander(t);
+    if (sees) { t.state = 'chase'; t.stateT = 0; toast('⚠️ A Grass Titan spotted you!', 2); }
+  } else if (t.state === 'chase') {
+    goal = jack.pos; speed = d > 28 ? GRASS_TITAN.chaseSpeed : 2;
+    if (!sees) { t.lostT += dt; if (t.lostT > 6) { t.state = 'wander'; pickWander(t); } } else t.lostT = 0;
+    if (sees && d < 85 && t.stateT > 2.5) { t.state = 'charge'; t.stateT = 0; t.aim.copy(jack.pos); }
+  } else if (t.state === 'charge') {
+    // mouth glows brighter and brighter... then FIRE
+    goal = jack.pos; speed = 0;
+    t.mouthMat.opacity = 0.2 + t.stateT / 1.4 * 0.8;
+    t.mouth.scale.setScalar(1 + t.stateT);
+    if (t.stateT > 1.4) { t.state = 'fire'; t.stateT = 0; }
+  } else if (t.state === 'fire') {
+    goal = null; speed = 0;
+    // the beam slowly follows Jack: run sideways to dodge it!
+    t.aim.lerp(tmp.set(jack.pos.x, jack.pos.y + 1, jack.pos.z), dt * 1.3);
+    if (t.stateT > 2.4) {
+      t.state = 'chase'; t.stateT = 0; t.beam.visible = false;
+      t.mouthMat.opacity = 0.2; t.mouth.scale.setScalar(1);
+    }
+  }
+
+  // turn + walk
+  if (goal) {
+    const want = Math.atan2(goal.x - t.pos.x, goal.z - t.pos.z);
+    let diff = want - t.yaw; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+    t.yaw += Math.sign(diff) * Math.min(Math.abs(diff), dt * 1.3);
+  }
+  if (speed > 0) {
+    t.pos.x = clampWorld(t.pos.x + Math.sin(t.yaw) * speed * dt);
+    t.pos.z = clampWorld(t.pos.z + Math.cos(t.yaw) * speed * dt);
+    t.walkT += dt * speed * 0.35;
+  }
+  t.pos.y = heightAt(t.pos.x, t.pos.z);
+  t.group.position.copy(t.pos);
+  t.group.rotation.y = t.yaw;
+  const sw = Math.sin(t.walkT) * (speed > 0 ? 0.45 : 0);
+  t.legs[0].rotation.x = sw; t.legs[3].rotation.x = sw;
+  t.legs[1].rotation.x = -sw; t.legs[2].rotation.x = -sw;
+  t.tail.forEach((s, i) => { s.position.x = Math.sin(time * 1.5 + i * 0.6) * i * 0.5; });
+
+  // laser beam
+  if (t.state === 'fire') {
+    const from = t.mouth.getWorldPosition(new THREE.Vector3());
+    const dir = tmp.copy(t.aim).sub(from).normalize();
+    const L = 160;
+    t.beam.visible = true;
+    t.beam.position.copy(from);
+    t.beam.lookAt(from.clone().add(dir));
+    t.beam.scale.set(1 + Math.random() * 0.3, 1 + Math.random() * 0.3, L);
+    // does the beam touch Jack?
+    const toJack = new THREE.Vector3(jack.pos.x, jack.pos.y + 1.4, jack.pos.z).sub(from);
+    const along = toJack.dot(dir);
+    if (along > 0 && along < L && toJack.addScaledVector(dir, -along).length() < 2.2) hurtJack(GRASS_TITAN.laserDamage * dt);
+  }
+}
+function hurtJack(n) {
+  if (jack.dead) return;
+  jack.health -= n; jack.hurtFlash = 0.25;
+  if (jack.health <= 0) {
+    jack.dead = true; jack.health = 0;
+    toast('💥 Jack got zapped! Back to camp in 3...', 3);
+    setTimeout(() => {
+      jack.dead = false; jack.health = jack.maxHealth; jack.pos.set(0, CAMP.y, 10); jack.inSpace = false; jack.vel.set(0, 0, 0);
+      jack.samples = 0;
+      toast('You lost your samples. Be sneakier! (C = sneak in tall grass)', 4);
+    }, 3000);
+  }
+}
+
+// ---------------------------------------------------------------- bolts
+function updateBolts(dt) {
+  for (let i = bolts.length - 1; i >= 0; i--) {
+    const b = bolts[i];
+    b.mesh.position.addScaledVector(b.vel, dt);
+    b.life -= dt;
+    let hit = false;
+    for (const t of titans) if (!t.dead) {
+      const p = b.mesh.position;
+      if (Math.hypot(p.x - t.pos.x, p.z - t.pos.z) < t.radius * 0.7 && p.y < t.pos.y + 16 * GRASS_TITAN.size) {
+        t.health -= POWER_SUIT.blasterDamage; hit = true;
+        if (t.state === 'wander') { t.state = 'chase'; t.stateT = 0; }
+        if (t.health <= 0) {
+          t.dead = true; t.deadT = 0; t.beam.visible = false;
+          jack.samples += 3;
+          toast('🏆 You beat a Grass Titan! +3 samples. It will come back later...', 4);
+        }
+      }
+    }
+    if (!hit) for (const t of tripods) if (!t.dead && b.mesh.position.distanceTo(t.headPos) < 7) { hit = true; damageTripod(t, POWER_SUIT.blasterDamage); }
+    if (!hit && !lav.dead && b.mesh.position.distanceTo(lav.group.position) < 22 * LAVA.size) { hit = true; damageLavanac(POWER_SUIT.blasterDamage); }
+    if (hit || b.life <= 0 || b.mesh.position.y < heightAt(b.mesh.position.x, b.mesh.position.z)) {
+      scene.remove(b.mesh); bolts.splice(i, 1);
+    }
+  }
+}
+
+// ---------------------------------------------------------------- HUD
+const radar = $('radar').getContext('2d');
+function updateHUD() {
+  $('hp').style.width = (jack.health / jack.maxHealth * 100) + '%';
+  $('fuel').style.width = (jack.fuel / jack.maxFuel * 100) + '%';
+  $('ore').textContent = jack.ore;
+  $('samples').textContent = jack.samples;
+  $('food').textContent = jack.food;
+  $('rescued').textContent = `${jack.rescued}/${SURV.howMany}`;
+  const hidden = jack.sneaking && inTallGrass(jack.pos.x, jack.pos.z);
+  $('stealth').textContent = hidden ? '🌾 HIDDEN in tall grass' : jack.sneaking ? '🤫 Sneaking' : '';
+  $('flash').style.opacity = jack.hurtFlash > 0 ? 0.45 : 0;
+
+  if (!mining) {
+    let p = '';
+    if (launching) { $('prompt').textContent = ''; } else {
+    if (nearRocket()) p = jack.inSpace ? 'Press E (✋) to fly the rocket HOME 🌍' : 'Press E (✋) to LAUNCH to space! 🚀';
+    else if (nearCamp()) p = 'Press E (✋) for the Lab';
+    else if (nearSurvivor()) p = 'Press E (✋) to rescue the survivor!';
+    else if (jack.inSpace && nearManta()) p = 'Press E (✋) to grab a Void Manta sample!';
+    else if (nearBaby() && !baby.tamed) p = jack.food > 0 ? `Press E (✋) to feed Baby Thunderclaw a ${BABY.foodName}` : 'Baby Thunderclaw looks hungry...';
+    else if (nearestFood()) p = `Press E (✋) to pick up a ${BABY.foodName}`;
+    else if (sampleTarget()) p = 'Press E (✋) to GRAB A SCALE!';
+    else if (nearestRock()) p = 'Press E (✋) to mine ore';
+    $('prompt').textContent = p; }
+  }
+
+  // radar: camp always, titans only nearby (or all with the Titan Scanner)
+  const R = 70, W = 140, scale = W / 2 / 160;
+  radar.clearRect(0, 0, W, W);
+  radar.fillStyle = 'rgba(20,40,20,0.55)'; radar.beginPath(); radar.arc(R, R, R, 0, 7); radar.fill();
+  const dot = (x, z, c, s) => {
+    const rx = x - jack.pos.x, rz = z - jack.pos.z;
+    const sx = rx * Math.cos(camYaw) - rz * Math.sin(camYaw), sz = rx * Math.sin(camYaw) + rz * Math.cos(camYaw);
+    let px = sx * scale, pz = sz * scale; const d = Math.hypot(px, pz);
+    if (d > R - 4) { px *= (R - 4) / d; pz *= (R - 4) / d; }
+    radar.fillStyle = c; radar.beginPath(); radar.arc(R - px, R - pz, s, 0, 7); radar.fill();
+  };
+  if (jack.inSpace) {
+    for (const b of spaceBodies) dot(b.x, b.z, b.color, 6);
+    dot(manta.group.position.x, manta.group.position.z, '#b98cff', 5);
+  } else {
+  dot(CAMP.x, CAMP.z, '#ffd23f', 5);
+  dot(baby.pos.x, baby.pos.z, BABY.spikeColor, 5);
+  for (const t of tripods) if (!t.dead && Math.hypot(t.pos.x - jack.pos.x, t.pos.z - jack.pos.z) < 160) dot(t.pos.x, t.pos.z, '#ff2a2a', 6);
+  if (!lav.dead) dot(lav.group.position.x, lav.group.position.z, '#ff9a1c', 7);
+  for (const sv of survivors) if (sv.state === 'hiding' && Math.hypot(sv.pos.x - jack.pos.x, sv.pos.z - jack.pos.z) < 140) dot(sv.pos.x, sv.pos.z, '#ffffff', 4);
+  for (const t of titans) if (!t.dead) {
+    const d = Math.hypot(t.pos.x - jack.pos.x, t.pos.z - jack.pos.z);
+    if (jack.built.has('scanner') || d < 110) dot(t.pos.x, t.pos.z, t.state === 'wander' ? '#7dff4a' : '#ff4040', 6);
+  }
+  }
+  radar.fillStyle = '#fff'; radar.beginPath(); radar.moveTo(R, R - 7); radar.lineTo(R - 5, R + 5); radar.lineTo(R + 5, R + 5); radar.fill();
+}
+
+// ---------------------------------------------------------------- camera
+function updateCamera() {
+  const dist = 11, h = 3;
+  const cx = jack.pos.x + Math.sin(camYaw) * Math.cos(camPitch) * dist;
+  const cz = jack.pos.z + Math.cos(camYaw) * Math.cos(camPitch) * dist;
+  let cy = jack.pos.y + h + Math.sin(camPitch) * dist;
+  if (!jack.inSpace) cy = Math.max(cy, heightAt(cx, cz) + 1);
+  else { const b = spaceBodyAt(cx, cz); if (b) cy = Math.max(cy, spaceGroundY(b, cx, cz) + 1); }
+  camera.position.set(cx, cy, cz);
+  camera.lookAt(jack.pos.x, jack.pos.y + 2.5, jack.pos.z);
+  sun.position.set(jack.pos.x + 80, jack.pos.y + 140, jack.pos.z + 40);
+  sun.target.position.copy(jack.pos);
+}
+
+// ---------------------------------------------------------------- loop
+const clock = new THREE.Clock();
+function loop() {
+  requestAnimationFrame(loop);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const time = clock.elapsedTime;
+  if (started && !paused) {
+    updateJack(dt, time);
+    titans.forEach(t => updateTitan(t, dt, time));
+    updateBolts(dt);
+    updateBaby(dt, time);
+    updateBiome(dt);
+    updateSea(dt, time);
+    updateSurvivors(dt, time);
+    tripods.forEach(t => updateTripod(t, dt, time));
+    updateLavanac(dt, time);
+    updateShots(dt);
+    updateSpace(dt, time);
+    for (const f of foods) { f.mesh.rotation.y += dt; if (!f.alive && time > f.respawnAt) placeFood(f); }
+    for (const r of oreRocks) if (!r.alive && time > r.respawnAt) placeRock(r);
+    jack.hurtFlash -= dt;
+    toastT -= dt; if (toastT <= 0) $('toast').style.opacity = 0;
+  }
+  updateCamera();
+  updateHUD();
+  renderer.render(scene, camera);
+}
+loop();
+
+$('start').addEventListener('click', () => {
+  $('title').style.display = 'none';
+  $('hud').style.display = 'block';
+  started = true;
+  if (!isTouch) tryLock();
+  toast('Welcome to the plains, Jack! ⛏️ Mine ore. 🦷 Grab titan scales. 🔬 Research at camp.', 6);
+});
