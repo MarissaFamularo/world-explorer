@@ -2758,7 +2758,7 @@ function updateApe(dt, time) {
   const djack = Math.hypot(jack.pos.x - ape.pos.x, jack.pos.z - ape.pos.z);
   if (!ape.met && story.fell && djack < 110 && !cine) {
     ape.met = true;
-    toast(`🦍 A GIANT APE! He's not the king of Hollow Earth... but he's NICE. He doesn't attack you. Build <b>OPERATION POWERHOUSE</b> at the New Haven Lab to give him a giant power hand!`, 9);
+    toast(`🦍 A GIANT APE: ${APE.name}! He's not the king of Hollow Earth... but he's NICE. He doesn't attack you. Build <b>OPERATION POWERHOUSE</b> at the New Haven Lab to give him a giant power hand!`, 9);
   }
   // follow Jack anywhere on Earth (he jumps through portals too)
   let goal = null, speed = 0;
@@ -4048,7 +4048,7 @@ function startCreative() {
 }
 // call any creature to come right next to Jack
 const SUMMONS = [
-  ['🦍 Giant Ape (with Powerhouse)', () => null, () => { const x = jack.pos.x - Math.sin(camYaw) * 30, z = jack.pos.z - Math.cos(camYaw) * 30; ape.pos.set(x, heightAt(x, z), z); ape.g.visible = true; ape.friend = true; if (!ape.powerhouse) attachPowerhouse(); }],
+  ['🦍 ATLAS the Giant Ape (with Powerhouse)', () => null, () => { const x = jack.pos.x - Math.sin(camYaw) * 30, z = jack.pos.z - Math.cos(camYaw) * 30; ape.pos.set(x, heightAt(x, z), z); ape.g.visible = true; ape.friend = true; if (!ape.powerhouse) attachPowerhouse(); }],
   ['🦎 Grass Titan', () => titans.find(t => !t.dead) || titans[0], (t, x, z) => { t.dead = false; t.health = GRASS_TITAN.health; t.group.rotation.z = 0; t.pos.set(x, heightAt(x, z), z); t.state = 'wander'; }],
   ['🔴 Mars Tripod', () => tripods[0], (t, x, z) => { t.dead = false; t.health = TRI.health; t.group.rotation.z = 0; t.pos.set(x, heightAt(x, z), z); t.alt = 200; t.state = 'arrive'; }],
   ['🐕 Titan Dog pack', () => crawlers.find(c => c.kind === 'dog' && !c.leader), (c, x, z) => { crawlers.filter(o => o === c || o.leader === c).forEach((o, i) => { o.dead = false; o.hp = o.info.hp; o.group.rotation.z = 0; o.pos.set(x + i * 5, 0, z); o.home.set(x, 0, z); o.state = 'wander'; }); }],

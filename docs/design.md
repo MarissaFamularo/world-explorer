@@ -143,7 +143,7 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
   - Science: reverse engineering = taking something apart to learn how it works.
 
 ## The Giant Ape + OPERATION POWERHOUSE (Patrick's idea, inspired by the monster movies but our own design)
-- A giant ape lives in Hollow Earth. He's NOT the king, but he's nice: he never attacks you. (Name: Patrick will pick it. APE.name in patrick.js.)
+- A giant ape lives in Hollow Earth. He's NOT the king, but he's nice: he never attacks you. Patrick named him ATLAS (after the giant in Greek stories who held up the sky).
 - OPERATION POWERHOUSE: a giant YELLOW metal power hand that says POWERHOUSE. Build it at the New Haven Lab (needs the Mech Tech + 25 ore). Cut scene: the hand flies out and GRABS onto his arm, and he ROARS.
 - Made to beat PLASMAZILLA, KING OF THE TITANS: with the Powerhouse, the ape follows Jack everywhere and fights Plasmazilla with giant Powerhouse punches (90 damage each).
 - Creative mode: "🦍 Giant Ape (with Powerhouse)".
