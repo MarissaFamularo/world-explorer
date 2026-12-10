@@ -120,3 +120,11 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 
 ## Spawn Survivors (Patrick's idea)
 - Creative Mode summon menu has "🧑 Survivor" and "🧑‍🤝‍🧑 5 Survivors". They pop up near Jack, waving for help. Press E to rescue them like normal.
+
+## The Clone Attacks New Haven (Patrick's idea)
+- After about 90 seconds on New Haven: RADIATION WARNING. Yellow ☢ signs pop up all over the island, a Geiger counter clicks faster and faster, and the sea glows green to the east.
+- Then a CUT SCENE (black movie bars): the Plasmazilla Clone rises out of the glowing sea... and ROARS (a real roar sound, made with math, plus a big camera shake).
+- It stomps toward New Haven, which has its own health bar. If it wins, New Haven is wrecked (rebuild at the island Lab). Beat all its forms to save New Haven for good.
+- Plasmazilla now roars when it comes out of the sea and when the clone breaks out of the ice, too.
+- Creative mode: "☢️ Clone attacks New Haven!" in the summon menu. Numbers in patrick.js: HAVEN_ATTACK.
+- Science: a Geiger counter finds radiation by clicking; more radiation = faster clicks.

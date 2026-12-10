@@ -3,7 +3,7 @@
 // researches them back at camp, and builds better tech.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT } from './patrick.js';
+import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN } from './patrick.js';
 
 // ---------------------------------------------------------------- setup
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -1848,7 +1848,7 @@ function updateFrozenClone(dt, time) {
       scene.add(c); iceChunks.push({ m: c, v: new THREE.Vector3(rand(-25, 25), rand(10, 35), rand(-25, 25)), life: 4 });
     }
     pz.skin.color.set('#22323d');
-    pz.state = 'march'; pz.stateT = 0; cityState.hp = Math.max(cityState.hp, PZ.cityHealth * 0.5);
+    pz.state = 'march'; pz.stateT = 0; cityState.hp = Math.max(cityState.hp, PZ.cityHealth * 0.5); playRoar(1); roarShake = 2.5;
     toast('💥🧊 THE <b>PLASMAZILLA CLONE</b> BROKE OUT OF THE ICE! It can destroy the Last City in SECONDS! STOP IT before it gets there!', 9);
     if (!seenDeep.has('clone')) { seenDeep.add('clone'); FACTS.push({ title: '🧊 Plasmazilla Clone', text: 'Frozen in a giant ice cube in the Frozen Land... until you got too close. It can destroy the Last City in seconds! Real life: scientists have found <b>woolly mammoths</b> frozen in the ice for thousands of years, so well preserved you can still see their hair!' }); factsKnown = FACTS.length; }
   }
@@ -1871,7 +1871,8 @@ function damagePlasmazilla(n) {
     } else {
       pz.dead = true; pz.deadT = 0; pz.beam.visible = false; pz.blast.visible = false; setSpikes(0);
       jack.samples += 10;
-      if (pz.clone) { pzStory.cloneBeaten = true; toast('🏆🧊 YOU BEAT THE <b>PLASMAZILLA CLONE</b>! The Last City is safe for good! +10 samples', 8); }
+      if (pz.clone && pz.target === 'haven') { pzStory.cloneBeaten = true; havenState.safe = true; toast('🏆🏝️ YOU SAVED <b>NEW HAVEN</b>! The Plasmazilla Clone is beaten for good! The survivors are cheering! +10 samples', 8); }
+      else if (pz.clone) { pzStory.cloneBeaten = true; toast('🏆🧊 YOU BEAT THE <b>PLASMAZILLA CLONE</b>! The Last City is safe for good! +10 samples', 8); }
       else { pzStory.beaten = true; toast('🏆 YOU BEAT ALL 4 FORMS OF <b>PLASMAZILLA</b>! The Last City is SAFE! +10 samples ☢️ ...but scientists say something is hiding in the ice of the Frozen Land... 🧊', 9); }
     }
   }
@@ -1880,6 +1881,7 @@ function setSpikes(level) { // 0 = dark, 1 = fully glowing
   for (const s of pz.spikes) { const on = Math.max(0, Math.min(1, (level - s.order) * 4)); s.m.color.set('#3b2b4a').lerp(pz.plasmaCol, on).lerp(new THREE.Color('#ffffff'), on * 0.25); }
 }
 function pzGoAway(wait) {
+  pz.target = 'city';
   if (pzStory.beaten && !pzStory.cloneBeaten) { setupFrozenClone(); return; }
   if (pzStory.cloneBeaten) wait = 1e9; // both are beaten: no more attacks
   pz.state = 'away'; pz.group.visible = false; pz.beam.visible = false; pz.blast.visible = false; pz.nextT = wait; pz.dead = false; pz.group.rotation.z = 0; pz.evolveT = 0;
@@ -1907,7 +1909,7 @@ function updatePlasmazilla(dt, time) {
   if (pz.state === 'away') {
     if (jack.rescued >= 1 && !cityState.destroyed && !creative && !story.evacuated) pz.nextT -= dt;
     if (pz.nextT <= 0) {
-      pzArrive(1); cityState.hp = Math.max(cityState.hp, PZ.cityHealth * 0.5);
+      pzArrive(1); cityState.hp = Math.max(cityState.hp, PZ.cityHealth * 0.5); playRoar(0.6);
       toast('🚨🌊 Something is crawling out of the SEA... <b>PLASMAZILLA</b> is coming for the Last City! Stop it before it EVOLVES! (purple dot on the radar)', 8);
     }
     return;
@@ -1918,6 +1920,7 @@ function updatePlasmazilla(dt, time) {
     if (pz.deadT > 10) pzGoAway(PZ.attackEvery);
     return;
   }
+  if (pz.state === 'rise') { updateHavenRise(dt, time); return; }
   // evolving! it glows and grows
   if (pz.evolveT > 0) {
     pz.evolveT -= dt;
@@ -1943,10 +1946,11 @@ function updatePlasmazilla(dt, time) {
   const r0 = Math.hypot(pz.pos.x, pz.pos.z);
   if (pz.form === 1 && heightAt(pz.pos.x, pz.pos.z) > WATER_Y + 1) { pz.evolveT = 1.5; pz.nextForm = 2; toast('☢️ It crawled onto LAND... it’s EVOLVING!', 3); }
   if (pz.form === 2 && r0 < 330) { pz.evolveT = 1.5; pz.nextForm = 3; toast('☢️ It’s EVOLVING into its biggest form!', 3); }
-  const ang = Math.atan2(pz.pos.z, pz.pos.x), siegeR = SURV.citySize + (pz.form === 4 ? 18 : 42 * S);
-  const siegeSpot = tmp2.set(Math.cos(ang) * siegeR, 0, Math.sin(ang) * siegeR);
-  const wallSpot = new THREE.Vector3(Math.cos(ang) * SURV.citySize, 0, Math.sin(ang) * SURV.citySize);
-  wallSpot.y = heightAt(wallSpot.x, wallSpot.z) + cityWallHeight() * 0.6;
+  const HV = pz.target === 'haven', CX = HV ? ISL.x : 0, CZ = HV ? ISL.z : 0, CR = HV ? HAVEN_R : SURV.citySize;
+  const ang = Math.atan2(pz.pos.z - CZ, pz.pos.x - CX), siegeR = CR + (pz.form === 4 ? 18 : 42 * S);
+  const siegeSpot = tmp2.set(CX + Math.cos(ang) * siegeR, 0, CZ + Math.sin(ang) * siegeR);
+  const wallSpot = new THREE.Vector3(CX + Math.cos(ang) * CR, 0, CZ + Math.sin(ang) * CR);
+  wallSpot.y = heightAt(wallSpot.x, wallSpot.z) + (HV ? 3 : cityWallHeight() * 0.6);
   let speed = 0, goal = null;
   pz.shotT -= dt;
   if (pz.state === 'march') {
@@ -1964,13 +1968,13 @@ function updatePlasmazilla(dt, time) {
     goal = wallSpot; speed = 0;
     if (pz.form === 4) {
       // the alien shoots plasma balls at the walls
-      if (pz.shotT <= 0) { pz.shotT = 1.4; enemyShot(pz.mouthGlow.getWorldPosition(new THREE.Vector3()), wallSpot, 55, PZ.plasmaColor, 0.7, 10); cityState.hp -= 2; if (cityState.hp <= 0) { destroyCity(); return; } }
+      if (pz.shotT <= 0) { pz.shotT = 1.4; enemyShot(pz.mouthGlow.getWorldPosition(new THREE.Vector3()), wallSpot, 55, PZ.plasmaColor, 0.7, 10); if (hitCity(2)) return; }
       if (sees && d < 60) { pz.state = 'march'; pz.stateT = 0; }
     } else {
       // blast the walls of the Last City!
       const T = pz.stateT % 7;
       if (T < 2.2) { setSpikes(T / 2.2 * 1.3); pz.mouthGlow.material.opacity = T / 2.2; pz.beam.visible = false; pz.blast.visible = false; pz.firing = false; if (sees && d < 60) { pz.state = 'charge'; pz.stateT = 0; } }
-      else if (T < 5.4) { setSpikes(1.3); pz.aim.copy(wallSpot); pz.firing = true; cityState.hp -= PZ.wallDamage * (pz.clone ? PZ.cloneCityPower : 1) * dt; if (cityState.hp <= 0) { destroyCity(); return; } }
+      else if (T < 5.4) { setSpikes(1.3); pz.aim.copy(wallSpot); pz.firing = true; if (hitCity(PZ.wallDamage * (pz.clone ? PZ.cloneCityPower : 1) * dt)) return; }
       else { setSpikes(0); pz.mouthGlow.material.opacity = 0; pz.firing = false; pz.beam.visible = false; pz.blast.visible = false; }
     }
   } else if (pz.state === 'charge') {
@@ -1992,8 +1996,8 @@ function updatePlasmazilla(dt, time) {
     pz.pos.x = clampWorld(pz.pos.x + Math.sin(pz.yaw) * speed * dt); pz.pos.z = clampWorld(pz.pos.z + Math.cos(pz.yaw) * speed * dt);
     if (pz.form > 1) keepOnLand(pz.pos);
     // it stays out of the Last City: the walls are too strong!
-    const r = Math.hypot(pz.pos.x, pz.pos.z), keep = SURV.citySize + (pz.form === 4 ? 12 : 30 * pz.scale);
-    if (r < keep) { pz.pos.x *= keep / r; pz.pos.z *= keep / r; }
+    const r = Math.hypot(pz.pos.x - CX, pz.pos.z - CZ), keep = CR + (pz.form === 4 ? 12 : 30 * pz.scale);
+    if (r < keep) { pz.pos.x = CX + (pz.pos.x - CX) * keep / r; pz.pos.z = CZ + (pz.pos.z - CZ) * keep / r; }
     pz.walkT += dt * speed * 0.18;
     if (pz.form === 3 && d < 120 && Math.abs(Math.sin(pz.walkT)) < 0.05) camera.position.y += 0.5; // STOMP
   }
@@ -2252,7 +2256,7 @@ function buildIslandCity() {
     const h = new THREE.Group();
     const base = new THREE.Mesh(new THREE.BoxGeometry(4, 3, 4), new THREE.MeshLambertMaterial({ color: colors[i % 6] })); base.position.y = 1.5;
     const roof = new THREE.Mesh(new THREE.ConeGeometry(3.6, 2.6, 4), new THREE.MeshLambertMaterial({ color: '#d9b26a' })); roof.position.y = 4.3; roof.rotation.y = Math.PI / 4;
-    h.add(base, roof); h.position.set(x, heightAt(x, z), z); h.lookAt(ISL.x, h.position.y, ISL.z); h.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(h);
+    h.add(base, roof); h.position.set(x, heightAt(x, z), z); h.lookAt(ISL.x, h.position.y, ISL.z); h.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(h); havenHouses.push(h);
   }
   // a beach lab tent + a sign
   const tent = new THREE.Mesh(new THREE.ConeGeometry(5, 6, 4), new THREE.MeshLambertMaterial({ color: '#3cf2ff' })); tent.position.set(ISL_LAB.x, heightAt(ISL_LAB.x, ISL_LAB.z) + 3, ISL_LAB.z); scene.add(tent);
@@ -2278,6 +2282,142 @@ function boardPelican() {
   toast(toIsland ? '🦅 The PELICAN takes off with everyone on board! Goodbye, old island...' : '🦅 Flying back to the old island!', 5);
 }
 const lavaBombsCol = '#ff5a1f';
+// ---------------------------------------------------------------- SOUND: ROARS + GEIGER COUNTER (made with math, no sound files!)
+let audioCtx = null;
+function getAudio() {
+  try { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); } catch (e) { audioCtx = null; }
+  return audioCtx;
+}
+document.addEventListener('pointerdown', getAudio); document.addEventListener('keydown', getAudio); document.addEventListener('touchstart', getAudio);
+let roarShake = 0;
+function playRoar(vol = 1) {
+  const ac = getAudio(); if (!ac) return;
+  const t = ac.currentTime, dur = 2.8;
+  const out = ac.createGain(); out.gain.setValueAtTime(0.0001, t); out.gain.linearRampToValueAtTime(0.8 * vol, t + 0.3); out.gain.setValueAtTime(0.8 * vol, t + 1.8); out.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(500, t); lp.frequency.linearRampToValueAtTime(1300, t + 0.6); lp.frequency.linearRampToValueAtTime(350, t + dur); lp.Q.value = 5;
+  lp.connect(out); out.connect(ac.destination);
+  for (const [f, type, v] of [[70, 'sawtooth', 0.35], [74, 'sawtooth', 0.35], [110, 'square', 0.12]]) {
+    const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f * 0.7, t); o.frequency.linearRampToValueAtTime(f * 1.3, t + 0.6); o.frequency.linearRampToValueAtTime(f * 0.55, t + dur);
+    const g = ac.createGain(); g.gain.value = v; o.connect(g); g.connect(lp); o.start(t); o.stop(t + dur);
+  }
+  const buf = ac.createBuffer(1, Math.floor(ac.sampleRate * dur), ac.sampleRate), dd = buf.getChannelData(0);
+  for (let i = 0; i < dd.length; i++) dd[i] = Math.random() * 2 - 1;
+  const n = ac.createBufferSource(); n.buffer = buf; const ng = ac.createGain(); ng.gain.value = 0.6; n.connect(ng); ng.connect(lp); n.start(t);
+  const lfo = ac.createOscillator(); lfo.frequency.value = 24; const lg = ac.createGain(); lg.gain.value = 0.25 * vol; lfo.connect(lg); lg.connect(out.gain); lfo.start(t); lfo.stop(t + dur);
+}
+function geigerClick() {
+  const ac = getAudio(); if (!ac) return;
+  const t = ac.currentTime, buf = ac.createBuffer(1, 300, ac.sampleRate), dd = buf.getChannelData(0);
+  for (let i = 0; i < dd.length; i++) dd[i] = (Math.random() * 2 - 1) * (1 - i / dd.length);
+  const n = ac.createBufferSource(); n.buffer = buf; const g = ac.createGain(); g.gain.value = 0.25; n.connect(g); g.connect(ac.destination); n.start(t);
+}
+
+// ---------------------------------------------------------------- THE CLONE ATTACKS NEW HAVEN (Patrick: radiation signs, a cut scene, and it ROARS)
+const HAVEN_R = 44;
+const havenHouses = [];
+const havenState = { hp: HAVEN.havenHealth, destroyed: false, safe: false, t: 0, warn: -1 };
+const RISE = new THREE.Vector3(ISL.x + ISL.R + 20, 0, ISL.z + 40); // where the clone comes out of the sea
+const radSigns = [];
+{
+  const cv = document.createElement('canvas'); cv.width = cv.height = 128; const c = cv.getContext('2d');
+  c.fillStyle = '#ffd400'; c.strokeStyle = '#111'; c.lineWidth = 8; c.beginPath(); c.moveTo(64, 8); c.lineTo(122, 118); c.lineTo(6, 118); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = '#111'; c.font = 'bold 64px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('☢', 64, 82);
+  const tex = new THREE.CanvasTexture(cv), post = new THREE.MeshLambertMaterial({ color: '#666' });
+  for (let i = 0; i < 10; i++) {
+    const a = -0.9 + i / 9 * 1.8 + rand(-0.05, 0.05), r = i % 2 ? 60 : ISL.R - 60;
+    const x = ISL.x + Math.cos(a) * r, z = ISL.z + Math.sin(a) * r;
+    const g = new THREE.Group();
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 5, 6), post); pole.position.y = 2.5; g.add(pole);
+    const sign = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex })); sign.scale.set(4, 4, 1); sign.position.y = 6; g.add(sign);
+    g.position.set(x, islandHeight(x, z), z); g.visible = false; scene.add(g); radSigns.push({ g, sign });
+  }
+}
+const radGlow = new THREE.Mesh(new THREE.CircleGeometry(40, 32), new THREE.MeshBasicMaterial({ color: '#39ff6a', transparent: true, opacity: 0, depthWrite: false }));
+radGlow.rotation.x = -Math.PI / 2; radGlow.position.set(RISE.x, WATER_Y + 0.3, RISE.z); radGlow.visible = false; scene.add(radGlow);
+function startHavenAttack() {
+  if (havenState.warn > 0 || (pz.target === 'haven' && pz.state !== 'away')) return;
+  havenState.warn = HAVEN.warningTime; havenState.t = 0;
+  radSigns.forEach(r => { r.g.visible = true; }); radGlow.visible = true;
+  toast('☢️☢️ RADIATION WARNING! Warning signs popped up all over New Haven. The Geiger counter is clicking like crazy... the sea is GLOWING GREEN to the east!', 9);
+  if (!seenDeep.has('geiger')) { seenDeep.add('geiger'); FACTS.push({ title: '☢️ Radiation Warning', text: 'Scientists use a <b>Geiger counter</b> to find radiation. It goes <i>click... click... click</i>. The more radiation there is, the FASTER it clicks! The yellow and black ☢ sign means DANGER: radiation here.' }); factsKnown = FACTS.length; }
+}
+// the cut scene: black bars, the camera looks at the glowing sea, the clone rises... and ROARS
+let cine = null;
+const cineBars = (() => {
+  const mk = top => { const d = document.createElement('div'); Object.assign(d.style, { position: 'fixed', left: 0, right: 0, height: '0px', background: '#000', zIndex: 50, transition: 'height 0.6s', [top ? 'top' : 'bottom']: 0 }); d.dataset.cine = 1; document.body.appendChild(d); return d; };
+  const cap = document.createElement('div'); Object.assign(cap.style, { position: 'fixed', left: 0, right: 0, bottom: '3vh', textAlign: 'center', color: '#fff', font: 'bold 3.4vh sans-serif', zIndex: 51, textShadow: '0 2px 6px #000', opacity: 0, transition: 'opacity 0.5s' }); cap.dataset.cine = 1; document.body.appendChild(cap);
+  return { top: mk(true), bot: mk(false), cap };
+})();
+function setCine(on, text = '') {
+  for (const el of document.body.children) if (el.tagName !== 'CANVAS' && !el.dataset.cine) el.style.visibility = on ? 'hidden' : '';
+  cineBars.top.style.height = cineBars.bot.style.height = on ? '13vh' : '0px';
+  cineBars.cap.textContent = text; cineBars.cap.style.opacity = on && text ? 1 : 0;
+}
+function havenRise() {
+  havenState.warn = -1;
+  if (pz.state === 'frozen' || pz.state === 'waking') iceCube.visible = false;
+  pz.clone = true; pz.dead = false; pz.group.rotation.z = 0; pz.evolveT = 0;
+  setPzColor(PZ.cloneColor); setForm(3); pz.skin.color.set('#22323d');
+  pz.target = 'haven'; pz.pos.set(RISE.x, WATER_Y, RISE.z); pz.yaw = Math.atan2(ISL.x - RISE.x, ISL.z - RISE.z); pz.group.visible = true;
+  pz.state = 'rise'; pz.stateT = 0; pz.roared = false;
+  havenState.hp = Math.max(havenState.hp, HAVEN.havenHealth * 0.6);
+  cine = { t: 0 }; setCine(true, '...the sea is glowing...');
+}
+function updateHavenRise(dt, time) {
+  pz.stateT += dt;
+  const T = pz.stateT, k = Math.min(1, T / 4.5);
+  pz.pos.y = WATER_Y - 55 * (1 - k * k * (3 - 2 * k)) - 1.5;
+  pz.group.position.set(pz.pos.x, pz.pos.y, pz.pos.z); pz.group.rotation.y = pz.yaw;
+  setSpikes(Math.min(1.3, T / 4.5 * 1.3));
+  radGlow.material.opacity = 0.35 + Math.sin(time * 8) * 0.15;
+  if (T > 1.8 && cine && cineBars.cap.textContent.startsWith('...')) setCine(true, '☢️ THE PLASMAZILLA CLONE ☢️');
+  if (T > 4.6 && !pz.roared) { pz.roared = true; playRoar(1); roarShake = 3; pz.mouthGlow.material.opacity = 1; setCine(true, 'ROOOOOAAAAAARRRR!!!'); }
+  if (T > 8) {
+    cine = null; setCine(false); pz.mouthGlow.material.opacity = 0;
+    pz.state = 'march'; pz.stateT = 0; radGlow.visible = false;
+    toast('🌊☢️ The <b>PLASMAZILLA CLONE</b> came out of the sea and it’s going for <b>NEW HAVEN</b>! STOP IT! (cyan dot on the radar)', 8);
+  }
+}
+function cineCamera() {
+  const T = pz.stateT, back = 105 - Math.min(T, 8) * 5;
+  const dx = Math.sin(pz.yaw), dz = Math.cos(pz.yaw);
+  const sway = Math.sin(T * 0.4) * 20;
+  camera.position.set(pz.pos.x + dx * back - dz * sway, WATER_Y + 8 + T * 1.2 + (roarShake > 0 ? rand(-1.2, 1.2) : 0), pz.pos.z + dz * back + dx * sway);
+  roarShake -= 1 / 60;
+  camera.lookAt(pz.pos.x, Math.max(WATER_Y + 5, pz.pos.y + 40 * pz.scale * 0.6), pz.pos.z);
+}
+function hitCity(n) {
+  if (pz.target === 'haven') { havenState.hp -= n; if (havenState.hp <= 0) { destroyHaven(); return true; } return false; }
+  cityState.hp -= n; if (cityState.hp <= 0) { destroyCity(); return true; } return false;
+}
+function destroyHaven() {
+  havenState.destroyed = true; havenState.hp = 0; havenState.t = 0;
+  havenHouses.forEach((h, i) => { h.rotation.z = 0.4 * (i % 2 ? 1 : -1); h.position.y -= 1; });
+  toast(`💥 THE PLASMAZILLA CLONE WRECKED <b>NEW HAVEN</b>! The survivors hid in time. Rebuild it at the island Lab (${HAVEN.rebuildCost} ore).`, 8);
+  pz.state = 'away'; pz.group.visible = false; pz.beam.visible = false; pz.blast.visible = false; pz.firing = false; pz.nextT = 1e9;
+}
+function rebuildHaven() {
+  if (jack.ore < HAVEN.rebuildCost) return;
+  jack.ore -= HAVEN.rebuildCost; havenState.destroyed = false; havenState.hp = HAVEN.havenHealth;
+  havenHouses.forEach(h => { h.rotation.z = 0; h.position.y = heightAt(h.position.x, h.position.z); });
+  toast('🏗️ NEW HAVEN is rebuilt! 🏝️', 5);
+}
+function updateHaven(dt, time) {
+  if (!story.evacuated || havenState.safe) return;
+  if (havenState.warn < 0 && !havenState.destroyed && pz.target !== 'haven' && !creative && (pz.state === 'away' || pz.state === 'frozen') && jack.pos.x > 2400 && !pelFlight) {
+    havenState.t += dt;
+    if (havenState.t > HAVEN.startAfter) startHavenAttack();
+  }
+  if (havenState.warn > 0) {
+    havenState.warn -= dt;
+    const urgency = 1 - havenState.warn / HAVEN.warningTime;
+    if (jack.pos.x > 2400 && Math.random() < dt * (3 + urgency * 25)) geigerClick();
+    radGlow.material.opacity = (0.15 + urgency * 0.35) * (0.7 + Math.sin(time * 6) * 0.3);
+    radSigns.forEach(r => r.sign.material.color.setScalar(Math.sin(time * 6) > 0 ? 1 : 0.6));
+    if (havenState.warn <= 0) havenRise();
+  }
+}
+
 function updateEruption(dt, time) {
   // turtles wander the beach
   for (const t of turtles) { t.a += t.sp * dt * 10; const r = ISL.R - 70; t.g.position.set(ISL.x + Math.cos(t.a) * r, 0, ISL.z + Math.sin(t.a) * r); t.g.position.y = Math.max(islandHeight(t.g.position.x, t.g.position.z), WATER_Y + 0.3); t.g.rotation.y = -t.a + (t.sp > 0 ? 0 : Math.PI); }
@@ -2982,7 +3122,7 @@ function action() {
   const os = nearOutpost();
   if (os && !piloting && !riding && !rodeo) { outpostAction(os); return; }
   if (nearSubBay()) { enterSea(); return; }
-  if (pelFlight) return;
+  if (pelFlight || cine) return;
   if (nearPelican()) { boardPelican(); return; }
   if (rodeo) { rodeo.tame += TAMING.tapPower; return; }
   if (riding) { if (clock.elapsedTime > (riding.tamedAt || 0) + 3) dismount(); return; }
@@ -3059,6 +3199,7 @@ function renderLab() {
     if (jack.built.has(u.id)) html += `<p>✅ <b>${u.name}</b>: ${u.what}</p>`;
     else html += `<p><button data-build="${u.id}" ${jack.ore < u.ore ? 'disabled' : ''}>Build <b>${u.name}</b> (${u.ore} ore)</button><br><span class="dim">${u.what}</span></p>`;
   }
+  if (havenState.destroyed) html += `<h3>💥 New Haven was destroyed!</h3><button id="rebuildHaven" ${jack.ore < HAVEN.rebuildCost ? 'disabled' : ''}>🏗️ Rebuild New Haven (${HAVEN.rebuildCost} ore)</button>`;
   if (cityState.destroyed) html += `<h3>💥 The Last City was destroyed!</h3><button id="rebuild" ${jack.ore < PZ.rebuildCost ? 'disabled' : ''}>🏗️ Rebuild the Last City (${PZ.rebuildCost} ore)</button>`;
   html += `<h3>🪖 Army of the Last City</h3><p>Soldiers: <b>${soldiers.length}</b> (each one needs a rescued survivor: ${jack.rescued} saved)</p>`;
   html += `<button id="train" ${soldiers.length >= jack.rescued || jack.ore < ARMY.trainCost ? 'disabled' : ''}>Train a soldier (${ARMY.trainCost} ore)</button> `;
@@ -3067,6 +3208,7 @@ function renderLab() {
   $('lab').innerHTML = html;
   $('doResearch')?.addEventListener('click', research);
   $('rebuild')?.addEventListener('click', () => { rebuildCity(); renderLab(); });
+  $('rebuildHaven')?.addEventListener('click', () => { rebuildHaven(); renderLab(); });
   $('train')?.addEventListener('click', () => { trainSoldier(); renderLab(); });
   $('armyMode')?.addEventListener('click', () => { armyMode = armyMode === 'guard' ? 'follow' : 'guard'; renderLab(); });
   $('closeLab').addEventListener('click', closePanels);
@@ -3358,9 +3500,12 @@ function updateHUD() {
   $('flash').style.opacity = jack.hurtFlash > 0 ? 0.45 : 0;
   const cb = $('cityBar');
   const pzActive = pz.state !== 'away' && pz.state !== 'frozen' && pz.state !== 'waking' && !pz.dead;
-  const showCity = pzActive || cityState.destroyed;
+  const showCity = pzActive || cityState.destroyed || havenState.destroyed || havenState.warn > 0;
   cb.style.display = showCity ? 'block' : 'none';
   if (showCity) cb.innerHTML = cityState.destroyed ? '💥 LAST CITY DESTROYED: rebuild it at the Lab!' : `🏰 LAST CITY <span style="display:inline-block;width:160px;height:12px;background:#0007;border-radius:6px;vertical-align:middle;overflow:hidden"><span style="display:block;height:100%;width:${Math.max(0, cityState.hp / PZ.cityHealth * 100)}%;background:${cityState.hp < 30 ? '#ff4040' : '#3cf2ff'}"></span></span>` + (pzActive ? ` &nbsp;☢️ PLASMAZILLA${pz.clone ? ' CLONE' : ''} <span style="display:inline-block;width:120px;height:12px;background:#0007;border-radius:6px;vertical-align:middle;overflow:hidden"><span style="display:block;height:100%;width:${Math.max(0, pz.health / (pz.maxHp || PZ.health) * 100)}%;background:${PZ.plasmaColor}"></span></span> <span style="font-size:12px">${PZ_FORMS[pz.form].name}</span>` : '');
+  if (havenState.destroyed && !(pzActive && pz.target !== 'haven')) cb.innerHTML = '💥 NEW HAVEN DESTROYED: rebuild it at the island Lab!';
+  else if (havenState.warn > 0) cb.innerHTML = `☢️ RADIATION WARNING AT NEW HAVEN ☢️ ${Math.ceil(havenState.warn)}`;
+  else if (pzActive && pz.target === 'haven') cb.innerHTML = `🏝️ NEW HAVEN <span style="display:inline-block;width:160px;height:12px;background:#0007;border-radius:6px;vertical-align:middle;overflow:hidden"><span style="display:block;height:100%;width:${Math.max(0, havenState.hp / HAVEN.havenHealth * 100)}%;background:${havenState.hp < 40 ? '#ff4040' : '#7dff9a'}"></span></span> &nbsp;☢️ PLASMAZILLA CLONE`;
 
   if (!mining) {
     let p = '';
@@ -3427,6 +3572,8 @@ function updateHUD() {
 
 // ---------------------------------------------------------------- camera
 function updateCamera() {
+  if (cine) { cineCamera(); return; }
+  if (roarShake > 0) { roarShake -= 1 / 60; }
   const dist = pelFlight ? 60 : jack.inSea ? 16 : piloting || riding ? 34 : 11, h = pelFlight ? 18 : piloting ? 14 : riding ? 12 : 3;
   const cx = jack.pos.x + Math.sin(camYaw) * Math.cos(camPitch) * dist;
   const cz = jack.pos.z + Math.cos(camYaw) * Math.cos(camPitch) * dist;
@@ -3434,7 +3581,7 @@ function updateCamera() {
   if (jack.inSea) cy = Math.max(cy, deepFloor(cx, cz) + 2);
   else if (!jack.inSpace) cy = Math.max(cy, heightAt(cx, cz) + 1);
   else { const b = spaceBodyAt(cx, cz); if (b) cy = Math.max(cy, spaceGroundY(b, cx, cz) + 1); }
-  camera.position.set(cx, cy, cz);
+  camera.position.set(cx, cy + (roarShake > 0 ? rand(-0.5, 0.5) : 0), cz);
   camera.lookAt(jack.pos.x, jack.pos.y + (piloting || riding ? 14 : 2.5), jack.pos.z);
   sun.position.set(jack.pos.x + 80, jack.pos.y + 140, jack.pos.z + 40);
   sun.target.position.copy(jack.pos);
@@ -3457,6 +3604,7 @@ function loop() {
     updateDayNight(dt, time);
     updateOutposts(dt, time);
     updateEruption(dt, time);
+    updateHaven(dt, time);
     updateSea(dt, time);
     updateSurvivors(dt, time);
     tripods.forEach(t => updateTripod(t, dt, time));
@@ -3500,6 +3648,7 @@ const SUMMONS = [
   ['🦂 Titan Scorpion', () => crawlers.find(c => c.kind === 'scorpion'), (c, x, z) => { c.dead = false; c.hp = c.info.hp; c.group.rotation.z = 0; c.pos.set(x, 0, z); c.home.set(x, 0, z); c.state = 'wander'; }],
   ['🧑 Survivor', () => null, () => spawnSurvivor()],
   ['🧑‍🤝‍🧑 5 Survivors', () => null, () => { for (let i = 0; i < 5; i++) spawnSurvivor(); }],
+  ['☢️ Clone attacks New Haven!', () => null, () => { if (!story.evacuated) { toast('Escape to New Haven on the Pelican first! (summon the Volcano eruption)', 4); return; } havenState.safe = false; startHavenAttack(); }],
   ['🌋 Volcano eruption!', () => null, () => { if (!story.evacuated) startEruption(); }],
   ['☢️ Plasmazilla', () => pz, (p, x, z) => { pzArrive(3); p.pos.set(x, heightAt(x, z), z); }],
   ['👑 Lavanac', () => lav, (l, x, z) => { l.dead = false; l.health = LAVA.health; l.group.rotation.z = 0; l.group.position.set(x, heightAt(x, z) + 40, z); l.awake = true; }],
@@ -3541,7 +3690,7 @@ function saveGame() {
       babyEaten: baby.eaten, babyTamed: baby.tamed, soldiers: soldiers.length, armyMode, tamedTitans: titans.filter(t => t.tamed).length, aquarium: [...aquarium.caught],
       survivors: survivors.map(sv => sv.state === 'home' || sv.state === 'island' ? sv.state : 'hiding'),
       facts: FACTS.slice(0, factsKnown).map(f => [f.title, f.text]),
-      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
+      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (e) { /* saving isn't allowed here; the game still works */ }
@@ -3564,6 +3713,7 @@ function applySave(d) {
   for (let i = 0; i < Math.min(d.soldiers || 0, jack.rescued); i++) { jack.ore += ARMY.trainCost; trainSoldier(); }
   if (d.armyMode) armyMode = d.armyMode;
   if (d.dayT != null) dayNight.t = d.dayT;
+  if (d.havenSafe) havenState.safe = true;
   if (d.evacuated) { story.evacuated = true; story.eruptT = -1; parkPelican(d.pelicanAt || 'island'); buildIslandCity(); }
   if (d.pzStory) { pzStory.beaten = d.pzStory[0]; pzStory.cloneBeaten = d.pzStory[1]; if (pzStory.beaten && !pzStory.cloneBeaten) setupFrozenClone(); else if (pzStory.cloneBeaten) pzGoAway(1e9); }
   (d.outposts || []).forEach(n => { const o = outposts.find(o => o.name === n); if (o) buildOutpost(o, true); });

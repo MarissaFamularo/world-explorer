@@ -221,3 +221,11 @@ export const ERUPTION = {
   lavaBombDamage: 15,     // how much a lava bomb hurts Jack
   lavaBombsPerSecond: 2,  // how many lava bombs fly out every second
 };
+
+// ☢️ The Plasmazilla Clone attacks NEW HAVEN (Patrick's idea): radiation signs, then a cut scene, then it ROARS!
+export const HAVEN_ATTACK = {
+  startAfter: 90,     // seconds you spend on New Haven before the radiation signs show up
+  warningTime: 25,    // seconds of radiation warning before the clone rises out of the sea
+  havenHealth: 150,   // how much damage New Haven can take
+  rebuildCost: 20,    // ore to rebuild New Haven
+};
