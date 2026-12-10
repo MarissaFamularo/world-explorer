@@ -109,3 +109,11 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - Icy blue plasma. Its laser is 10x stronger against the walls: it can destroy the Last City in SECONDS. Stop it before it gets there!
 - Beat it (and its Alien form) to save the Last City for good.
 - Science page: woolly mammoths found frozen in ice for thousands of years.
+
+## Volcano Eruption, the Pelican, and the New Island (Patrick's idea)
+- Once 5 survivors are rescued, the volcano starts rumbling, then ERUPTS (warning ~45s; ERUPTION numbers in patrick.js).
+- Lava bombs rain from the volcano top; the sky turns ash-grey; the camera shakes.
+- The PELICAN rescue ship lands by the Last City's east gate. Press E to board: all survivors (plus tamed titans and soldiers) fly away.
+- They land on the NEW ISLAND far to the east: palm trees, flowers, sea turtles, a lagoon. No volcano, no titans: it's SAFER. Survivors build a new village with a lab tent.
+- The Pelican can fly you back to the old island any time. Newly rescued survivors go to the new island.
+- Science: magma is melted rock underground; when it comes out it's called lava. Islands like Hawaii were made by volcanoes.

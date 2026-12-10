@@ -212,3 +212,12 @@ export const OUTPOSTS = {
   safeRadius: 16,       // monsters can't see you this close to an outpost
   healSpeed: 15,        // health you get back every second at an outpost
 };
+
+// THE VOLCANO ERUPTION + THE PELICAN + THE NEW ISLAND (Patrick's idea)
+// When the volcano erupts, the survivors escape on the PELICAN ship to a new, safer island.
+export const ERUPTION = {
+  startAfterSurvivors: 5, // the volcano erupts after you save this many survivors
+  warningTime: 45,        // seconds after that until it erupts
+  lavaBombDamage: 15,     // how much a lava bomb hurts Jack
+  lavaBombsPerSecond: 2,  // how many lava bombs fly out every second
+};

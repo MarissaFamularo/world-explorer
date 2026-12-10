@@ -3,7 +3,7 @@
 // researches them back at camp, and builds better tech.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP } from './patrick.js';
+import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT } from './patrick.js';
 
 // ---------------------------------------------------------------- setup
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -60,13 +60,23 @@ function biomeWeights(x, z) {
   w.plains = 1 - out;
   return w;
 }
+const ISL = { x: 3200, z: 0, R: 300 }; // the NEW ISLAND (far away across the sea)
+function islandHeight(x, z) {
+  const dx = x - ISL.x, dz = z - ISL.z, r = Math.hypot(dx, dz);
+  let h = 6 + Math.sin(dx * 0.02) * 3 + Math.cos(dz * 0.025) * 2.5 + Math.max(0, 1 - Math.hypot(dx - 120, dz + 90) / 90) * 30;
+  if (Math.hypot(dx + 80, dz - 120) < 45) h -= (45 - Math.hypot(dx + 80, dz - 120)) * 0.35; // a little lagoon
+  h -= smooth(ISL.R - 60, ISL.R + 20, r) * (h + 14);
+  return h;
+}
 function biomeAt(x, z) {
+  if (x > 2400) return Math.hypot(x - ISL.x, z - ISL.z) < ISL.R ? 'island' : 'ocean';
   const w = biomeWeights(x, z);
   if (Math.hypot(x, z) > SHORE_R) return 'ocean';
   let best = 'plains'; for (const k in w) if (w[k] > w[best]) best = k;
   return best;
 }
 function heightAt(x, z) {
+  if (x > 2400) return islandHeight(x, z);
   const w = biomeWeights(x, z);
   // Plains: mostly flat, with long gentle rolling hills.
   const plains = 7 + Math.sin(x * 0.012) * 4 + Math.cos(z * 0.015) * 3.5 +
@@ -143,8 +153,10 @@ function randLand(minR = SURV.citySize + 12) {
   return r < minR ? randLand(minR) : [Math.cos(a) * r, Math.sin(a) * r];
 }
 
-const clampWorld = v => Math.max(-SHORE_R, Math.min(SHORE_R, v));
-function keepOnLand(p, maxR = SHORE_R - 25) { const r = Math.hypot(p.x, p.z); if (r > maxR) { p.x *= maxR / r; p.z *= maxR / r; } }
+const clampWorld = v => Math.max(-SHORE_R, Math.min(v > 2000 ? ISL.x + ISL.R + 200 : SHORE_R, v));
+function keepOnLand(p, maxR = SHORE_R - 25) {
+  if (p.x > 2000) { const dx = p.x - ISL.x, dz = p.z - ISL.z, r = Math.hypot(dx, dz), m = ISL.R + 150; if (r > m) { p.x = ISL.x + dx * m / r; p.z = ISL.z + dz * m / r; } return; }
+  const r = Math.hypot(p.x, p.z); if (r > maxR) { p.x *= maxR / r; p.z *= maxR / r; } }
 
 // ---------------------------------------------------------------- tall grass (hiding spots)
 const grassPatches = [];
@@ -652,7 +664,7 @@ function updateBiome(dt) {
   const want = BIOMES[b] ? new THREE.Color(BIOMES[b].fog) : plainsFog;
   scene.fog.color.lerp(want, Math.min(1, dt * 1.5));
   scene.background.lerp(BIOMES[b] && b !== 'volcano' ? new THREE.Color('#9fd3f5') : b === 'volcano' ? new THREE.Color('#8d8580') : new THREE.Color('#9fd3f5'), Math.min(1, dt * 1.5));
-  $('biome').textContent = b === 'ocean' ? '🌊 Ocean' : (BIOMES[b] ? BIOMES[b].emoji + ' ' + BIOMES[b].name : '🌾 Plains');
+  $('biome').textContent = b === 'island' ? '🏝️ New Island' : b === 'ocean' ? '🌊 Ocean' : (BIOMES[b] ? BIOMES[b].emoji + ' ' + BIOMES[b].name : '🌾 Plains');
 }
 
 // ---------------------------------------------------------------- SEA MONSTERS
@@ -1218,14 +1230,19 @@ function updateSurvivors(dt, time) {
         if (d > 3 + followIdx * 2) { goal = jack.pos; speed = d > 40 ? 22 : JACK.sprintSpeed * 0.95; }
         if (d > 150) s.pos.set(jack.pos.x - 3, 0, jack.pos.z - 3);
       }
+      if (Math.hypot(s.pos.x - ISL.x, s.pos.z - ISL.z) < 40) { s.state = 'island'; jack.rescued++; s.home.set(ISL.x + rand(-30, 30), 0, ISL.z + rand(-30, 30)); growCity(); toast(`🏝️ Survivor saved! (${jack.rescued}/${SURV.howMany}) They LOVE the new island!`, 5); continue; }
       if (Math.hypot(s.pos.x, s.pos.z) < CITY_R - 3) {
         s.state = 'home'; jack.rescued++;
+        if (story.evacuated) { moveToIsland(s); toast(`🦅 Survivor saved! The Pelican flew them to the NEW ISLAND. (${jack.rescued}/${SURV.howMany})`, 5); growCity(); continue; }
         s.home.set(rand(-CITY_R * 0.6, CITY_R * 0.6), 0, rand(-CITY_R * 0.6, CITY_R * 0.6));
         growCity();
         if (jack.rescued === 1) toast('🏰 Your first survivor! Together you start building <b>THE LAST CITY</b>. Its walls will grow taller with every survivor!', 7);
         else if (jack.rescued === SURV.howMany) toast('🎉 You saved EVERY survivor! The Last City is complete. Humanity has a new home!', 8);
         else toast(`🏰 Survivor saved! (${jack.rescued}/${SURV.howMany}) The Last City grows. The walls are ${Math.round(cityWallHeight())} tall now!`, 5);
       }
+    } else if (s.state === 'island') {
+      if (Math.hypot(s.home.x - s.pos.x, s.home.z - s.pos.z) < 1) s.home.set(ISL.x + rand(-35, 35), 0, ISL.z + rand(-35, 35));
+      goal = s.home; speed = 2.5;
     } else if (s.state === 'home') {
       // walk around inside the city
       // the survivors LOVE the aquarium (Patrick's idea), so they often go and look at it
@@ -1888,7 +1905,7 @@ function updatePlasmazilla(dt, time) {
   updateIceChunks(dt);
   if (pz.state === 'frozen' || pz.state === 'waking') { updateFrozenClone(dt, time); return; }
   if (pz.state === 'away') {
-    if (jack.rescued >= 1 && !cityState.destroyed && !creative) pz.nextT -= dt;
+    if (jack.rescued >= 1 && !cityState.destroyed && !creative && !story.evacuated) pz.nextT -= dt;
     if (pz.nextT <= 0) {
       pzArrive(1); cityState.hp = Math.max(cityState.hp, PZ.cityHealth * 0.5);
       toast('🚨🌊 Something is crawling out of the SEA... <b>PLASMAZILLA</b> is coming for the Last City! Stop it before it EVOLVES! (purple dot on the radar)', 8);
@@ -2027,6 +2044,7 @@ function updateDayNight(dt, time) {
   if (onEarth) {
     const dusk = Math.max(0, 1 - Math.abs(sunH) * 4) * 0.35;
     scene.background.lerp(duskSky, dusk).lerp(nightSky, D.night * 0.92);
+    if (story.erupting && jack.pos.x < 2000) { scene.background.lerp(ashSky, 0.6); scene.fog.color.lerp(ashSky, 0.55); }
     scene.fog.color.lerp(duskSky, dusk * 0.6).lerp(nightFog, D.night * 0.9);
   }
   sun.intensity = onEarth ? 0.15 + 2.05 * D.day : 2.2;
@@ -2125,6 +2143,165 @@ function updateOutposts(dt, time) {
     o.beacon.material.opacity = 0.15 + Math.sin(time * 3) * 0.08 + dayNight.night * 0.3;
   }
   if (atOutpost() && !jack.dead) { jack.health = Math.min(jack.maxHealth, jack.health + OUTP.healSpeed * dt); jack.fuel = Math.min(jack.maxFuel, jack.fuel + 30 * dt); }
+}
+
+// ---------------------------------------------------------------- VOLCANO ERUPTION + THE PELICAN + THE NEW ISLAND (Patrick's idea)
+const story = { eruptT: -1, erupting: false, evacuated: false, islandBuilt: false, bombT: 0 };
+const ashSky = new THREE.Color('#5a2c1c');
+const PELPAD_MAIN = new THREE.Vector3(SURV.citySize + 40, 0, 0), PELPAD_ISL = new THREE.Vector3(ISL.x - 70, 0, ISL.z);
+const ISL_LAB = new THREE.Vector3(ISL.x + 12, 0, ISL.z - 14);
+let pelFlight = null;
+// the new island's sea (the first ocean only goes so far)
+{
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(2 * (ISL.x - 2000), 4000), new THREE.MeshLambertMaterial({ color: '#2a8fc8', transparent: true, opacity: 0.85 }));
+  sea.rotation.x = -Math.PI / 2; sea.position.set(ISL.x, WATER_Y, 0); scene.add(sea);
+  const geo = new THREE.PlaneGeometry(ISL.R * 2 + 200, ISL.R * 2 + 200, 110, 110); geo.rotateX(-Math.PI / 2);
+  const pos = geo.attributes.position, cols = [], c = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i) + ISL.x, z = pos.getZ(i) + ISL.z, h = islandHeight(x, z);
+    pos.setY(i, h);
+    c.set(h < 2.5 ? '#f0e0a8' : h > 22 ? '#7a9a5a' : '#5fb84a'); c.offsetHSL(0, 0, Math.sin(x * 0.2) * Math.cos(z * 0.17) * 0.04);
+    cols.push(c.r, c.g, c.b);
+  }
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); geo.computeVertexNormals();
+  const land = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true })); land.position.set(ISL.x, 0, ISL.z); land.receiveShadow = true; scene.add(land);
+  // palm trees + flowers
+  const trunk = new THREE.MeshLambertMaterial({ color: '#8a6a44' }), leaf = new THREE.MeshLambertMaterial({ color: '#3faa3a', side: THREE.DoubleSide });
+  const flowerCols = ['#ff6b9d', '#ffd23f', '#ff8a3c', '#c58bff', '#ffffff'];
+  for (let i = 0; i < 70; i++) {
+    const a = rand(0, Math.PI * 2), r = rand(40, ISL.R - 50), x = ISL.x + Math.cos(a) * r, z = ISL.z + Math.sin(a) * r, y = islandHeight(x, z);
+    if (y < 1) continue;
+    const t = new THREE.Group();
+    const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.55, 9, 6), trunk); tr.position.y = 4.5; tr.rotation.z = rand(-0.2, 0.2); t.add(tr);
+    for (let k = 0; k < 6; k++) { const l = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 6), leaf); l.position.set(Math.cos(k) * 2.2, 9, Math.sin(k) * 2.2); l.rotation.set(Math.PI / 2 - 0.5, 0, 0); l.rotation.y = -k + Math.PI / 2; t.add(l); }
+    t.position.set(x, y, z); t.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(t);
+  }
+  for (let i = 0; i < 160; i++) {
+    const a = rand(0, Math.PI * 2), r = rand(20, ISL.R - 60), x = ISL.x + Math.cos(a) * r, z = ISL.z + Math.sin(a) * r, y = islandHeight(x, z);
+    if (y < 1.5) continue;
+    const f = new THREE.Mesh(new THREE.SphereGeometry(0.45, 6, 4), new THREE.MeshBasicMaterial({ color: flowerCols[i % 5] })); f.position.set(x, y + 0.4, z); scene.add(f);
+  }
+}
+// friendly sea turtles on the beach (the island is SAFE: no monsters here)
+const turtles = [];
+{
+  const shellM = new THREE.MeshLambertMaterial({ color: '#4a7a3a', flatShading: true }), skinM = new THREE.MeshLambertMaterial({ color: '#9ab87a' });
+  for (let i = 0; i < 7; i++) {
+    const g = new THREE.Group();
+    const shell = new THREE.Mesh(new THREE.SphereGeometry(1.6, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), shellM); shell.scale.set(1, 0.7, 1.3); g.add(shell);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 6), skinM); head.position.set(0, 0.3, 2.2); g.add(head);
+    for (const [fx, fz] of [[-1.3, 1], [1.3, 1], [-1.1, -1.2], [1.1, -1.2]]) { const fl = new THREE.Mesh(new THREE.BoxGeometry(1, 0.2, 0.6), skinM); fl.position.set(fx, 0.1, fz); g.add(fl); }
+    const a = rand(0, Math.PI * 2);
+    g.position.set(ISL.x + Math.cos(a) * (ISL.R - 70), 0, ISL.z + Math.sin(a) * (ISL.R - 70));
+    scene.add(g); turtles.push({ g, a, sp: rand(0.004, 0.01) * (Math.random() < 0.5 ? 1 : -1) });
+  }
+}
+// THE PELICAN: a giant rescue ship shaped like a pelican
+const pelican = { g: new THREE.Group(), at: null, props: [] };
+{
+  const g = pelican.g, white = new THREE.MeshLambertMaterial({ color: '#f4f4f0', flatShading: true }), gray = new THREE.MeshLambertMaterial({ color: '#9aa3ad', flatShading: true });
+  const orange = new THREE.MeshLambertMaterial({ color: '#ff9f43', flatShading: true }), dark = new THREE.MeshLambertMaterial({ color: '#2b2f36' });
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(5, 26, 8, 14), white); body.rotation.x = Math.PI / 2; body.position.y = 7; g.add(body);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(4.5, 12, 10), white); head.position.set(0, 11, 17); g.add(head);
+  const beak = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.2, 16), orange); beak.position.set(0, 10, 27); g.add(beak);
+  const pouch = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshLambertMaterial({ color: '#ffb36b', flatShading: true })); pouch.scale.set(1.6, 2.4, 7); pouch.position.set(0, 7.5, 26); g.add(pouch);
+  const eyeW = new THREE.MeshBasicMaterial({ color: '#111' });
+  for (const sx of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.6, 8, 6), eyeW); e.position.set(sx * 3.6, 12.5, 19); g.add(e); }
+  for (const sx of [-1, 1]) {
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(36, 1, 9), white); wing.position.set(sx * 21, 9, 2); wing.rotation.z = sx * 0.06; g.add(wing);
+    const tip = new THREE.Mesh(new THREE.BoxGeometry(7, 1.1, 9.2), dark); tip.position.set(sx * 37, 10, 2); g.add(tip);
+    for (const k of [12, 24]) { const eng = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 6, 10), gray); eng.rotation.x = Math.PI / 2; eng.position.set(sx * k, 7.5, 5); g.add(eng); const pr = new THREE.Mesh(new THREE.BoxGeometry(7, 0.4, 0.4), dark); pr.position.set(sx * k, 7.5, 8.2); g.add(pr); pelican.props.push(pr); }
+  }
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(14, 1, 6), white); tail.position.set(0, 9, -17); g.add(tail);
+  const fin = new THREE.Mesh(new THREE.BoxGeometry(1, 8, 6), white); fin.position.set(0, 13, -17); g.add(fin);
+  for (const [lx, lz] of [[-4, 8], [4, 8], [0, -10]]) { const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 3), dark); leg.position.set(lx, 1.5, lz); g.add(leg); }
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  g.visible = false; scene.add(g);
+}
+function parkPelican(where) {
+  const p = where === 'main' ? PELPAD_MAIN : PELPAD_ISL;
+  pelican.at = where; pelican.g.visible = true;
+  pelican.g.position.set(p.x, heightAt(p.x, p.z), p.z); pelican.g.rotation.set(0, where === 'main' ? 0 : Math.PI, 0);
+}
+function nearPelican() { return pelican.at && !pelFlight && !jack.inSpace && !jack.inSea && !piloting && !riding && !rodeo && jack.pos.distanceTo(pelican.g.position) < 30; }
+function moveToIsland(sv) { sv.state = 'island'; sv.g.visible = true; sv.home.set(ISL.x + rand(-30, 30), 0, ISL.z + rand(-30, 30)); sv.pos.set(sv.home.x, 0, sv.home.z); }
+function buildIslandCity() {
+  if (story.islandBuilt) return; story.islandBuilt = true;
+  const colors = ['#ffb4a2', '#a2d2ff', '#ffe5a2', '#b9fbc0', '#f1c0e8', '#fde4cf'];
+  for (let i = 0; i < 16; i++) {
+    const a = i / 16 * Math.PI * 2, r = i % 2 ? 26 : 38, x = ISL.x + Math.cos(a) * r, z = ISL.z + Math.sin(a) * r;
+    const h = new THREE.Group();
+    const base = new THREE.Mesh(new THREE.BoxGeometry(4, 3, 4), new THREE.MeshLambertMaterial({ color: colors[i % 6] })); base.position.y = 1.5;
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(3.6, 2.6, 4), new THREE.MeshLambertMaterial({ color: '#d9b26a' })); roof.position.y = 4.3; roof.rotation.y = Math.PI / 4;
+    h.add(base, roof); h.position.set(x, heightAt(x, z), z); h.lookAt(ISL.x, h.position.y, ISL.z); h.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(h);
+  }
+  // a beach lab tent + a sign
+  const tent = new THREE.Mesh(new THREE.ConeGeometry(5, 6, 4), new THREE.MeshLambertMaterial({ color: '#3cf2ff' })); tent.position.set(ISL_LAB.x, heightAt(ISL_LAB.x, ISL_LAB.z) + 3, ISL_LAB.z); scene.add(tent);
+  const fire = new THREE.Mesh(new THREE.ConeGeometry(1, 2, 6), new THREE.MeshBasicMaterial({ color: '#ff9a3c' })); fire.position.set(ISL.x, heightAt(ISL.x, ISL.z) + 1, ISL.z); scene.add(fire);
+}
+function startEruption() {
+  if (story.erupting || story.evacuated) return;
+  story.erupting = true; story.eruptT = -1;
+  toast('🌋🌋 THE VOLCANO IS ERUPTING! Lava bombs are flying everywhere! The PELICAN is coming to rescue the survivors: meet it by the Last City’s EAST gate! 🦅', 9);
+  setTimeout(() => { parkPelican('main'); toast('🦅 The PELICAN has landed by the east gate of the Last City! Get there and press E to ESCAPE with everyone!', 7); }, 6000);
+  if (!seenDeep.has('erupt')) { seenDeep.add('erupt'); FACTS.push({ title: '🌋 Volcanic Eruption', text: 'Deep underground, rock gets so hot it melts. It’s called <b>magma</b>. When magma pushes up and bursts out of a volcano, it’s called <b>lava</b>! Volcanoes can also throw out "lava bombs": blobs of lava that cool into rock in the air.' }); factsKnown = FACTS.length; }
+}
+function boardPelican() {
+  const toIsland = pelican.at === 'main';
+  if (toIsland && story.erupting) {
+    // EVERYONE gets on board!
+    for (const sv of survivors) if (sv.state === 'home' || sv.state === 'follow') moveToIsland(sv);
+    story.erupting = false; story.evacuated = true; buildIslandCity();
+  }
+  const from = pelican.g.position.clone(), toP = toIsland ? PELPAD_ISL : PELPAD_MAIN;
+  pelFlight = { t: 0, dur: 8, from, to: new THREE.Vector3(toP.x, heightAt(toP.x, toP.z), toP.z), toIsland };
+  pelican.at = null; jack.group.visible = false; if (piloting) exitMech();
+  toast(toIsland ? '🦅 The PELICAN takes off with everyone on board! Goodbye, old island...' : '🦅 Flying back to the old island!', 5);
+}
+const lavaBombsCol = '#ff5a1f';
+function updateEruption(dt, time) {
+  // turtles wander the beach
+  for (const t of turtles) { t.a += t.sp * dt * 10; const r = ISL.R - 70; t.g.position.set(ISL.x + Math.cos(t.a) * r, 0, ISL.z + Math.sin(t.a) * r); t.g.position.y = Math.max(islandHeight(t.g.position.x, t.g.position.z), WATER_Y + 0.3); t.g.rotation.y = -t.a + (t.sp > 0 ? 0 : Math.PI); }
+  if (pelican.g.visible) pelican.props.forEach(p => { p.rotation.z += dt * (pelFlight ? 40 : 6); });
+  // countdown to the eruption
+  if (!story.evacuated && !story.erupting && !creative) {
+    if (story.eruptT < 0 && jack.rescued >= ERUPT.startAfterSurvivors) { story.eruptT = ERUPT.warningTime; toast('🌋 The ground is rumbling... the volcano is waking up!', 5); }
+    if (story.eruptT > 0) { story.eruptT -= dt; if (story.eruptT <= 0) startEruption(); }
+  }
+  if (story.erupting) {
+    story.bombT -= dt;
+    if (story.bombT <= 0 && !jack.inSpace && !jack.inSea && jack.pos.x < 2000) {
+      story.bombT = 1 / ERUPT.lavaBombsPerSecond;
+      const top = new THREE.Vector3(VOLCANO.x, heightAt(VOLCANO.x, VOLCANO.z) + 10, VOLCANO.z);
+      const near = Math.random() < 0.4;
+      const tx = near ? jack.pos.x + rand(-25, 25) : rand(-500, 500), tz = near ? jack.pos.z + rand(-25, 25) : rand(-450, 600);
+      enemyShot(top, new THREE.Vector3(tx, heightAt(tx, tz), tz), 110, lavaBombsCol, 2.2, ERUPT.lavaBombDamage, 25);
+    }
+    if (jack.pos.x < 2000 && Math.random() < dt * 3) camera.position.y += rand(-0.4, 0.4); // the ground shakes
+  }
+  // the flight
+  if (pelFlight) {
+    const F = pelFlight; F.t += dt;
+    const u = Math.min(1, F.t / F.dur), e = u * u * (3 - 2 * u);
+    const p = pelican.g.position;
+    p.lerpVectors(F.from, F.to, e); p.y += Math.sin(u * Math.PI) * 140;
+    pelican.g.rotation.set(0, Math.atan2(F.to.x - F.from.x, F.to.z - F.from.z), 0);
+    jack.pos.set(p.x, p.y + 4, p.z); jack.vel.set(0, 0, 0);
+    if (u >= 1) {
+      pelFlight = null;
+      parkPelican(F.toIsland ? 'island' : 'main');
+      jack.group.visible = true;
+      const side = pelican.g.position.clone().add(new THREE.Vector3(0, 0, 22));
+      jack.pos.set(side.x, heightAt(side.x, side.z) + 1, side.z);
+      // tamed titans + soldiers come along
+      titans.forEach((t, i) => { if (t.tamed) t.pos.set(side.x + 30 + i * 20, 0, side.z + 30); });
+      soldiers.forEach(sd => sd.pos.set(side.x + rand(-6, 6), 0, side.z + rand(-6, 6)));
+      if (F.toIsland) {
+        toast('🏝️ Welcome to the NEW ISLAND! No volcano. No titans. It’s SAFE here. The survivors are building their new home! (The Pelican can fly you back any time.)', 9);
+        if (!seenDeep.has('island')) { seenDeep.add('island'); FACTS.push({ title: '🏝️ The New Island', text: 'Lots of real islands, like <b>Hawaii</b>, were made by volcanoes! Lava cooled into rock layer after layer until it poked out of the ocean. Over a long time, plants and animals arrive by floating, flying and swimming, like the sea turtles on this beach.' }); factsKnown = FACTS.length; }
+      } else toast('🌋 Back on the old island. Careful out there!', 4);
+    }
+  }
 }
 
 // ---------------------------------------------------------------- CRAWLING CREATURES
@@ -2515,7 +2692,7 @@ function updateArmy(dt, time) {
 // ---------------------------------------------------------------- ATTACKS ON THE LAST CITY
 let raidT = 0, raid = null;
 function updateRaid(dt, time) {
-  if (jack.rescued < 2 || creative || cityState.destroyed) return;
+  if (jack.rescued < 2 || creative || cityState.destroyed || story.evacuated) return;
   if (!raid) {
     raidT += dt;
     if (raidT > ARMY.attackEvery) {
@@ -2756,7 +2933,7 @@ function toast(msg, secs = 3) { $('toast').innerHTML = msg; $('toast').style.opa
 
 // ---------------------------------------------------------------- actions
 let mining = null, mineT = 0;
-function nearCamp() { return !jack.inSpace && !jack.inSea && Math.hypot(jack.pos.x - CAMP.x, jack.pos.z - CAMP.z) < 14 && Math.hypot(jack.pos.x - PAD.x, jack.pos.z - PAD.z) > 6; }
+function nearCamp() { return !jack.inSpace && !jack.inSea && !pelFlight && ((Math.hypot(jack.pos.x - CAMP.x, jack.pos.z - CAMP.z) < 14 && Math.hypot(jack.pos.x - PAD.x, jack.pos.z - PAD.z) > 6) || (story.islandBuilt && Math.hypot(jack.pos.x - ISL_LAB.x, jack.pos.z - ISL_LAB.z) < 10)); }
 function nearestRock() {
   let best = null, bd = 4.5;
   for (const r of oreRocks) if (r.alive) {
@@ -2786,6 +2963,8 @@ function action() {
   const os = nearOutpost();
   if (os && !piloting && !riding && !rodeo) { outpostAction(os); return; }
   if (nearSubBay()) { enterSea(); return; }
+  if (pelFlight) return;
+  if (nearPelican()) { boardPelican(); return; }
   if (rodeo) { rodeo.tame += TAMING.tapPower; return; }
   if (riding) { if (clock.elapsedTime > (riding.tamedAt || 0) + 3) dismount(); return; }
   if (piloting) { exitMech(); return; }
@@ -2924,7 +3103,7 @@ function toggleJournal() {
 // ---------------------------------------------------------------- update: Jack
 const tmp = new THREE.Vector3();
 function updateJack(dt, time) {
-  if (jack.dead || launching || rodeo || jack.inSea) return;
+  if (jack.dead || launching || rodeo || jack.inSea || pelFlight) return;
   let mx = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + touch.mx;
   let mz = (keys.KeyS ? 1 : 0) - (keys.KeyW ? 1 : 0) + touch.my;
   const len = Math.hypot(mx, mz);
@@ -3006,7 +3185,7 @@ function updateJack(dt, time) {
   }
 
   if (nearCamp() || (jack.inSpace && nearStation())) jack.health = Math.min(jack.maxHealth, jack.health + 25 * dt);
-  if (Math.hypot(jack.pos.x, jack.pos.z) < CITY_R && !jack.inSpace && jack.rescued > 0) jack.hunger = Math.min(HUNGER.max, jack.hunger + jack.rescued * 0.5 * dt); // survivors cook for you!
+  if ((Math.hypot(jack.pos.x, jack.pos.z) < CITY_R || Math.hypot(jack.pos.x - ISL.x, jack.pos.z - ISL.z) < 45) && !jack.inSpace && jack.rescued > 0) jack.hunger = Math.min(HUNGER.max, jack.hunger + jack.rescued * 0.5 * dt); // survivors cook for you!
 
   jack.group.position.copy(jack.pos);
   jack.group.rotation.y = jack.yaw;
@@ -3170,6 +3349,8 @@ function updateHUD() {
     if (launching) { $('prompt').textContent = ''; } else {
     if (jack.inSea) p = seaPrompt();
     else if (nearOutpost() && !piloting && !riding && !rodeo) { const o = nearOutpost(); p = o.built ? `🏕️ ${o.name} Outpost · Press E (✋) for FAST TRAVEL 🗺️` : `Press E (✋) to build an OUTPOST here (${OUTP.buildCost} ore) 🏕️`; }
+    else if (pelFlight) p = '🦅 Flying on the PELICAN...';
+    else if (nearPelican()) p = story.erupting ? 'Press E (✋) to board the PELICAN and ESCAPE with everyone! 🦅🌋' : `Press E (✋) to fly the PELICAN to ${pelican.at === 'main' ? 'the NEW ISLAND 🏝️' : 'the OLD ISLAND 🌋'}`;
     else if (nearSubBay()) p = 'Press E (✋) to board the SUBMARINE and dive to the deep sea! 🚢';
     else if (rodeo) { const n = Math.max(0, Math.min(100, Math.round(rodeo.tame))); p = `🤠 HOLD ON! TAP E (✋) FAST! Taming: ${'🟩'.repeat(Math.round(n / 10))}${'⬜'.repeat(10 - Math.round(n / 10))} ${n}% ⏱️ ${Math.ceil(TAMING.holdOnTime - rodeo.time)}`; }
     else if (riding) p = '🦎 Riding YOUR Grass Titan! Click/FIRE = mouth laser · E = hop off';
@@ -3209,6 +3390,7 @@ function updateHUD() {
     dot(manta.group.position.x, manta.group.position.z, '#b98cff', 5);
   } else {
   dot(CAMP.x, CAMP.z, '#ffd23f', 5);
+  if (pelican.at) dot(pelican.g.position.x, pelican.g.position.z, '#ff9f43', 6);
   for (const o of outposts) dot(o.x, o.z, o.built ? '#3cf2ff' : '#8899aa', o.built ? 5 : 3);
   dot(baby.pos.x, baby.pos.z, BABY.spikeColor, 5);
   for (const t of tripods) if (!t.dead && Math.hypot(t.pos.x - jack.pos.x, t.pos.z - jack.pos.z) < 160) dot(t.pos.x, t.pos.z, '#ff2a2a', 6);
@@ -3227,7 +3409,7 @@ function updateHUD() {
 
 // ---------------------------------------------------------------- camera
 function updateCamera() {
-  const dist = jack.inSea ? 16 : piloting || riding ? 34 : 11, h = piloting ? 14 : riding ? 12 : 3;
+  const dist = pelFlight ? 60 : jack.inSea ? 16 : piloting || riding ? 34 : 11, h = pelFlight ? 18 : piloting ? 14 : riding ? 12 : 3;
   const cx = jack.pos.x + Math.sin(camYaw) * Math.cos(camPitch) * dist;
   const cz = jack.pos.z + Math.cos(camYaw) * Math.cos(camPitch) * dist;
   let cy = jack.pos.y + h + Math.sin(camPitch) * dist;
@@ -3256,6 +3438,7 @@ function loop() {
     updateBiome(dt);
     updateDayNight(dt, time);
     updateOutposts(dt, time);
+    updateEruption(dt, time);
     updateSea(dt, time);
     updateSurvivors(dt, time);
     tripods.forEach(t => updateTripod(t, dt, time));
@@ -3297,6 +3480,7 @@ const SUMMONS = [
   ['🐕 Titan Dog pack', () => crawlers.find(c => c.kind === 'dog' && !c.leader), (c, x, z) => { crawlers.filter(o => o === c || o.leader === c).forEach((o, i) => { o.dead = false; o.hp = o.info.hp; o.group.rotation.z = 0; o.pos.set(x + i * 5, 0, z); o.home.set(x, 0, z); o.state = 'wander'; }); }],
   ['🐈 Titan Cat', () => crawlers.find(c => c.kind === 'cat'), (c, x, z) => { c.dead = false; c.hp = c.info.hp; c.group.rotation.z = 0; c.pos.set(x, 0, z); c.home.set(x, 0, z); c.state = 'wander'; }],
   ['🦂 Titan Scorpion', () => crawlers.find(c => c.kind === 'scorpion'), (c, x, z) => { c.dead = false; c.hp = c.info.hp; c.group.rotation.z = 0; c.pos.set(x, 0, z); c.home.set(x, 0, z); c.state = 'wander'; }],
+  ['🌋 Volcano eruption!', () => null, () => { if (!story.evacuated) startEruption(); }],
   ['☢️ Plasmazilla', () => pz, (p, x, z) => { pzArrive(3); p.pos.set(x, heightAt(x, z), z); }],
   ['👑 Lavanac', () => lav, (l, x, z) => { l.dead = false; l.health = LAVA.health; l.group.rotation.z = 0; l.group.position.set(x, heightAt(x, z) + 40, z); l.awake = true; }],
 ];
@@ -3324,11 +3508,11 @@ function saveGame() {
     const data = {
       ore: jack.ore, samples: jack.samples, food: jack.food, rescued: jack.rescued, researched: jack.researched,
       built: [...jack.built], hunger: jack.hunger, health: jack.health,
-      pos: jack.inSpace || jack.inSea || launching ? null : [jack.pos.x, jack.pos.z],
+      pos: jack.inSpace || jack.inSea || launching || pelFlight ? null : [jack.pos.x, jack.pos.z],
       babyEaten: baby.eaten, babyTamed: baby.tamed, soldiers: soldiers.length, armyMode, tamedTitans: titans.filter(t => t.tamed).length, aquarium: [...aquarium.caught],
-      survivors: survivors.map(sv => sv.state === 'home' ? 'home' : 'hiding'),
+      survivors: survivors.map(sv => sv.state === 'home' || sv.state === 'island' ? sv.state : 'hiding'),
       facts: FACTS.slice(0, factsKnown).map(f => [f.title, f.text]),
-      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
+      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (e) { /* saving isn't allowed here; the game still works */ }
@@ -3342,13 +3526,16 @@ function applySave(d) {
   baby.eaten = d.babyEaten || 0;
   if (d.babyTamed) { baby.tamed = true; baby.pos.set(jack.pos.x - 4, 0, jack.pos.z - 4); }
   (d.survivors || []).forEach((st, i) => {
-    const sv = survivors[i]; if (!sv || st !== 'home') return;
+    const sv = survivors[i]; if (!sv) return;
+    if (st === 'island') { moveToIsland(sv); return; }
+    if (st !== 'home') return;
     sv.state = 'home'; sv.home.set(rand(-CITY_R * 0.6, CITY_R * 0.6), 0, rand(-CITY_R * 0.6, CITY_R * 0.6)); sv.pos.set(sv.home.x, 0, sv.home.z);
   });
-  jack.rescued = survivors.filter(sv => sv.state === 'home').length; growCity();
+  jack.rescued = survivors.filter(sv => sv.state === 'home' || sv.state === 'island').length; growCity();
   for (let i = 0; i < Math.min(d.soldiers || 0, jack.rescued); i++) { jack.ore += ARMY.trainCost; trainSoldier(); }
   if (d.armyMode) armyMode = d.armyMode;
   if (d.dayT != null) dayNight.t = d.dayT;
+  if (d.evacuated) { story.evacuated = true; story.eruptT = -1; parkPelican(d.pelicanAt || 'island'); buildIslandCity(); }
   if (d.pzStory) { pzStory.beaten = d.pzStory[0]; pzStory.cloneBeaten = d.pzStory[1]; if (pzStory.beaten && !pzStory.cloneBeaten) setupFrozenClone(); else if (pzStory.cloneBeaten) pzGoAway(1e9); }
   (d.outposts || []).forEach(n => { const o = outposts.find(o => o.name === n); if (o) buildOutpost(o, true); });
   if (d.city) { cityState.hp = d.city[0]; cityState.destroyed = d.city[1]; growCity(); }
