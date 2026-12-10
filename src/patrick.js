@@ -236,3 +236,12 @@ export const HOLLOW_EARTH = {
   howManyTitans: 16,  // how many titans live in Hollow Earth
   safeRadius: 55,     // titans can't see you this close to New Haven
 };
+
+// 🦍 THE GIANT APE + OPERATION POWERHOUSE (Patrick's idea): a friendly giant ape lives in Hollow Earth.
+// Operation Powerhouse = a GIANT metal power hand that grabs onto his arm, made to beat Plasmazilla, King of the Titans.
+export const APE = {
+  name: 'the Giant Ape',  // Patrick will name him!
+  powerhouseOre: 25,      // ore to build the Powerhouse hand at the Lab (you also need the Mech Tech)
+  punchDamage: 90,        // how much one Powerhouse punch hurts Plasmazilla
+  punchNoHand: 25,        // how much a punch hurts WITHOUT the Powerhouse hand
+};

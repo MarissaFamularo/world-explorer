@@ -141,3 +141,10 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
   - MECH TECH: the Striker Titan becomes MARK 2 (blue lights, double cannon power, faster shots, stronger armor). Builds the mech if you didn't have it.
   - TRIPOD TECH (in the wreck): Jack's blasters shoot big RED TRIPOD LASERS, faster and 2.5x stronger.
   - Science: reverse engineering = taking something apart to learn how it works.
+
+## The Giant Ape + OPERATION POWERHOUSE (Patrick's idea, inspired by the monster movies but our own design)
+- A giant ape lives in Hollow Earth. He's NOT the king, but he's nice: he never attacks you. (Name: Patrick will pick it. APE.name in patrick.js.)
+- OPERATION POWERHOUSE: a giant YELLOW metal power hand that says POWERHOUSE. Build it at the New Haven Lab (needs the Mech Tech + 25 ore). Cut scene: the hand flies out and GRABS onto his arm, and he ROARS.
+- Made to beat PLASMAZILLA, KING OF THE TITANS: with the Powerhouse, the ape follows Jack everywhere and fights Plasmazilla with giant Powerhouse punches (90 damage each).
+- Creative mode: "🦍 Giant Ape (with Powerhouse)".
+- Science: real exoskeletons are robot suits that help people lift heavy things or walk again.

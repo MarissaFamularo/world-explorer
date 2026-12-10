@@ -3,7 +3,7 @@
 // researches them back at camp, and builds better tech.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW } from './patrick.js';
+import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE } from './patrick.js';
 
 // ---------------------------------------------------------------- setup
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -2428,6 +2428,7 @@ function updateHaven(dt, time) {
   updateHollow(dt, time);
   updateMoth(dt, time);
   updateVault(dt, time);
+  updateApe(dt, time);
   if (!story.evacuated || havenState.safe) return;
   if (havenState.warn < 0 && !havenState.destroyed && pz.target !== 'haven' && !creative && (pz.state === 'away' || pz.state === 'frozen') && jack.pos.x > 2400 && !pelFlight) {
     havenState.t += dt;
@@ -2680,9 +2681,133 @@ function updateVault(dt, time) {
   for (const t of techItems) if (t.item.visible) { t.item.rotation.y += dt * 1.5; t.item.position.y = 7 + Math.sin(time * 2) * 0.6; }
   if (!vaultSeen && story.fell && !cine && Math.hypot(jack.pos.x - VAULT.x, jack.pos.z - VAULT.z) < 90) { vaultSeen = true; toast('🔧 A strange old VAULT... with a giant crashed <b>TRIPOD WRECK</b> next to it! Something is glowing inside... (yellow dot on the radar)', 6); }
 }
+// ---------------------------------------------------------------- THE GIANT APE + OPERATION POWERHOUSE (Patrick's idea)
+const ape = { g: new THREE.Group(), pos: new THREE.Vector3(HOL.x - 60, 0, HOL.z - 90), yaw: 0, walkT: 0, arms: [], legs: [], friend: false, powerhouse: false, punchT: 0, met: false, hand: null, state: 'idle', stateT: 0 };
+{
+  const g = ape.g, fur = new THREE.MeshLambertMaterial({ color: '#4a3b33', flatShading: true }), skin = new THREE.MeshLambertMaterial({ color: '#7a6455', flatShading: true });
+  const torso = new THREE.Mesh(new THREE.SphereGeometry(7, 12, 10), fur); torso.scale.set(1.3, 1.2, 1); torso.position.set(0, 19, 0); torso.rotation.x = 0.35; g.add(torso);
+  const chest = new THREE.Mesh(new THREE.SphereGeometry(5, 10, 8), skin); chest.scale.set(1.2, 1, 0.5); chest.position.set(0, 19, 5); g.add(chest);
+  const head = new THREE.Group(); head.position.set(0, 28, 4); g.add(head);
+  head.add(Object.assign(new THREE.Mesh(new THREE.SphereGeometry(4, 10, 8), fur)));
+  const face = new THREE.Mesh(new THREE.SphereGeometry(2.8, 10, 8), skin); face.scale.set(1.2, 1, 0.8); face.position.set(0, -0.6, 2.6); head.add(face);
+  const brow = new THREE.Mesh(new THREE.BoxGeometry(6, 1.2, 1.5), fur); brow.position.set(0, 1.2, 3); head.add(brow);
+  for (const sx of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffd23f' })); e.position.set(sx * 1.4, 0.5, 3.9); head.add(e); }
+  ape.head = head;
+  for (const sx of [-1, 1]) {
+    const arm = new THREE.Group(); arm.position.set(sx * 9, 24, 1); g.add(arm);
+    const up = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2, 12, 8), fur); up.position.y = -6; arm.add(up);
+    const low = new THREE.Mesh(new THREE.CylinderGeometry(2, 1.8, 11, 8), fur); low.position.y = -17; arm.add(low);
+    const fist = new THREE.Mesh(new THREE.SphereGeometry(2.6, 8, 6), skin); fist.position.y = -23; arm.add(fist);
+    ape.arms.push(arm);
+    const leg = new THREE.Group(); leg.position.set(sx * 4.5, 11, -1); g.add(leg);
+    const l = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.2, 11, 8), fur); l.position.y = -5.5; leg.add(l);
+    ape.legs.push(leg);
+  }
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  g.position.copy(ape.pos); hollowGroup.add(g);
+}
+// the POWERHOUSE hand: a giant metal gauntlet with glowing power cores
+function makePowerhouse() {
+  const h = new THREE.Group(), metal = new THREE.MeshLambertMaterial({ color: '#f5c518', flatShading: true }), dark = new THREE.MeshLambertMaterial({ color: '#2b2f36', flatShading: true }), core = new THREE.MeshBasicMaterial({ color: '#39e6ff' });
+  const cuff = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 2.8, 9, 10), metal); cuff.position.y = -17; h.add(cuff);
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 96; const c = cv.getContext('2d');
+  c.fillStyle = '#1a1a1a'; c.fillRect(0, 0, 512, 96); c.fillStyle = '#f5c518'; c.font = 'bold 74px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('POWERHOUSE', 256, 52);
+  const label = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1.05), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv) })); label.position.set(0, -18.5, 3.15); h.add(label);
+  const label2 = label.clone(); label2.position.z = -3.15; label2.rotation.y = Math.PI; h.add(label2);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(3.1, 0.5, 8, 16), core); ring.rotation.x = Math.PI / 2; ring.position.y = -14; h.add(ring);
+  const fist = new THREE.Mesh(new THREE.BoxGeometry(7, 6, 6), metal); fist.position.y = -24.5; h.add(fist);
+  for (let k = 0; k < 4; k++) { const kn = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.6, 1.6), dark); kn.position.set(-2.4 + k * 1.6, -27.8, 1.5); h.add(kn); const sp = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.8, 6), core); sp.rotation.x = Math.PI; sp.position.set(-2.4 + k * 1.6, -29.3, 1.5); h.add(sp); }
+  const coreBall = new THREE.Mesh(new THREE.SphereGeometry(1.4, 10, 8), core); coreBall.position.set(0, -24.5, 3.2); h.add(coreBall);
+  for (const sx of [-1, 1]) { const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 10, 6), core); pipe.position.set(sx * 3.3, -19, 0); h.add(pipe); }
+  return h;
+}
+let powerFly = null;
+function attachPowerhouse(quiet = false) {
+  ape.powerhouse = true; ape.friend = true;
+  if (ape.hand) ape.arms[1].remove(ape.hand);
+  ape.hand = makePowerhouse(); ape.arms[1].add(ape.hand); ape.arms[1].children[2].visible = false;
+  if (!quiet) {
+    playRoar(1); roarShake = 2.5;
+    toast(`🦾🦍 OPERATION POWERHOUSE COMPLETE! The giant power hand GRABBED ONTO ${APE.name}'s arm! Now he can fight <b>PLASMAZILLA, KING OF THE TITANS</b>! He follows you everywhere.`, 9);
+    if (!seenDeep.has('powerhouse')) { seenDeep.add('powerhouse'); FACTS.push({ title: '🦾 Operation Powerhouse', text: 'A giant metal power hand made from MECH TECH, built to help ' + APE.name + ' beat Plasmazilla. Real life: scientists build <b>exoskeletons</b>, robot suits that help people lift heavy things or walk again after an injury!' }); factsKnown = FACTS.length; }
+  }
+}
+function startPowerhouse() {
+  // the hand flies out from the lab and grabs onto his arm (a cut scene!)
+  const h = makePowerhouse(); h.scale.setScalar(1.3);
+  h.position.set(ISL_LAB.x, heightAt(ISL_LAB.x, ISL_LAB.z) + 40, ISL_LAB.z); scene.add(h);
+  ape.pos.set(HOL.x - 20, 0, HOL.z - 70); ape.friend = true;
+  powerFly = { h, t: 0 };
+  cine = { kind: 'powerhouse', t: 0 }; setCine(true, '🦾 OPERATION POWERHOUSE...');
+}
+function updateApe(dt, time) {
+  const g = ape.g;
+  // the Powerhouse hand flying to him
+  if (powerFly) {
+    const F = powerFly; F.t += dt; if (cine && cine.kind === 'powerhouse') cine.t = F.t;
+    const hand = ape.arms[1].localToWorld(new THREE.Vector3(0, 0, 0));
+    const k = Math.min(1, F.t / 3.5);
+    F.h.position.lerp(new THREE.Vector3(hand.x, hand.y + 25 * (1 - k), hand.z), Math.min(1, dt * (1 + k * 4)));
+    F.h.rotation.y += dt * 4 * (1 - k);
+    ape.arms[1].rotation.x = -Math.min(1.4, F.t * 0.6); // he reaches up for it
+    if (F.t > 3.5 && !F.done) { F.done = true; scene.remove(F.h); attachPowerhouse(); setCine(true, '💥 IT GRABBED ON! ROOOAAARRR!!!'); }
+    if (F.t > 7) { powerFly = null; cine = null; setCine(false); }
+  }
+  if (!story.fell && !ape.friend) return;
+  ape.stateT += dt; ape.punchT -= dt;
+  const djack = Math.hypot(jack.pos.x - ape.pos.x, jack.pos.z - ape.pos.z);
+  if (!ape.met && story.fell && djack < 110 && !cine) {
+    ape.met = true;
+    toast(`🦍 A GIANT APE! He's not the king of Hollow Earth... but he's NICE. He doesn't attack you. Build <b>OPERATION POWERHOUSE</b> at the New Haven Lab to give him a giant power hand!`, 9);
+  }
+  // follow Jack anywhere on Earth (he jumps through portals too)
+  let goal = null, speed = 0;
+  const pzOn = !pz.dead && pz.state !== 'away' && pz.state !== 'frozen' && pz.state !== 'waking' && pz.state !== 'rise' && pz.group.visible;
+  const dpz = pzOn ? Math.hypot(pz.pos.x - ape.pos.x, pz.pos.z - ape.pos.z) : 1e9;
+  if (ape.friend && !jack.inSpace && !jack.inSea) {
+    if (djack > 400 && !cine) { ape.pos.set(jack.pos.x - 30, 0, jack.pos.z - 30); toast(`🦍 ${APE.name} came with you!`, 2); }
+    if (pzOn && dpz < 220) {
+      goal = pz.pos; speed = dpz > 14 * pz.scale + 22 ? 26 : 0;
+      if (speed === 0 && ape.punchT <= 0) { // PUNCH!
+        ape.punchT = 1.4; ape.state = 'punch'; ape.stateT = 0;
+        damagePlasmazilla(ape.powerhouse ? APE.punchDamage : APE.punchNoHand);
+        roarShake = 0.4;
+        if (!ape.saidFight) { ape.saidFight = true; toast(`🦍🦾 ${APE.name} is FIGHTING PLASMAZILLA! POWERHOUSE PUNCH!`, 4); }
+      }
+    } else if (djack > 40) { goal = jack.pos; speed = djack > 90 ? 22 : 12; }
+  } else if (!ape.friend) {
+    // he wanders slowly near his favorite spot
+    if (!ape.wander || Math.hypot(ape.wander.x - ape.pos.x, ape.wander.z - ape.pos.z) < 6) { const [x, z] = randHollow(80, 220); ape.wander = new THREE.Vector3(x, 0, z); }
+    goal = ape.wander; speed = 5;
+    if (djack < 60) { goal = jack.pos; speed = 0; }
+  }
+  if (goal) {
+    const want = Math.atan2(goal.x - ape.pos.x, goal.z - ape.pos.z);
+    let diff = want - ape.yaw; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+    ape.yaw += Math.sign(diff) * Math.min(Math.abs(diff), dt * 2);
+  }
+  if (speed > 0) { ape.pos.x += Math.sin(ape.yaw) * speed * dt; ape.pos.z += Math.cos(ape.yaw) * speed * dt; ape.walkT += dt * speed * 0.12; keepOnLand(ape.pos); }
+  ape.pos.y = Math.max(heightAt(ape.pos.x, ape.pos.z), WATER_Y - 2);
+  g.position.copy(ape.pos); g.rotation.y = ape.yaw;
+  const sw = Math.sin(ape.walkT) * (speed > 0 ? 0.5 : 0.05);
+  ape.legs[0].rotation.x = sw; ape.legs[1].rotation.x = -sw;
+  ape.arms[0].rotation.x = -sw * 0.8 - 0.25;
+  if (!powerFly) {
+    if (ape.state === 'punch' && ape.stateT < 0.6) ape.arms[1].rotation.x = -Math.sin(ape.stateT / 0.6 * Math.PI) * 1.6 - 0.2;
+    else { ape.state = 'idle'; ape.arms[1].rotation.x = sw * 0.8 - 0.25; }
+  }
+  if (ape.hand) ape.hand.children.forEach(c => { if (c.material && c.material.color && c.material.isMeshBasicMaterial) c.material.color.setHSL(0.52, 1, 0.5 + Math.sin(time * 6) * 0.15); });
+  // he is part of Hollow Earth's scenery, but when he follows you he leaves it
+  if (g.parent === hollowGroup && !inHollowAt(ape.pos.x, ape.pos.z)) { hollowGroup.remove(g); scene.add(g); }
+  else if (g.parent !== hollowGroup && inHollowAt(ape.pos.x, ape.pos.z)) { scene.remove(g); hollowGroup.add(g); }
+}
 function hollowCamera() {
   const T = cine.t;
-  if (cine.kind === 'fall') {
+  if (cine.kind === 'powerhouse') {
+    const a = ape.yaw + 0.9;
+    camera.position.set(ape.pos.x + Math.sin(a) * 70, ape.pos.y + 30 + (roarShake > 0 ? rand(-0.8, 0.8) : 0), ape.pos.z + Math.cos(a) * 70);
+    camera.lookAt(ape.pos.x, ape.pos.y + 22, ape.pos.z);
+  } else if (cine.kind === 'fall') {
     const a = T * 0.15;
     camera.position.set(ISL.x + Math.cos(a) * 120, 70 - T * 4 + (roarShake > 0 ? rand(-1, 1) : 0), ISL.z + Math.sin(a) * 120);
     camera.lookAt(ISL.x, 0, ISL.z);
@@ -3479,6 +3604,7 @@ function renderLab() {
   }
   if (havenState.destroyed) html += `<h3>💥 New Haven was destroyed!</h3><button id="rebuildHaven" ${jack.ore < HAVEN.rebuildCost ? 'disabled' : ''}>🏗️ Rebuild New Haven (${HAVEN.rebuildCost} ore)</button>`;
   if (cityState.destroyed) html += `<h3>💥 The Last City was destroyed!</h3><button id="rebuild" ${jack.ore < PZ.rebuildCost ? 'disabled' : ''}>🏗️ Rebuild the Last City (${PZ.rebuildCost} ore)</button>`;
+  if (story.fell && !ape.powerhouse) html += `<h3>🦾 OPERATION POWERHOUSE</h3><p class="dim">A giant power hand for ${APE.name}, made to beat Plasmazilla, King of the Titans! Needs the Mech Tech from the vault.</p><button id="powerhouse" ${!techs.mech || jack.ore < APE.powerhouseOre ? 'disabled' : ''}>🦾 Build the POWERHOUSE hand (${APE.powerhouseOre} ore)</button>`;
   html += `<h3>🪖 Army of the Last City</h3><p>Soldiers: <b>${soldiers.length}</b> (each one needs a rescued survivor: ${jack.rescued} saved)</p>`;
   html += `<button id="train" ${soldiers.length >= jack.rescued || jack.ore < ARMY.trainCost ? 'disabled' : ''}>Train a soldier (${ARMY.trainCost} ore)</button> `;
   if (soldiers.length) html += `<button id="armyMode">${armyMode === 'guard' ? '🛡️ Guarding the city → switch to FOLLOW JACK' : '⚔️ Following Jack → switch to GUARD THE CITY'}</button>`;
@@ -3488,6 +3614,7 @@ function renderLab() {
   $('rebuild')?.addEventListener('click', () => { rebuildCity(); renderLab(); });
   $('rebuildHaven')?.addEventListener('click', () => { rebuildHaven(); renderLab(); });
   $('train')?.addEventListener('click', () => { trainSoldier(); renderLab(); });
+  $('powerhouse')?.addEventListener('click', () => { if (!techs.mech || jack.ore < APE.powerhouseOre) return; jack.ore -= APE.powerhouseOre; closePanels(); startPowerhouse(); });
   $('armyMode')?.addEventListener('click', () => { armyMode = armyMode === 'guard' ? 'follow' : 'guard'; renderLab(); });
   $('closeLab').addEventListener('click', closePanels);
   document.querySelectorAll('[data-build]').forEach(b => b.addEventListener('click', () => build(b.dataset.build)));
@@ -3921,6 +4048,7 @@ function startCreative() {
 }
 // call any creature to come right next to Jack
 const SUMMONS = [
+  ['🦍 Giant Ape (with Powerhouse)', () => null, () => { const x = jack.pos.x - Math.sin(camYaw) * 30, z = jack.pos.z - Math.cos(camYaw) * 30; ape.pos.set(x, heightAt(x, z), z); ape.g.visible = true; ape.friend = true; if (!ape.powerhouse) attachPowerhouse(); }],
   ['🦎 Grass Titan', () => titans.find(t => !t.dead) || titans[0], (t, x, z) => { t.dead = false; t.health = GRASS_TITAN.health; t.group.rotation.z = 0; t.pos.set(x, heightAt(x, z), z); t.state = 'wander'; }],
   ['🔴 Mars Tripod', () => tripods[0], (t, x, z) => { t.dead = false; t.health = TRI.health; t.group.rotation.z = 0; t.pos.set(x, heightAt(x, z), z); t.alt = 200; t.state = 'arrive'; }],
   ['🐕 Titan Dog pack', () => crawlers.find(c => c.kind === 'dog' && !c.leader), (c, x, z) => { crawlers.filter(o => o === c || o.leader === c).forEach((o, i) => { o.dead = false; o.hp = o.info.hp; o.group.rotation.z = 0; o.pos.set(x + i * 5, 0, z); o.home.set(x, 0, z); o.state = 'wander'; }); }],
@@ -3971,7 +4099,7 @@ function saveGame() {
       babyEaten: baby.eaten, babyTamed: baby.tamed, soldiers: soldiers.length, armyMode, tamedTitans: titans.filter(t => t.tamed).length, aquarium: [...aquarium.caught],
       survivors: survivors.map(sv => sv.state === 'home' || sv.state === 'island' ? sv.state : 'hiding'),
       facts: FACTS.slice(0, factsKnown).map(f => [f.title, f.text]),
-      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, techs: [techs.mech, techs.tripod], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
+      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (e) { /* saving isn't allowed here; the game still works */ }
@@ -3995,6 +4123,7 @@ function applySave(d) {
   if (d.armyMode) armyMode = d.armyMode;
   if (d.dayT != null) dayNight.t = d.dayT;
   if (d.havenSafe) havenState.safe = true;
+  if (d.ape) { ape.friend = d.ape[0]; if (d.ape[1]) attachPowerhouse(true); }
   if (d.techs) { if (d.techs[0]) grabTech(techItems[0], true); if (d.techs[1]) grabTech(techItems[1], true); }
   if (d.evacuated) { story.evacuated = true; story.eruptT = -1; parkPelican(d.pelicanAt || 'island'); buildIslandCity(); if (d.fell) dropHaven(); }
   if (d.pzStory) { pzStory.beaten = d.pzStory[0]; pzStory.cloneBeaten = d.pzStory[1]; if (pzStory.beaten && !pzStory.cloneBeaten) setupFrozenClone(); else if (pzStory.cloneBeaten) pzGoAway(1e9); }
