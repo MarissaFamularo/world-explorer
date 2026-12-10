@@ -176,3 +176,21 @@ export const SUB = {
   chestOre: 6,          // ore inside each sunken treasure chest
   subColor: '#ffd23f',  // yellow submarine!
 };
+
+// PLASMAZILLA (Patrick's new enemy!): a giant plasma titan that roams EVERY biome.
+// Its crystal spikes light up from tail to head... then NUCLEAR PLASMA BREATH!
+export const PLASMAZILLA = {
+  size: 1,              // 1 is giant. 2 is GIGANTIC!
+  health: 3000,         // super tough
+  breathDamage: 25,     // how much the plasma breath hurts every second
+  seeDistance: 130,     // how far away it can see Jack
+  walkSpeed: 7,
+  chaseSpeed: 11,
+  plasmaColor: '#c34dff', // purple plasma! try '#3cf2ff' for blue
+  // Patrick: "he only comes for the Last City and he has the power to destroy it"
+  firstAttack: 300,     // seconds until Plasmazilla first marches on the city (300 = 5 minutes)
+  attackEvery: 480,     // seconds between attacks after that (8 minutes)
+  cityHealth: 100,      // how much plasma the Last City can take
+  wallDamage: 3,        // how much the plasma laser hurts the city every second
+  rebuildCost: 20,      // ore to rebuild the Last City if Plasmazilla destroys it
+};

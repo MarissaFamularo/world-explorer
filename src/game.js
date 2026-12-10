@@ -3,7 +3,7 @@
 // researches them back at camp, and builds better tech.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB } from './patrick.js';
+import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ } from './patrick.js';
 
 // ---------------------------------------------------------------- setup
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -1131,9 +1131,11 @@ const city = { walls: [], houses: [], sign: null };
     h.visible = false; scene.add(h); city.houses.push(h);
   });
 }
-function cityWallHeight() { return Math.min(SURV.maxWallHeight, 2 + jack.rescued * SURV.wallGrowth); }
+function cityWallHeight() { if (cityState.destroyed) return 2; return Math.min(SURV.maxWallHeight, 2 + jack.rescued * SURV.wallGrowth); }
+const cityState = { hp: PZ.cityHealth, destroyed: false };
 function growCity() {
   const H = cityWallHeight();
+  city.houses.forEach((h, i) => { h.rotation.z = cityState.destroyed ? 0.35 * (i % 2 ? 1 : -1) : 0; });
   city.walls.forEach(w => { w.scale.y = H; w.position.y = heightAt(w.position.x, w.position.z) + H / 2; });
   city.houses.forEach((h, i) => { h.visible = i < jack.rescued * SURV.housesPerSurvivor; });
 }
@@ -1686,6 +1688,253 @@ function updateLavanac(dt, time) {
   lav.heads.forEach((h, i) => { h.neck.rotation.z = Math.sin(time * 1.3 + i) * 0.15; });
 }
 
+// ---------------------------------------------------------------- PLASMAZILLA (Patrick: "a new enemy, Plasmazilla... in all biomes... a nuclear breath")
+const tmp2 = new THREE.Vector3();
+const pz = { pos: new THREE.Vector3(), yaw: 0, walkT: 0, state: 'roam', stateT: 0, health: PZ.health, dead: false, deadT: 0, target: new THREE.Vector3(), aim: new THREE.Vector3(), seen: false, lostT: 0, warned: false };
+{
+  const S = PZ.size, g = new THREE.Group();
+  const skin = new THREE.MeshLambertMaterial({ color: '#2a2233', flatShading: true });
+  const belly = new THREE.MeshLambertMaterial({ color: '#4a3a52', flatShading: true });
+  const plasmaCol = new THREE.Color(PZ.plasmaColor);
+  // body: a tall titan that stands on two legs
+  const torso = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), skin); torso.scale.set(8, 12, 7); torso.position.y = 26; torso.rotation.x = 0.25; g.add(torso);
+  const chest = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), belly); chest.scale.set(6, 9, 4); chest.position.set(0, 25, 3.6); chest.rotation.x = 0.25; g.add(chest);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 4.5, 8, 10), skin); neck.position.set(0, 38, 3); neck.rotation.x = 0.5; g.add(neck);
+  const head = new THREE.Group(); head.position.set(0, 42, 6); g.add(head);
+  const skull = new THREE.Mesh(new THREE.BoxGeometry(6, 5, 8), skin); skull.position.z = 2; head.add(skull);
+  const snout = new THREE.Mesh(new THREE.BoxGeometry(5, 3, 5), skin); snout.position.set(0, -0.6, 7); head.add(snout);
+  const jaw = new THREE.Mesh(new THREE.BoxGeometry(4.6, 1.4, 7), belly); jaw.position.set(0, -3, 5); head.add(jaw);
+  const eyeM = new THREE.MeshBasicMaterial({ color: plasmaCol });
+  for (const sx of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.7, 8, 6), eyeM); e.position.set(sx * 3, 1.2, 5); head.add(e); }
+  const mouthGlow = new THREE.Mesh(new THREE.SphereGeometry(1.8, 10, 8), new THREE.MeshBasicMaterial({ color: plasmaCol, transparent: true, opacity: 0.0 })); mouthGlow.position.set(0, -1.8, 9.5); head.add(mouthGlow);
+  // arms with claws
+  for (const sx of [-1, 1]) {
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.6, 10, 8), skin); arm.position.set(sx * 8.5, 27, 4); arm.rotation.set(-0.9, 0, sx * 0.3); g.add(arm);
+    for (let k = -1; k <= 1; k++) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.5, 2.6, 4), belly); c.position.set(sx * 9.8 + k * 0.8, 23, 9); c.rotation.x = 1.6; g.add(c); }
+  }
+  // legs
+  const legs = [];
+  for (const sx of [-1, 1]) {
+    const leg = new THREE.Group(); leg.position.set(sx * 5.5, 18, -1);
+    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 3, 11, 10), skin); thigh.position.y = -5; leg.add(thigh);
+    const shin = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 2.4, 9, 10), skin); shin.position.set(0, -13, -0.5); leg.add(shin);
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(5, 2, 7), belly); foot.position.set(0, -17.2, 1.5); leg.add(foot);
+    g.add(leg); legs.push(leg);
+  }
+  // long tail
+  const tail = []; let tz = -6, ty = 18;
+  for (let i = 0; i < 12; i++) { const r = 5.6 - i * 0.4; const t = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), skin); t.scale.z = 1.8; t.position.set(0, ty, tz); g.add(t); tail.push(t); tz -= r * 2.7; ty = Math.max(9, ty - 0.8); }
+  // glowing plasma crystal spikes along the back + tail (they light up tail -> head before the breath)
+  const spikes = [];
+  const addSpike = (x, y, z, h, order) => { const m = new THREE.MeshBasicMaterial({ color: '#3b2b4a' }); const sp = new THREE.Mesh(new THREE.ConeGeometry(h * 0.35, h, 4), m); sp.position.set(x, y, z); sp.rotation.x = -0.35; g.add(sp); spikes.push({ m, order }); };
+  const nBack = spikes.length;
+  tail.forEach((t, i) => addSpike(0, t.position.y + 5 - i * 0.35, t.position.z, 4 - i * 0.25, 1 - i / 22));
+  const tailSpikeMeshes = new Set(g.children.slice(-tail.length));
+  for (let i = 0; i < 7; i++) for (const sx of [-1.6, 0, 1.6]) addSpike(sx, 22 + i * 2.6, -5.5 + i * 0.9, (sx === 0 ? 6 : 4.2) - i * 0.25, 0.5 - i / 14);
+  // T. rex stance (Patrick): the upper body leans forward over the hips, the big tail balances it
+  const body = new THREE.Group(), upper = new THREE.Group(), tailG = new THREE.Group(); upper.position.y = 18; tailG.position.y = 18;
+  for (const c of [...g.children]) {
+    g.remove(c);
+    if (tail.includes(c) || tailSpikeMeshes.has(c)) { c.position.y -= 18; tailG.add(c); }
+    else if (legs.includes(c)) body.add(c);
+    else { c.position.y -= 18; upper.add(c); }
+  }
+  body.add(upper, tailG); g.add(body);
+  // alien parts (only Form 4): antennae with glowing tips
+  const alienParts = new THREE.Group();
+  for (const sx of [-1, 1]) { const an = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.35, 7), skin); an.position.set(sx * 2, 5, 0); an.rotation.z = -sx * 0.4; alienParts.add(an); const tip = new THREE.Mesh(new THREE.SphereGeometry(0.9, 8, 6), new THREE.MeshBasicMaterial({ color: '#7dff4a' })); tip.position.set(sx * 3.4, 8.2, 0); alienParts.add(tip); }
+  for (const sx of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(1.6, 10, 8), new THREE.MeshBasicMaterial({ color: '#7dff4a' })); e.position.set(sx * 3, 1.4, 4.4); e.scale.set(1, 0.6, 0.6); alienParts.add(e); }
+  alienParts.visible = false; head.add(alienParts);
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  // the breath beam
+  const beamGeo = new THREE.CylinderGeometry(1.6, 1.6, 1, 12, 1, true); beamGeo.rotateX(Math.PI / 2); beamGeo.translate(0, 0, 0.5);
+  const beam = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: plasmaCol, transparent: true, opacity: 0.8 }));
+  const core = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: '#ffffff' })); core.scale.set(0.4, 0.4, 1); beam.add(core);
+  beam.visible = false;
+  const blast = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), new THREE.MeshBasicMaterial({ color: plasmaCol, transparent: true, opacity: 0.5, depthWrite: false })); blast.visible = false;
+  scene.add(g, beam, blast);
+  Object.assign(pz, { group: g, body, upper, tailG, alienParts, skin, head, mouthGlow, legs, tail, spikes, beam, blast, plasmaCol, form: 3, scale: S });
+}
+// Patrick: Plasmazilla comes from the sea and EVOLVES through 4 forms
+const PZ_FORMS = [
+  null,
+  { name: 'Form 1: Sea Baby', size: 0.3, hp: 300, speed: 6 },
+  { name: 'Form 2: Land Crawler', size: 0.55, hp: 600, speed: 8 },
+  { name: 'Form 3: PLASMAZILLA', size: 1, hp: PZ.health, speed: PZ.walkSpeed },
+  { name: 'Form 4: ALIEN', size: 0.42, hp: 500, speed: 13 },
+];
+const PZ_FORM_FACTS = {
+  1: { title: '🩸 Plasmazilla Form 1', text: 'It starts small and crawls out of the sea... and it can squirt BLOOD! Real life: the <b>horned lizard</b> can squirt blood out of its eyes to scare away coyotes!' },
+  2: { title: '🦎 Plasmazilla Form 2', text: 'It made it onto LAND! Real life: millions of years ago, the first fish with leg-like fins, like <b>Tiktaalik</b>, crawled out of the water onto land.' },
+  4: { title: '👽 Plasmazilla Form 4', text: 'The last form is small, fast and ALIEN, and it floats! Real life: when an animal changes its whole body as it grows, like a tadpole turning into a frog, it’s called <b>metamorphosis</b>.' },
+};
+function setForm(n) {
+  const F = PZ_FORMS[n];
+  pz.form = n; pz.health = F.hp; pz.maxHp = F.hp; pz.scale = PZ.size * F.size;
+  pz.body.scale.setScalar(pz.scale);
+  pz.body.rotation.x = n === 1 ? 1.35 : n === 2 ? 0.75 : 0;   // swimming flat, crawling, standing
+  pz.upper.rotation.x = n === 3 ? 0.55 : n === 4 ? 0.2 : 0;    // T. rex lean
+  pz.tailG.rotation.x = -pz.body.rotation.x * 0.9;             // the tail stays low behind it
+  pz.alienParts.visible = n === 4;
+  pz.body.position.y = n === 1 ? 2 : n === 2 ? 3 * pz.scale : 0;
+  pz.skin.color.set(n === 4 ? '#3a1f5a' : '#2a2233'); pz.skin.emissive.set(n === 4 ? '#3d0f5c' : '#000000');
+  pz.state = 'march'; pz.stateT = 0; pz.shotT = 1; pz.firing = false; pz.beam.visible = false; pz.blast.visible = false; pz.mouthGlow.material.opacity = 0;
+  setSpikes(n === 4 ? 1.3 : 0);
+  if (PZ_FORM_FACTS[n] && !seenPzForms.has(n)) { seenPzForms.add(n); FACTS.push(PZ_FORM_FACTS[n]); factsKnown = FACTS.length; }
+}
+const seenPzForms = new Set();
+function damagePlasmazilla(n) {
+  if (pz.dead || pz.state === 'away' || pz.evolveT > 0) return;
+  pz.health -= n;
+  if (pz.health <= 0) {
+    if (pz.form < 4) {
+      jack.samples += 2;
+      pz.evolveT = 1.5; pz.nextForm = pz.form + 1;
+      toast(pz.form === 3 ? '😱 You beat Form 3... but it shrinks and turns into an ALIEN! 👽 FORM 4!' : `☢️ You knocked it out... but it's EVOLVING! (+2 samples)`, 5);
+    } else {
+      pz.dead = true; pz.deadT = 0; pz.beam.visible = false; pz.blast.visible = false; setSpikes(0);
+      jack.samples += 10;
+      toast('🏆 YOU BEAT ALL 4 FORMS OF <b>PLASMAZILLA</b>! The Last City is SAFE! +10 samples ☢️', 8);
+    }
+  }
+}
+function setSpikes(level) { // 0 = dark, 1 = fully glowing
+  for (const s of pz.spikes) { const on = Math.max(0, Math.min(1, (level - s.order) * 4)); s.m.color.set('#3b2b4a').lerp(pz.plasmaCol, on).lerp(new THREE.Color('#ffffff'), on * 0.25); }
+}
+function pzGoAway(wait) {
+  pz.state = 'away'; pz.group.visible = false; pz.beam.visible = false; pz.blast.visible = false; pz.nextT = wait; pz.dead = false; pz.group.rotation.z = 0; pz.evolveT = 0;
+}
+pz.nextT = PZ.firstAttack; pz.evolveT = 0; pzGoAway(PZ.firstAttack);
+function pzArrive(form = 1) {
+  const a = rand(0, Math.PI * 2);
+  pz.pos.set(Math.cos(a) * 740, 0, Math.sin(a) * 740);
+  pz.yaw = a + Math.PI; pz.group.visible = true; pz.dead = false; pz.group.rotation.z = 0;
+  setForm(form);
+}
+function destroyCity() {
+  cityState.destroyed = true; cityState.hp = 0; growCity();
+  toast(`💥 PLASMAZILLA DESTROYED THE LAST CITY'S WALLS! The survivors are OK, but you need to rebuild at the Lab (${PZ.rebuildCost} ore).`, 8);
+  pzGoAway(PZ.attackEvery);
+}
+function rebuildCity() {
+  if (jack.ore < PZ.rebuildCost) return;
+  jack.ore -= PZ.rebuildCost; cityState.destroyed = false; cityState.hp = PZ.cityHealth; growCity();
+  toast('🏗️ The Last City is REBUILT, stronger than ever!', 5);
+}
+function updatePlasmazilla(dt, time) {
+  if (pz.state === 'away') {
+    if (jack.rescued >= 1 && !cityState.destroyed && !creative) pz.nextT -= dt;
+    if (pz.nextT <= 0) {
+      pzArrive(1); cityState.hp = Math.max(cityState.hp, PZ.cityHealth * 0.5);
+      toast('🚨🌊 Something is crawling out of the SEA... <b>PLASMAZILLA</b> is coming for the Last City! Stop it before it EVOLVES! (purple dot on the radar)', 8);
+    }
+    return;
+  }
+  if (pz.dead) {
+    pz.deadT += dt; pz.group.rotation.z = Math.min(Math.PI / 2, pz.deadT);
+    pz.group.position.set(pz.pos.x, heightAt(pz.pos.x, pz.pos.z), pz.pos.z);
+    if (pz.deadT > 10) pzGoAway(PZ.attackEvery);
+    return;
+  }
+  // evolving! it glows and grows
+  if (pz.evolveT > 0) {
+    pz.evolveT -= dt;
+    setSpikes(1.3); pz.body.scale.setScalar(pz.scale * (1 + Math.sin(time * 30) * 0.08));
+    if (pz.evolveT <= 0) {
+      setForm(pz.nextForm);
+      toast(`☢️ PLASMAZILLA EVOLVED: <b>${PZ_FORMS[pz.form].name}</b>! 📖 (J)`, 4);
+    }
+    pz.group.position.set(pz.pos.x, pz.pos.y, pz.pos.z);
+    return;
+  }
+  pz.stateT += dt;
+  const F = PZ_FORMS[pz.form], S = pz.scale;
+  const dx = jack.pos.x - pz.pos.x, dz = jack.pos.z - pz.pos.z, d = Math.hypot(dx, dz);
+  const inCity = Math.hypot(jack.pos.x, jack.pos.z) < SURV.citySize + 2 && jack.pos.y < heightAt(jack.pos.x, jack.pos.z) + cityWallHeight();
+  const sees = !jack.dead && !jack.inSpace && !jack.inSea && !launching && !inCity && d < 80 && !(jack.sneaking && inTallGrass(jack.pos.x, jack.pos.z) && d > 25);
+  if (!pz.seen && d < 300 && !jack.inSpace && !jack.inSea && pz.form === 3) {
+    pz.seen = true;
+    FACTS.push({ title: '☢️ Plasmazilla', text: 'A giant titan that comes from the sea, only goes for the Last City, and is strong enough to destroy it! It stands like a T. rex, with a HUGE tail for balance. Its crystal spikes glow brighter and brighter... then it fires a plasma laser. <b>Plasma</b> is real: it’s the 4th state of matter (solid, liquid, gas, plasma). Lightning and the Sun are made of plasma!' });
+    factsKnown = FACTS.length;
+  }
+  // it evolves on its own as it gets closer to the city
+  const r0 = Math.hypot(pz.pos.x, pz.pos.z);
+  if (pz.form === 1 && heightAt(pz.pos.x, pz.pos.z) > WATER_Y + 1) { pz.evolveT = 1.5; pz.nextForm = 2; toast('☢️ It crawled onto LAND... it’s EVOLVING!', 3); }
+  if (pz.form === 2 && r0 < 330) { pz.evolveT = 1.5; pz.nextForm = 3; toast('☢️ It’s EVOLVING into its biggest form!', 3); }
+  const ang = Math.atan2(pz.pos.z, pz.pos.x), siegeR = SURV.citySize + (pz.form === 4 ? 18 : 42 * S);
+  const siegeSpot = tmp2.set(Math.cos(ang) * siegeR, 0, Math.sin(ang) * siegeR);
+  const wallSpot = new THREE.Vector3(Math.cos(ang) * SURV.citySize, 0, Math.sin(ang) * SURV.citySize);
+  wallSpot.y = heightAt(wallSpot.x, wallSpot.z) + cityWallHeight() * 0.6;
+  let speed = 0, goal = null;
+  pz.shotT -= dt;
+  if (pz.state === 'march') {
+    goal = siegeSpot; speed = F.speed;
+    if (pz.form >= 3 && Math.hypot(siegeSpot.x - pz.pos.x, siegeSpot.z - pz.pos.z) < 6) { pz.state = 'siege'; pz.stateT = 0; }
+    if (pz.form === 1 && sees && d < 45 && pz.shotT <= 0) { // squirts blood!
+      pz.shotT = 2; goal = jack.pos;
+      const from = pz.mouthGlow.getWorldPosition(new THREE.Vector3());
+      enemyShot(from, new THREE.Vector3(jack.pos.x, jack.pos.y + 1, jack.pos.z), 40, '#c8102e', 0.6, 8, 20);
+    }
+    if (pz.form === 2 && sees && d < 60) { goal = jack.pos; speed = F.speed * 1.4; if (d < 9) hurtJack(10 * dt); }
+    if (pz.form === 3) { setSpikes(0); if (sees && pz.stateT > 3) { pz.state = 'charge'; pz.stateT = 0; toast('⚠️ Plasmazilla is after YOU! Its spikes are glowing!', 2); } }
+    if (pz.form === 4 && sees && d < 80) { goal = jack.pos; speed = d > 25 ? F.speed : 0; if (pz.shotT <= 0) { pz.shotT = 1.2; enemyShot(pz.mouthGlow.getWorldPosition(new THREE.Vector3()), new THREE.Vector3(jack.pos.x, jack.pos.y + 1, jack.pos.z), 55, PZ.plasmaColor, 0.7, 10); } }
+  } else if (pz.state === 'siege') {
+    goal = wallSpot; speed = 0;
+    if (pz.form === 4) {
+      // the alien shoots plasma balls at the walls
+      if (pz.shotT <= 0) { pz.shotT = 1.4; enemyShot(pz.mouthGlow.getWorldPosition(new THREE.Vector3()), wallSpot, 55, PZ.plasmaColor, 0.7, 10); cityState.hp -= 2; if (cityState.hp <= 0) { destroyCity(); return; } }
+      if (sees && d < 60) { pz.state = 'march'; pz.stateT = 0; }
+    } else {
+      // blast the walls of the Last City!
+      const T = pz.stateT % 7;
+      if (T < 2.2) { setSpikes(T / 2.2 * 1.3); pz.mouthGlow.material.opacity = T / 2.2; pz.beam.visible = false; pz.blast.visible = false; pz.firing = false; if (sees && d < 60) { pz.state = 'charge'; pz.stateT = 0; } }
+      else if (T < 5.4) { setSpikes(1.3); pz.aim.copy(wallSpot); pz.firing = true; cityState.hp -= PZ.wallDamage * dt; if (cityState.hp <= 0) { destroyCity(); return; } }
+      else { setSpikes(0); pz.mouthGlow.material.opacity = 0; pz.firing = false; pz.beam.visible = false; pz.blast.visible = false; }
+    }
+  } else if (pz.state === 'charge') {
+    goal = jack.pos; speed = 0;
+    setSpikes(pz.stateT / 2.2 * 1.3);
+    pz.mouthGlow.material.opacity = pz.stateT / 2.2;
+    if (pz.stateT > 2.2) { pz.state = 'breath'; pz.stateT = 0; pz.aim.set(jack.pos.x, jack.pos.y + 1, jack.pos.z); }
+  } else if (pz.state === 'breath') {
+    pz.aim.lerp(tmp.set(jack.pos.x, jack.pos.y + 1, jack.pos.z), dt * 1.1);
+    setSpikes(1.3); pz.firing = true;
+    if (pz.stateT > 3.2) { pz.state = 'march'; pz.stateT = 0; pz.firing = false; pz.beam.visible = false; pz.blast.visible = false; pz.mouthGlow.material.opacity = 0; }
+  }
+  if (goal) {
+    const want = Math.atan2(goal.x - pz.pos.x, goal.z - pz.pos.z);
+    let diff = want - pz.yaw; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+    pz.yaw += Math.sign(diff) * Math.min(Math.abs(diff), dt * 1.1);
+  }
+  if (speed > 0) {
+    pz.pos.x = clampWorld(pz.pos.x + Math.sin(pz.yaw) * speed * dt); pz.pos.z = clampWorld(pz.pos.z + Math.cos(pz.yaw) * speed * dt);
+    if (pz.form > 1) keepOnLand(pz.pos);
+    // it stays out of the Last City: the walls are too strong!
+    const r = Math.hypot(pz.pos.x, pz.pos.z), keep = SURV.citySize + (pz.form === 4 ? 12 : 30 * pz.scale);
+    if (r < keep) { pz.pos.x *= keep / r; pz.pos.z *= keep / r; }
+    pz.walkT += dt * speed * 0.18;
+    if (pz.form === 3 && d < 120 && Math.abs(Math.sin(pz.walkT)) < 0.05) camera.position.y += 0.5; // STOMP
+  }
+  pz.pos.y = Math.max(heightAt(pz.pos.x, pz.pos.z), WATER_Y - 1.5) + (pz.form === 4 ? 6 + Math.sin(time * 2) * 1.5 : 0);
+  pz.group.position.copy(pz.pos); pz.group.rotation.y = pz.yaw;
+  const sw = speed > 0 ? Math.sin(pz.walkT) * 0.35 : 0;
+  pz.legs[0].rotation.x = sw; pz.legs[1].rotation.x = -sw;
+  pz.tail.forEach((t, i) => { t.position.x = Math.sin(time * 1.2 + i * 0.5) * i * 0.6; });
+  if (pz.firing) {
+    const from = pz.mouthGlow.getWorldPosition(new THREE.Vector3());
+    const dir = tmp.copy(pz.aim).sub(from).normalize();
+    // the beam stops where it hits the ground
+    let L = 10; while (L < 220) { const px = from.x + dir.x * L, pzz = from.z + dir.z * L, py = from.y + dir.y * L; if (py < heightAt(px, pzz)) break; L += 3; }
+    pz.beam.visible = true; pz.beam.position.copy(from); pz.beam.lookAt(from.clone().add(dir));
+    pz.beam.scale.set(1 + Math.random() * 0.4, 1 + Math.random() * 0.4, L);
+    pz.blast.visible = true; pz.blast.position.copy(from).addScaledVector(dir, L); pz.blast.scale.setScalar(6 + Math.random() * 3);
+    const toJack = new THREE.Vector3(jack.pos.x, jack.pos.y + 1.4, jack.pos.z).sub(from);
+    const along = toJack.dot(dir);
+    const nearBlast = pz.blast.position.distanceTo(jack.pos) < 8;
+    if ((along > 0 && along < L && toJack.addScaledVector(dir, -along).length() < 3.5) || nearBlast) hurtJack(PZ.breathDamage * dt);
+  }
+}
+
 // ---------------------------------------------------------------- CRAWLING CREATURES
 const crawlers = [];
 const CRAWL_INFO = {
@@ -2028,6 +2277,7 @@ function nearestEnemy(p, range, self = null) {
   for (const t of tripods) if (!t.dead && t.state !== 'arrive') check(t.headPos);
   for (const c of crawlers) if (!c.dead) check(new THREE.Vector3(c.pos.x, c.pos.y + c.h * 0.5, c.pos.z));
   if (!lav.dead && lav.awake) check(lav.group.position);
+  if (!pz.dead && pz.state !== 'away') check(new THREE.Vector3(pz.pos.x, pz.pos.y + 18 * pz.scale, pz.pos.z));
   return best;
 }
 const armyBoltMat = new THREE.MeshBasicMaterial({ color: '#9dff5a' });
@@ -2073,7 +2323,7 @@ function updateArmy(dt, time) {
 // ---------------------------------------------------------------- ATTACKS ON THE LAST CITY
 let raidT = 0, raid = null;
 function updateRaid(dt, time) {
-  if (jack.rescued < 2 || creative) return;
+  if (jack.rescued < 2 || creative || cityState.destroyed) return;
   if (!raid) {
     raidT += dt;
     if (raidT > ARMY.attackEvery) {
@@ -2418,12 +2668,14 @@ function renderLab() {
     if (jack.built.has(u.id)) html += `<p>✅ <b>${u.name}</b>: ${u.what}</p>`;
     else html += `<p><button data-build="${u.id}" ${jack.ore < u.ore ? 'disabled' : ''}>Build <b>${u.name}</b> (${u.ore} ore)</button><br><span class="dim">${u.what}</span></p>`;
   }
+  if (cityState.destroyed) html += `<h3>💥 The Last City was destroyed!</h3><button id="rebuild" ${jack.ore < PZ.rebuildCost ? 'disabled' : ''}>🏗️ Rebuild the Last City (${PZ.rebuildCost} ore)</button>`;
   html += `<h3>🪖 Army of the Last City</h3><p>Soldiers: <b>${soldiers.length}</b> (each one needs a rescued survivor: ${jack.rescued} saved)</p>`;
   html += `<button id="train" ${soldiers.length >= jack.rescued || jack.ore < ARMY.trainCost ? 'disabled' : ''}>Train a soldier (${ARMY.trainCost} ore)</button> `;
   if (soldiers.length) html += `<button id="armyMode">${armyMode === 'guard' ? '🛡️ Guarding the city → switch to FOLLOW JACK' : '⚔️ Following Jack → switch to GUARD THE CITY'}</button>`;
   html += `<p class="dim">Resting at camp heals you. Press E or Esc to close.</p><button id="closeLab">Close</button>`;
   $('lab').innerHTML = html;
   $('doResearch')?.addEventListener('click', research);
+  $('rebuild')?.addEventListener('click', () => { rebuildCity(); renderLab(); });
   $('train')?.addEventListener('click', () => { trainSoldier(); renderLab(); });
   $('armyMode')?.addEventListener('click', () => { armyMode = armyMode === 'guard' ? 'follow' : 'guard'; renderLab(); });
   $('closeLab').addEventListener('click', closePanels);
@@ -2691,6 +2943,7 @@ function updateBolts(dt) {
     if (!hit) for (const t of tripods) if (!t.dead && b.mesh.position.distanceTo(t.headPos) < 7) { hit = true; damageTripod(t, b.dmg); }
     if (!hit) for (const c of crawlers) if (!c.dead && b.mesh.position.distanceTo(tmp.set(c.pos.x, c.pos.y + c.h * 0.5, c.pos.z)) < c.r + 1) { hit = true; damageCrawler(c, b.dmg); break; }
     if (!hit && !lav.dead && b.mesh.position.distanceTo(lav.group.position) < 22 * LAVA.size) { hit = true; damageLavanac(b.dmg); }
+    if (!hit && !pz.dead && pz.state !== 'away' && Math.hypot(b.mesh.position.x - pz.pos.x, b.mesh.position.z - pz.pos.z) < Math.max(4, 10 * pz.scale) && b.mesh.position.y < pz.pos.y + 46 * pz.scale + 2) { hit = true; damagePlasmazilla(b.dmg); }
     if (hit || b.life <= 0 || b.mesh.position.y < heightAt(b.mesh.position.x, b.mesh.position.z)) {
       scene.remove(b.mesh); bolts.splice(i, 1);
     }
@@ -2709,6 +2962,10 @@ function updateHUD() {
   const hidden = jack.sneaking && inTallGrass(jack.pos.x, jack.pos.z);
   $('stealth').textContent = hidden ? '🌾 HIDDEN in tall grass' : jack.sneaking ? '🤫 Sneaking' : '';
   $('flash').style.opacity = jack.hurtFlash > 0 ? 0.45 : 0;
+  const cb = $('cityBar');
+  const showCity = (pz.state !== 'away' && !pz.dead) || cityState.destroyed;
+  cb.style.display = showCity ? 'block' : 'none';
+  if (showCity) cb.innerHTML = cityState.destroyed ? '💥 LAST CITY DESTROYED: rebuild it at the Lab!' : `🏰 LAST CITY <span style="display:inline-block;width:160px;height:12px;background:#0007;border-radius:6px;vertical-align:middle;overflow:hidden"><span style="display:block;height:100%;width:${Math.max(0, cityState.hp / PZ.cityHealth * 100)}%;background:${cityState.hp < 30 ? '#ff4040' : '#3cf2ff'}"></span></span>` + (pz.state !== 'away' && !pz.dead ? ` &nbsp;☢️ PLASMAZILLA <span style="display:inline-block;width:120px;height:12px;background:#0007;border-radius:6px;vertical-align:middle;overflow:hidden"><span style="display:block;height:100%;width:${Math.max(0, pz.health / (pz.maxHp || PZ.health) * 100)}%;background:${PZ.plasmaColor}"></span></span> <span style="font-size:12px">${PZ_FORMS[pz.form].name}</span>` : '');
 
   if (!mining) {
     let p = '';
@@ -2757,6 +3014,7 @@ function updateHUD() {
   for (const t of tripods) if (!t.dead && Math.hypot(t.pos.x - jack.pos.x, t.pos.z - jack.pos.z) < 160) dot(t.pos.x, t.pos.z, '#ff2a2a', 6);
   for (const c of crawlers) if (!c.dead && c.state === 'chase') dot(c.pos.x, c.pos.z, '#ff8a3a', 3);
   if (!lav.dead) dot(lav.group.position.x, lav.group.position.z, '#ff9a1c', 7);
+  if (!pz.dead && pz.state !== 'away') dot(pz.pos.x, pz.pos.z, PZ.plasmaColor, 8);
   for (const sv of survivors) if (sv.state === 'hiding' && Math.hypot(sv.pos.x - jack.pos.x, sv.pos.z - jack.pos.z) < 140) dot(sv.pos.x, sv.pos.z, '#ffffff', 4);
   for (const t of titans) if (!t.dead) {
     const d = Math.hypot(t.pos.x - jack.pos.x, t.pos.z - jack.pos.z);
@@ -2799,6 +3057,7 @@ function loop() {
     updateSurvivors(dt, time);
     tripods.forEach(t => updateTripod(t, dt, time));
     updateLavanac(dt, time);
+    updatePlasmazilla(dt, time);
     crawlers.forEach(c => updateCrawler(c, dt, time));
     updateBloop(dt, time);
     updateHunger(dt, time);
@@ -2835,6 +3094,7 @@ const SUMMONS = [
   ['🐕 Titan Dog pack', () => crawlers.find(c => c.kind === 'dog' && !c.leader), (c, x, z) => { crawlers.filter(o => o === c || o.leader === c).forEach((o, i) => { o.dead = false; o.hp = o.info.hp; o.group.rotation.z = 0; o.pos.set(x + i * 5, 0, z); o.home.set(x, 0, z); o.state = 'wander'; }); }],
   ['🐈 Titan Cat', () => crawlers.find(c => c.kind === 'cat'), (c, x, z) => { c.dead = false; c.hp = c.info.hp; c.group.rotation.z = 0; c.pos.set(x, 0, z); c.home.set(x, 0, z); c.state = 'wander'; }],
   ['🦂 Titan Scorpion', () => crawlers.find(c => c.kind === 'scorpion'), (c, x, z) => { c.dead = false; c.hp = c.info.hp; c.group.rotation.z = 0; c.pos.set(x, 0, z); c.home.set(x, 0, z); c.state = 'wander'; }],
+  ['☢️ Plasmazilla', () => pz, (p, x, z) => { pzArrive(3); p.pos.set(x, heightAt(x, z), z); }],
   ['👑 Lavanac', () => lav, (l, x, z) => { l.dead = false; l.health = LAVA.health; l.group.rotation.z = 0; l.group.position.set(x, heightAt(x, z) + 40, z); l.awake = true; }],
 ];
 function summonMenu() {
@@ -2865,7 +3125,7 @@ function saveGame() {
       babyEaten: baby.eaten, babyTamed: baby.tamed, soldiers: soldiers.length, armyMode, tamedTitans: titans.filter(t => t.tamed).length, aquarium: [...aquarium.caught],
       survivors: survivors.map(sv => sv.state === 'home' ? 'home' : 'hiding'),
       facts: FACTS.slice(0, factsKnown).map(f => [f.title, f.text]),
-      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep],
+      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (e) { /* saving isn't allowed here; the game still works */ }
@@ -2885,6 +3145,8 @@ function applySave(d) {
   jack.rescued = survivors.filter(sv => sv.state === 'home').length; growCity();
   for (let i = 0; i < Math.min(d.soldiers || 0, jack.rescued); i++) { jack.ore += ARMY.trainCost; trainSoldier(); }
   if (d.armyMode) armyMode = d.armyMode;
+  if (d.city) { cityState.hp = d.city[0]; cityState.destroyed = d.city[1]; growCity(); }
+  if (d.pzNext != null) pz.nextT = d.pzNext;
   (d.aquarium || []).forEach(addToAquarium);
   titans.slice(0, d.tamedTitans || 0).forEach((t, i) => { t.tamed = true; t.state = 'tamed'; t.beam.visible = false; t.pos.set(CITY_R + 25 + i * 25, 0, CITY_R + 25); });
   if (d.facts && d.facts.length) { FACTS.length = 0; for (const [title, text] of d.facts) FACTS.push({ title, text }); factsKnown = FACTS.length; }

@@ -80,3 +80,14 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - The ANGLER TITAN lives in the trench and lures you with its glowing light. Torpedo it (FIRE) for +4 samples.
 - Controls: WASD/stick swim, look up/down to dive, Space = up, C = down, E at the bubble column = go home.
 - Science pages: pressure and darkness in the deep sea, bioluminescence, anglerfish, shipwreck reefs, the Mariana Trench.
+
+## PLASMAZILLA (Patrick's new boss)
+- "Only comes for the Last City, and he has the power to destroy it." It attacks about 5 minutes after you save your first survivor, then about every 8 minutes.
+- It comes from the SEA and EVOLVES through 4 forms:
+  1. Sea Baby: small, crawls out of the ocean, squirts blood.
+  2. Land Crawler: made it to land, crawls on all fours and bites.
+  3. PLASMAZILLA: huge, stands like a T. rex with a giant tail. Its crystal spikes glow, then it fires a nuclear plasma LASER at the city walls (or at Jack).
+  4. ALIEN: small, floating, glowing antennae, shoots plasma balls.
+- Beat each form to make it evolve early (+2 samples). Beat Form 4 to win (+10 samples).
+- A Last City health bar shows during the attack. If it hits 0, the walls crumble; rebuild at the Lab for 20 ore.
+- Science pages: horned lizards squirt blood, Tiktaalik crawled onto land, metamorphosis, plasma is the 4th state of matter.
