@@ -2196,25 +2196,35 @@ const turtles = [];
     scene.add(g); turtles.push({ g, a, sp: rand(0.004, 0.01) * (Math.random() < 0.5 ? 1 : -1) });
   }
 }
-// THE PELICAN: a giant rescue ship shaped like a pelican
+// THE PELICAN: a giant rescue plane from the FUTURE (Patrick: not a bird!)
 const pelican = { g: new THREE.Group(), at: null, props: [] };
 {
-  const g = pelican.g, white = new THREE.MeshLambertMaterial({ color: '#f4f4f0', flatShading: true }), gray = new THREE.MeshLambertMaterial({ color: '#9aa3ad', flatShading: true });
-  const orange = new THREE.MeshLambertMaterial({ color: '#ff9f43', flatShading: true }), dark = new THREE.MeshLambertMaterial({ color: '#2b2f36' });
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(5, 26, 8, 14), white); body.rotation.x = Math.PI / 2; body.position.y = 7; g.add(body);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(4.5, 12, 10), white); head.position.set(0, 11, 17); g.add(head);
-  const beak = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.2, 16), orange); beak.position.set(0, 10, 27); g.add(beak);
-  const pouch = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshLambertMaterial({ color: '#ffb36b', flatShading: true })); pouch.scale.set(1.6, 2.4, 7); pouch.position.set(0, 7.5, 26); g.add(pouch);
-  const eyeW = new THREE.MeshBasicMaterial({ color: '#111' });
-  for (const sx of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.6, 8, 6), eyeW); e.position.set(sx * 3.6, 12.5, 19); g.add(e); }
+  const g = pelican.g, hull = new THREE.MeshStandardMaterial({ color: '#e8eef5', metalness: 0.25, roughness: 0.35, flatShading: true }), trim = new THREE.MeshStandardMaterial({ color: '#2b3440', metalness: 0.7, roughness: 0.4, flatShading: true });
+  const glow = new THREE.MeshBasicMaterial({ color: '#39e6ff' }), glass = new THREE.MeshBasicMaterial({ color: '#7ff3ff', transparent: true, opacity: 0.85 }), fire = new THREE.MeshBasicMaterial({ color: '#4fc3ff', transparent: true, opacity: 0.8 });
+  // long sleek body with a pointy nose
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(4.5, 24, 8, 12), hull); body.rotation.x = Math.PI / 2; body.scale.set(1.2, 1, 0.8); body.position.y = 8; g.add(body);
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(4.2, 14, 12), hull); nose.rotation.x = Math.PI / 2; nose.scale.set(1.2, 1, 0.75); nose.position.set(0, 8, 23); g.add(nose);
+  const cockpit = new THREE.Mesh(new THREE.SphereGeometry(3, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), glass); cockpit.scale.set(1, 0.7, 2.4); cockpit.position.set(0, 11, 13); g.add(cockpit);
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(11.2, 0.5, 30), glow); stripe.position.set(0, 8, 0); g.add(stripe);
+  // swept-back delta wings
   for (const sx of [-1, 1]) {
-    const wing = new THREE.Mesh(new THREE.BoxGeometry(36, 1, 9), white); wing.position.set(sx * 21, 9, 2); wing.rotation.z = sx * 0.06; g.add(wing);
-    const tip = new THREE.Mesh(new THREE.BoxGeometry(7, 1.1, 9.2), dark); tip.position.set(sx * 37, 10, 2); g.add(tip);
-    for (const k of [12, 24]) { const eng = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 6, 10), gray); eng.rotation.x = Math.PI / 2; eng.position.set(sx * k, 7.5, 5); g.add(eng); const pr = new THREE.Mesh(new THREE.BoxGeometry(7, 0.4, 0.4), dark); pr.position.set(sx * k, 7.5, 8.2); g.add(pr); pelican.props.push(pr); }
+    const shape = new THREE.Shape(); shape.moveTo(0, 10); shape.lineTo(34, -10); shape.lineTo(34, -15); shape.lineTo(0, -14); shape.closePath();
+    const wg = new THREE.ExtrudeGeometry(shape, { depth: 1.2, bevelEnabled: false }); wg.rotateX(-Math.PI / 2);
+    const wing = new THREE.Mesh(wg, hull); wing.scale.x = sx; wing.position.set(sx * 4, 7, 0); wing.rotation.z = -sx * 0.08; g.add(wing);
+    const edge = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.6, 6), glow); edge.position.set(sx * 38, 8.8, 12.5); g.add(edge);
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.8, 9, 7), trim); fin.position.set(sx * 38, 12, 12.5); fin.rotation.z = sx * 0.25; g.add(fin);
+    // jet engines with glowing turbines
+    for (const k of [11, 22]) {
+      const eng = new THREE.Mesh(new THREE.CylinderGeometry(2, 1.6, 9, 12), trim); eng.rotation.x = Math.PI / 2; eng.position.set(sx * k, 6, 1 - k * 0.3); g.add(eng);
+      const tur = new THREE.Mesh(new THREE.TorusGeometry(1.3, 0.35, 6, 12), glow); tur.position.set(sx * k, 6, -3.6 - k * 0.3); g.add(tur); pelican.props.push(tur);
+      const jet = new THREE.Mesh(new THREE.ConeGeometry(1.4, 6, 10), fire); jet.rotation.x = -Math.PI / 2; jet.position.set(sx * k, 6, -7.5 - k * 0.3); g.add(jet);
+    }
   }
-  const tail = new THREE.Mesh(new THREE.BoxGeometry(14, 1, 6), white); tail.position.set(0, 9, -17); g.add(tail);
-  const fin = new THREE.Mesh(new THREE.BoxGeometry(1, 8, 6), white); fin.position.set(0, 13, -17); g.add(fin);
-  for (const [lx, lz] of [[-4, 8], [4, 8], [0, -10]]) { const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 3), dark); leg.position.set(lx, 1.5, lz); g.add(leg); }
+  // twin tail fins + rocket boosters
+  for (const sx of [-1, 1]) { const tf = new THREE.Mesh(new THREE.BoxGeometry(0.8, 10, 7), hull); tf.position.set(sx * 3.5, 14, -15); tf.rotation.z = sx * 0.35; g.add(tf); }
+  for (const sx of [-1, 1]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 4, 12), trim); b.rotation.x = Math.PI / 2; b.position.set(sx * 2.5, 8, -20); g.add(b); const f = new THREE.Mesh(new THREE.ConeGeometry(1.5, 7, 10), fire); f.rotation.x = -Math.PI / 2; f.position.set(sx * 2.5, 8, -25); g.add(f); }
+  // landing skids
+  for (const sx of [-1, 1]) { const sk = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.8, 22), trim); sk.position.set(sx * 4, 0.6, 2); g.add(sk); for (const z of [-6, 10]) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.5, 3.5, 0.5), trim); st.position.set(sx * 4, 2.5, z); g.add(st); } }
   g.traverse(o => { if (o.isMesh) o.castShadow = true; });
   g.visible = false; scene.add(g);
 }
@@ -2262,7 +2272,7 @@ const lavaBombsCol = '#ff5a1f';
 function updateEruption(dt, time) {
   // turtles wander the beach
   for (const t of turtles) { t.a += t.sp * dt * 10; const r = ISL.R - 70; t.g.position.set(ISL.x + Math.cos(t.a) * r, 0, ISL.z + Math.sin(t.a) * r); t.g.position.y = Math.max(islandHeight(t.g.position.x, t.g.position.z), WATER_Y + 0.3); t.g.rotation.y = -t.a + (t.sp > 0 ? 0 : Math.PI); }
-  if (pelican.g.visible) pelican.props.forEach(p => { p.rotation.z += dt * (pelFlight ? 40 : 6); });
+  if (pelican.g.visible) pelican.props.forEach(p => { p.rotation.z += dt * (pelFlight ? 20 : 4); p.scale.setScalar(1 + Math.sin(performance.now() * 0.01) * 0.12); });
   // countdown to the eruption
   if (!story.evacuated && !story.erupting && !creative) {
     if (story.eruptT < 0 && jack.rescued >= ERUPT.startAfterSurvivors) { story.eruptT = ERUPT.warningTime; toast('🌋 The ground is rumbling... the volcano is waking up!', 5); }
