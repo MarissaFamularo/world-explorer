@@ -137,3 +137,7 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - Creative mode: "🌀 Fall into Hollow Earth!".
 - Science: people once believed Earth was hollow. The real Earth has a crust, a mantle, and an iron core about as hot as the Sun's surface. Scientists learned this from earthquake waves.
 - THE GLOWING MOTH (Patrick's idea): a giant friendly moth with glowing wings flies loops over Hollow Earth, lighting up the ground. Stand under its falling glowing dust to heal. Science: moths use the Moon to find their way; the Atlas moth has wings as wide as a dinner plate.
+- THE TECH VAULT + TRIPOD WRECK (Patrick's idea): an old vault in Hollow Earth (yellow radar dot) next to a giant crashed, smoking tripod wreck.
+  - MECH TECH: the Striker Titan becomes MARK 2 (blue lights, double cannon power, faster shots, stronger armor). Builds the mech if you didn't have it.
+  - TRIPOD TECH (in the wreck): Jack's blasters shoot big RED TRIPOD LASERS, faster and 2.5x stronger.
+  - Science: reverse engineering = taking something apart to learn how it works.

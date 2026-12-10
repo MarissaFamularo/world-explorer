@@ -2427,6 +2427,7 @@ function rebuildHaven() {
 function updateHaven(dt, time) {
   updateHollow(dt, time);
   updateMoth(dt, time);
+  updateVault(dt, time);
   if (!story.evacuated || havenState.safe) return;
   if (havenState.warn < 0 && !havenState.destroyed && pz.target !== 'haven' && !creative && (pz.state === 'away' || pz.state === 'frozen') && jack.pos.x > 2400 && !pelFlight) {
     havenState.t += dt;
@@ -2551,7 +2552,8 @@ function updateHollow(dt, time) {
     if (T > 3 && !cineBars.cap.textContent.startsWith('TITANS')) { setCine(true, 'TITANS... EVERYWHERE!!!'); playRoar(0.7); roarShake = 2; }
     if (T > 7) {
       cine = null; setCine(false);
-      toast('🌀 New Haven fell into <b>HOLLOW EARTH</b>! There is a sun in the middle, the sky is made of rock... and TITANS are everywhere! New Haven is still safe: titans can’t see you near it. (The purple portal goes back up.)', 10);
+      setTimeout(() => toast('🔧 Scientists in New Haven picked up a signal: there is a VAULT with old <b>MECH TECH</b> and <b>TRIPOD TECH</b> somewhere in Hollow Earth! (yellow dot on the radar)', 7), 11000);
+    toast('🌀 New Haven fell into <b>HOLLOW EARTH</b>! There is a sun in the middle, the sky is made of rock... and TITANS are everywhere! New Haven is still safe: titans can’t see you near it. (The purple portal goes back up.)', 10);
       if (!seenDeep.has('hollow')) { seenDeep.add('hollow'); FACTS.push({ title: '🌀 Hollow Earth', text: 'Long ago, some people believed the Earth was HOLLOW, with a little sun inside! Scientists found out the real Earth is solid: a rocky <b>crust</b>, a hot <b>mantle</b>, and an iron <b>core</b> in the middle that is about as hot as the surface of the Sun! They learned it by listening to earthquake waves travel through the planet.' }); factsKnown = FACTS.length; }
     }
   }
@@ -2614,6 +2616,69 @@ function updateMoth(dt, time) {
     factsKnown = FACTS.length;
   }
   if (dist < 35) jack.health = Math.min(jack.maxHealth, jack.health + 12 * dt);
+}
+// THE TECH VAULT (Patrick: "they find a mech tech and tripod tech")
+const techs = { mech: false, tripod: false };
+const VAULT = new THREE.Vector3(HOL.x + 170, 0, HOL.z - 110);
+const techItems = [], vaultSmoke = [];
+{
+  const vy = hollowHeight(VAULT.x, VAULT.z);
+  const stone = new THREE.MeshLambertMaterial({ color: '#4a4f5a', flatShading: true }), metal = new THREE.MeshLambertMaterial({ color: '#7a8290', flatShading: true });
+  const vault = new THREE.Group(); vault.position.set(VAULT.x, vy, VAULT.z); hollowGroup.add(vault);
+  const floor = new THREE.Mesh(new THREE.CylinderGeometry(26, 28, 2, 8), stone); floor.position.y = 0.5; vault.add(floor);
+  for (let i = 0; i < 8; i++) { // broken pillars around it
+    const a = i / 8 * Math.PI * 2, h = i % 3 === 0 ? 6 : 16;
+    const pl = new THREE.Mesh(new THREE.BoxGeometry(3, h, 3), stone); pl.position.set(Math.cos(a) * 22, h / 2 + 1, Math.sin(a) * 22); pl.rotation.z = i % 3 === 0 ? 0.3 : 0; vault.add(pl);
+  }
+  const lines = new THREE.Mesh(new THREE.RingGeometry(10, 11, 8), new THREE.MeshBasicMaterial({ color: '#ffd23f', side: THREE.DoubleSide })); lines.rotation.x = -Math.PI / 2; lines.position.y = 1.6; vault.add(lines);
+  // a wrecked old tripod leg and a broken mech arm lying around
+  { // THE TRIPOD WRECK (Patrick): a giant crashed tripod, cracked open, still smoking
+    const rust = new THREE.MeshLambertMaterial({ color: '#7a3a2a', flatShading: true }), burnt = new THREE.MeshLambertMaterial({ color: '#2a1512', flatShading: true });
+    const wreck = new THREE.Group(); wreck.position.set(16, 0, -8); wreck.rotation.set(0.15, -0.6, 0.55); vault.add(wreck);
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(10, 14, 10, 0, Math.PI * 1.55, 0, Math.PI / 2), rust); dome.position.y = 2; wreck.add(dome);
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(12, 10, 3, 14, 1, false, 0, Math.PI * 1.6), burnt); rim.position.y = 1; wreck.add(rim);
+    const deadEye = new THREE.Mesh(new THREE.SphereGeometry(2.2, 10, 8), new THREE.MeshLambertMaterial({ color: '#3a0a0a' })); deadEye.position.set(0, 1, 11); wreck.add(deadEye);
+    for (const [x, z, ry, rz] of [[-22, 14, 0.3, 1.45], [8, 26, -0.9, 1.4], [-30, -10, 1.2, 1.5]]) { // broken legs lying on the ground
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.3, 26, 7), burnt); leg.position.set(x, 1.2, z); leg.rotation.set(0, ry, rz); vault.add(leg);
+      const leg2 = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.9, 20, 7), rust); leg2.position.set(x + Math.cos(ry) * 18, 1, z - Math.sin(ry) * 18); leg2.rotation.set(0.3, ry + 0.8, rz); vault.add(leg2);
+    }
+    // smoke
+    const smokeM = new THREE.MeshLambertMaterial({ color: '#555', transparent: true, opacity: 0.5 });
+    for (let k = 0; k < 6; k++) { const sm = new THREE.Mesh(new THREE.SphereGeometry(2 + k * 0.7, 8, 6), smokeM); sm.position.set(16 + Math.sin(k) * 2, 10 + k * 4.5, -8 + Math.cos(k) * 2); vault.add(sm); vaultSmoke.push(sm); }
+  }
+  const arm = new THREE.Mesh(new THREE.BoxGeometry(4, 4, 16), metal); arm.position.set(14, 3, 10); arm.rotation.y = 0.6; vault.add(arm);
+  for (const [id, dx, col, label] of [['mech', -6, '#ff8a1c', 'MECH TECH'], ['tripod', 9, '#ff2e3a', 'TRIPOD TECH']]) {
+    const ped = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2, 3, 8), metal); ped.position.set(dx, 3, 0); vault.add(ped);
+    const item = new THREE.Group(); item.position.set(dx, 7, 0); vault.add(item);
+    const glowM = new THREE.MeshBasicMaterial({ color: col });
+    if (id === 'mech') { const gear = new THREE.Mesh(new THREE.TorusGeometry(1.4, 0.5, 6, 8), glowM); item.add(gear); for (let k = 0; k < 8; k++) { const t = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.8), glowM); t.position.set(Math.cos(k * 0.785) * 2, Math.sin(k * 0.785) * 2, 0); item.add(t); } }
+    else { const eye = new THREE.Mesh(new THREE.SphereGeometry(1.3, 12, 10), glowM); item.add(eye); for (let k = 0; k < 3; k++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 3.2, 5), glowM); const a = k * 2.094; l.position.set(Math.cos(a) * 0.9, -1.6, Math.sin(a) * 0.9); l.rotation.set(Math.sin(a) * 0.4, 0, -Math.cos(a) * 0.4); item.add(l); } }
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 40, 12, 1, true), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false })); beam.position.set(dx, 22, 0); vault.add(beam);
+    techItems.push({ id, item, beam, label, pos: new THREE.Vector3(VAULT.x + dx, vy, VAULT.z) });
+  }
+}
+let vaultSeen = false;
+function nearTech() {
+  if (!story.fell || piloting || riding || jack.dead) return null;
+  return techItems.find(t => !techs[t.id] && Math.hypot(jack.pos.x - t.pos.x, jack.pos.z - t.pos.z) < 5) || null;
+}
+function grabTech(t, quiet = false) {
+  techs[t.id] = true; t.item.visible = false; t.beam.visible = false;
+  if (t.id === 'mech') {
+    if (!jack.built.has('mech')) build_('mech');
+    if (mech.glow) mech.glow.color.set('#39e6ff'); mechBoltMat.color.set('#39e6ff');
+    if (!quiet) toast('🤖⚡ You got the <b>MECH TECH</b>! The Striker Titan is upgraded to <b>MARK 2</b>: DOUBLE cannon power, faster shots and stronger armor! (Its lights are blue now.)', 8);
+  } else {
+    if (!jack.built.has('suit')) build_('suit');
+    boltMat.color.set('#ff2e3a'); boltGeo.scale(1.6, 1.6, 1.6);
+    if (!quiet) toast('🔴⚡ You got the <b>TRIPOD TECH</b>! Your blasters now shoot RED TRIPOD LASERS: faster and 2.5 times stronger!', 8);
+  }
+  if (!quiet && !seenDeep.has('tech')) { seenDeep.add('tech'); FACTS.push({ title: '🔧 The Tech Vault', text: 'Deep in Hollow Earth, an old vault held MECH TECH, and a crashed tripod wreck held TRIPOD TECH. Real engineers do this too: it’s called <b>reverse engineering</b>. You take something apart to learn how it works, then use the idea to build something new!' }); factsKnown = FACTS.length; }
+}
+function updateVault(dt, time) {
+  vaultSmoke.forEach((m, k) => { m.position.y += dt * 2; if (m.position.y > 40) m.position.y = 10; m.position.x += Math.sin(time + k) * dt; });
+  for (const t of techItems) if (t.item.visible) { t.item.rotation.y += dt * 1.5; t.item.position.y = 7 + Math.sin(time * 2) * 0.6; }
+  if (!vaultSeen && story.fell && !cine && Math.hypot(jack.pos.x - VAULT.x, jack.pos.z - VAULT.z) < 90) { vaultSeen = true; toast('🔧 A strange old VAULT... with a giant crashed <b>TRIPOD WRECK</b> next to it! Something is glowing inside... (yellow dot on the radar)', 6); }
 }
 function hollowCamera() {
   const T = cine.t;
@@ -2912,7 +2977,7 @@ const mech = { group: new THREE.Group(), legs: [], arms: [], walkT: 0, cannonSid
   const plate = new THREE.MeshLambertMaterial({ color: MECH.color, flatShading: true });
   const dark = new THREE.MeshLambertMaterial({ color: '#2b2f36', flatShading: true });
   const accent = new THREE.MeshLambertMaterial({ color: '#c23b2b', flatShading: true });
-  const glow = new THREE.MeshBasicMaterial({ color: MECH.glowColor });
+  const glow = new THREE.MeshBasicMaterial({ color: MECH.glowColor }); mech.glow = glow;
   const g = mech.group;
   const box = (w, h, d, m, x, y, z, parent = g) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); parent.add(b); return b; };
   // hips + torso
@@ -2982,13 +3047,13 @@ function updateMechBody(moving, sprint, time) {
 const mechBoltGeo = new THREE.SphereGeometry(0.9, 10, 8), mechBoltMat = new THREE.MeshBasicMaterial({ color: MECH.glowColor });
 function mechFire() {
   if (jack.dead || jack.fireCooldown > 0) return;
-  jack.fireCooldown = 0.35;
+  jack.fireCooldown = techs.mech ? 0.2 : 0.35;
   mech.cannonSide *= -1;
   const dir = new THREE.Vector3(); camera.getWorldDirection(dir);
   const from = new THREE.Vector3(mech.cannonSide * 4.6 * MECH.size, 17.8 * MECH.size, 4 * MECH.size).applyAxisAngle(new THREE.Vector3(0, 1, 0), jack.yaw).add(jack.pos);
   const b = new THREE.Mesh(mechBoltGeo, mechBoltMat);
   b.position.copy(from); scene.add(b);
-  bolts.push({ mesh: b, vel: dir.multiplyScalar(120), life: 2, dmg: MECH.cannonDamage });
+  bolts.push({ mesh: b, vel: dir.multiplyScalar(120), life: 2, dmg: MECH.cannonDamage * (techs.mech ? 2 : 1) });
 }
 
 // ---------------------------------------------------------------- THE ARMY (Patrick: "make a military to fight back and save the Last City")
@@ -3016,6 +3081,7 @@ function nearestEnemy(p, range, self = null) {
   for (const t of tripods) if (!t.dead && t.state !== 'arrive') check(t.headPos);
   for (const c of crawlers) if (!c.dead) check(new THREE.Vector3(c.pos.x, c.pos.y + c.h * 0.5, c.pos.z));
   if (!lav.dead && lav.awake) check(lav.group.position);
+  if (story.fell && (!techs.mech || !techs.tripod)) dot(VAULT.x, VAULT.z, '#ffd23f', 6);
   if (!pz.dead && pz.state !== 'away' && pz.state !== 'frozen' && pz.state !== 'waking') check(new THREE.Vector3(pz.pos.x, pz.pos.y + 18 * pz.scale, pz.pos.z));
   return best;
 }
@@ -3339,6 +3405,7 @@ function action() {
   if (riding) { if (clock.elapsedTime > (riding.tamedAt || 0) + 3) dismount(); return; }
   if (piloting) { exitMech(); return; }
   if (!riding && !piloting) { const sv = nearSurvivor(); if (sv) { sv.state = 'follow'; toast(`🧑 "${sv.line}" A survivor is following you! Bring them to the <b>Last City</b>.`, 4); return; } }
+  const tk = nearTech(); if (tk) { grabTech(tk); return; }
   if (nearMech()) { enterMech(); return; }
   if (nearRocket()) { launch(); return; }
   if (nearCamp()) { openLab(); return; }
@@ -3378,7 +3445,7 @@ function fire() {
   const b = new THREE.Mesh(boltGeo, boltMat);
   b.position.copy(jack.pos).add(new THREE.Vector3(0, 2, 0));
   scene.add(b);
-  bolts.push({ mesh: b, vel: dir.multiplyScalar(90), life: 1.6, dmg: POWER_SUIT.blasterDamage });
+  bolts.push({ mesh: b, vel: dir.multiplyScalar(techs.tripod ? 130 : 90), life: 1.6, dmg: POWER_SUIT.blasterDamage * (techs.tripod ? 2.5 : 1) });
 }
 
 // ---------------------------------------------------------------- lab (research + build)
@@ -3649,7 +3716,7 @@ function hurtJack(n) {
   if (jack.dead || creative) return;
   if (jack.inSea && !seaHurt) return; // nothing on land can reach you deep in the sea
   if (jack.inSea) n *= SUB.armor;
-  if (piloting) n *= MECH.armor;
+  if (piloting) n *= MECH.armor * (techs.mech ? 0.5 : 1);
   if (riding) n *= 0.5;
   jack.health -= n; jack.hurtFlash = 0.25;
   if (jack.health <= 0) {
@@ -3731,6 +3798,7 @@ function updateHUD() {
     else if (riding) p = '🦎 Riding YOUR Grass Titan! Click/FIRE = mouth laser · E = hop off';
     else if (nearTamedTitan()) p = 'Press E (✋) to climb on and RIDE your titan! 🦎';
     else if (piloting) p = `🤖 Piloting the ${MECH.name}! Click/FIRE = cannons · E = climb out`;
+    else if (nearTech()) p = nearTech().id === 'mech' ? 'Press E (✋) to take the MECH TECH! 🤖' : 'Press E (✋) to take the TRIPOD TECH! 🔴';
     else if (nearMech()) p = `Press E (✋) to climb into the ${MECH.name}! 🤖`;
     else if (nearRocket()) p = jack.inSpace ? 'Press E (✋) to fly the rocket HOME 🌍' : 'Press E (✋) to LAUNCH to space! 🚀';
     else if (nearCamp()) p = 'Press E (✋) for the Lab';
@@ -3903,7 +3971,7 @@ function saveGame() {
       babyEaten: baby.eaten, babyTamed: baby.tamed, soldiers: soldiers.length, armyMode, tamedTitans: titans.filter(t => t.tamed).length, aquarium: [...aquarium.caught],
       survivors: survivors.map(sv => sv.state === 'home' || sv.state === 'island' ? sv.state : 'hiding'),
       facts: FACTS.slice(0, factsKnown).map(f => [f.title, f.text]),
-      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
+      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, techs: [techs.mech, techs.tripod], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (e) { /* saving isn't allowed here; the game still works */ }
@@ -3927,6 +3995,7 @@ function applySave(d) {
   if (d.armyMode) armyMode = d.armyMode;
   if (d.dayT != null) dayNight.t = d.dayT;
   if (d.havenSafe) havenState.safe = true;
+  if (d.techs) { if (d.techs[0]) grabTech(techItems[0], true); if (d.techs[1]) grabTech(techItems[1], true); }
   if (d.evacuated) { story.evacuated = true; story.eruptT = -1; parkPelican(d.pelicanAt || 'island'); buildIslandCity(); if (d.fell) dropHaven(); }
   if (d.pzStory) { pzStory.beaten = d.pzStory[0]; pzStory.cloneBeaten = d.pzStory[1]; if (pzStory.beaten && !pzStory.cloneBeaten) setupFrozenClone(); else if (pzStory.cloneBeaten) pzGoAway(1e9); }
   (d.outposts || []).forEach(n => { const o = outposts.find(o => o.name === n); if (o) buildOutpost(o, true); });
