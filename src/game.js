@@ -1892,6 +1892,7 @@ function damagePlasmazilla(n) {
     } else {
       pz.dead = true; pz.deadT = 0; pz.beam.visible = false; pz.blast.visible = false; setSpikes(0);
       jack.samples += 10;
+      if (ape.powerhouse && story.fell && !story.future && !linked && !creative) { story.futureT = 12; setTimeout(() => toast(`🦍🦾 ${APE.name} and Jack beat <b>PLASMAZILLA, KING OF THE TITANS</b>! Everyone is safe... for now.`, 8), 2500); }
       if (pz.clone && pz.target === 'haven') { pzStory.cloneBeaten = true; havenState.safe = true; if (!story.fell) story.fallT = HOLLOW.fallAfter; toast('🏆🏝️ YOU SAVED <b>NEW HAVEN</b>! The Plasmazilla Clone is beaten for good! The survivors are cheering! +10 samples', 8); }
       else if (pz.clone) { pzStory.cloneBeaten = true; toast('🏆🧊 YOU BEAT THE <b>PLASMAZILLA CLONE</b>! The Last City is safe for good! +10 samples', 8); }
       else { pzStory.beaten = true; toast('🏆 YOU BEAT ALL 4 FORMS OF <b>PLASMAZILLA</b>! The Last City is SAFE! +10 samples ☢️ ...but scientists say something is hiding in the ice of the Frozen Land... 🧊', 9); }
@@ -2215,7 +2216,7 @@ function updateOutposts(dt, time) {
 }
 
 // ---------------------------------------------------------------- VOLCANO ERUPTION + THE PELICAN + THE NEW ISLAND (Patrick's idea)
-const story = { eruptT: -1, erupting: false, evacuated: false, islandBuilt: false, bombT: 0, fell: false, fallT: -1 };
+const story = { eruptT: -1, erupting: false, evacuated: false, islandBuilt: false, bombT: 0, fell: false, fallT: -1, future: false, futureT: -1 };
 const ashSky = new THREE.Color('#5a2c1c');
 const PELPAD_MAIN = new THREE.Vector3(SURV.citySize + 40, 0, 0), PELPAD_ISL = new THREE.Vector3(ISL.x - 70, 0, ISL.z);
 const ISL_LAB = new THREE.Vector3(ISL.x + 12, 0, ISL.z - 14);
@@ -2472,6 +2473,7 @@ function updateHaven(dt, time) {
   updateMoth(dt, time);
   updateVault(dt, time);
   updateApe(dt, time);
+  updateFuture(dt, time);
   if (!story.evacuated || havenState.safe) return;
   if (havenState.warn < 0 && !havenState.destroyed && pz.target !== 'haven' && !creative && (pz.state === 'away' || pz.state === 'frozen') && jack.pos.x > 2400 && !pelFlight) {
     havenState.t += dt;
@@ -2844,9 +2846,63 @@ function updateApe(dt, time) {
   if (g.parent === hollowGroup && !inHollowAt(ape.pos.x, ape.pos.z)) { hollowGroup.remove(g); scene.add(g); }
   else if (g.parent !== hollowGroup && inHollowAt(ape.pos.x, ape.pos.z)) { scene.remove(g); hollowGroup.add(g); }
 }
+// ---------------------------------------------------------------- THE FUTURE + THE SUPERNOVA (Patrick: "Jack is now 22 in the future and a supernova is happening")
+const nova = new THREE.Group();
+{
+  const glow = (r, c, o) => new THREE.Mesh(new THREE.SphereGeometry(r, 24, 16), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, fog: false, depthWrite: false }));
+  nova.add(glow(14, '#ffffff', 1), glow(30, '#fff3b0', 0.55), glow(55, '#ff9a3c', 0.28), glow(95, '#c06bff', 0.14));
+  // light rays
+  const rayM = new THREE.MeshBasicMaterial({ color: '#fff6d0', transparent: true, opacity: 0.35, fog: false, depthWrite: false, side: THREE.DoubleSide });
+  for (let i = 0; i < 8; i++) { const r = new THREE.Mesh(new THREE.PlaneGeometry(6, 260), rayM); r.rotation.z = i * Math.PI / 8; nova.add(r); }
+  nova.visible = false; scene.add(nova);
+}
+const novaSky = new THREE.Color('#ffb38a');
+function goFuture(quiet = false) {
+  story.future = true; story.futureT = -1;
+  jack.group.scale.set(1.15, 1.15, 1.15); jack.age = 22;
+  nova.visible = true;
+  if (!quiet && !seenDeep.has('nova')) { seenDeep.add('nova'); FACTS.push({ title: '💥 Supernova', text: 'A <b>supernova</b> is when a GIANT star runs out of fuel and EXPLODES! For a few weeks it can shine brighter than a whole galaxy of stars. Supernovas make lots of the stuff we are made of: the iron in your blood and the calcium in your bones came from stars that exploded long, long ago. Real life: a red star called <b>Betelgeuse</b> will go supernova someday!' }); factsKnown = FACTS.length; }
+}
+function updateFuture(dt, time) {
+  if (story.futureT > 0) {
+    story.futureT -= dt;
+    if (story.futureT <= 0) {
+      cine = { kind: 'future', t: 0 }; fader.style.background = '#000'; fader.style.opacity = 1; setCine(true, '');
+    }
+  }
+  if (cine && cine.kind === 'future') {
+    const T = (cine.t += dt);
+    if (T > 0.8 && !cine.a) { cine.a = true; setCine(true, '⏩ 14 YEARS LATER...'); }
+    if (T > 3.5 && !cine.b) { cine.b = true; goFuture(); fader.style.opacity = 0; setCine(true, 'Jack Cooper is 22 years old now.'); }
+    if (T > 6.5 && !cine.c) { cine.c = true; setCine(true, '...and something is happening in the sky...'); }
+    if (T > 9 && !cine.d) { cine.d = true; setCine(true, '💥 A SUPERNOVA!!! 💥'); roarShake = 1.5; flashNova = 1; }
+    if (T > 13) {
+      cine = null; setCine(false); fader.style.background = '#e8c8ff';
+      toast('💥⭐ A <b>SUPERNOVA</b>! A giant star far away EXPLODED, and now it lights up the sky, even in the daytime! Jack is 22 now... what will happen next? 📖 (J)', 10);
+    }
+  }
+  if (story.future) {
+    // it sits far up in the sky (like the moon), and slowly pulses
+    const inHollow = inHollowAt(jack.pos.x, jack.pos.z);
+    nova.position.set(camera.position.x + 420, camera.position.y + 520, camera.position.z - 640);
+    nova.lookAt(camera.position);
+    const pulse = 2.2 * (1 + Math.sin(time * 1.3) * 0.06) + (flashNova > 0 ? flashNova * 3 : 0);
+    nova.scale.setScalar(pulse); nova.children.forEach((c, i) => { if (i >= 4) c.rotation.z += dt * 0.05 * (i % 2 ? 1 : -1); });
+    nova.visible = !jack.inSea && !inHollow;
+    if (!jack.inSpace && !jack.inSea && !inHollow) { scene.background.lerp(novaSky, 0.35 + flashNova * 0.4); scene.fog.color.lerp(novaSky, 0.2); }
+    flashNova = Math.max(0, flashNova - dt * 0.5);
+  }
+}
+let flashNova = 0;
 function hollowCamera() {
   const T = cine.t;
-  if (cine.kind === 'powerhouse') {
+  if (cine.kind === 'future') {
+    const T = cine.t;
+    const orbit = T * 0.25;
+    camera.position.set(jack.pos.x + Math.sin(orbit) * (6 + Math.max(0, T - 3.5)), jack.pos.y + 3.2, jack.pos.z + Math.cos(orbit) * (6 + Math.max(0, T - 3.5)));
+    if (T < 6.5) camera.lookAt(jack.pos.x, jack.pos.y + 2.6, jack.pos.z);
+    else { const k = Math.min(1, (T - 6.5) / 2.5); camera.lookAt(jack.pos.x + 420 * k, jack.pos.y + 2.5 + 520 * k, jack.pos.z - 640 * k); }
+  } else if (cine.kind === 'powerhouse') {
     const a = ape.yaw + 0.9;
     camera.position.set(ape.pos.x + Math.sin(a) * 70, ape.pos.y + 30 + (roarShake > 0 ? rand(-0.8, 0.8) : 0), ape.pos.z + Math.cos(a) * 70);
     camera.lookAt(ape.pos.x, ape.pos.y + 22, ape.pos.z);
@@ -4116,6 +4172,7 @@ function startCreative() {
 const SUMMONS = [
   ['🦍 ATLAS the Giant Ape (with Powerhouse)', () => null, () => { const x = jack.pos.x - Math.sin(camYaw) * 30, z = jack.pos.z - Math.cos(camYaw) * 30; ape.pos.set(x, heightAt(x, z), z); ape.g.visible = true; ape.friend = true; if (!ape.powerhouse) attachPowerhouse(); }],
   ['🧬 TITAN LINK: become Plasmazilla!', () => null, () => startLink()],
+  ['⏩ Jump to the FUTURE (Jack is 22)', () => null, () => { if (!story.future) { story.futureT = 0.1; } }],
   ['🦎 Grass Titan', () => titans.find(t => !t.dead) || titans[0], (t, x, z) => { t.dead = false; t.health = GRASS_TITAN.health; t.group.rotation.z = 0; t.pos.set(x, heightAt(x, z), z); t.state = 'wander'; }],
   ['🔴 Mars Tripod', () => tripods[0], (t, x, z) => { t.dead = false; t.health = TRI.health; t.group.rotation.z = 0; t.pos.set(x, heightAt(x, z), z); t.alt = 200; t.state = 'arrive'; }],
   ['🐕 Titan Dog pack', () => crawlers.find(c => c.kind === 'dog' && !c.leader), (c, x, z) => { crawlers.filter(o => o === c || o.leader === c).forEach((o, i) => { o.dead = false; o.hp = o.info.hp; o.group.rotation.z = 0; o.pos.set(x + i * 5, 0, z); o.home.set(x, 0, z); o.state = 'wander'; }); }],
@@ -4166,7 +4223,7 @@ function saveGame() {
       babyEaten: baby.eaten, babyTamed: baby.tamed, soldiers: soldiers.length, armyMode, tamedTitans: titans.filter(t => t.tamed).length, aquarium: [...aquarium.caught],
       survivors: survivors.map(sv => sv.state === 'home' || sv.state === 'island' ? sv.state : 'hiding'),
       facts: FACTS.slice(0, factsKnown).map(f => [f.title, f.text]),
-      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
+      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (e) { /* saving isn't allowed here; the game still works */ }
@@ -4190,6 +4247,7 @@ function applySave(d) {
   if (d.armyMode) armyMode = d.armyMode;
   if (d.dayT != null) dayNight.t = d.dayT;
   if (d.havenSafe) havenState.safe = true;
+  if (d.future) goFuture(true);
   if (d.ape) { ape.friend = d.ape[0]; if (d.ape[1]) attachPowerhouse(true); }
   if (d.techs) { if (d.techs[0]) grabTech(techItems[0], true); if (d.techs[1]) grabTech(techItems[1], true); }
   if (d.evacuated) { story.evacuated = true; story.eruptT = -1; parkPelican(d.pelicanAt || 'island'); buildIslandCity(); if (d.fell) dropHaven(); }

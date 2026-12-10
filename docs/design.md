@@ -155,3 +155,10 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 ## Sweets (Patrick's idea)
 - New foods on the map: 🧇 waffle, 🍦 ice cream, 🍩 donut, 🍪 cookie, 🧁 cupcake (80 foods on the map now).
 - Sweets fill the food bar less than burgers/steak. Science: sugar is fast energy that runs out fast.
+
+## The Future + the Supernova (Patrick's idea)
+- After ATLAS (with the Powerhouse) and Jack beat Plasmazilla, King of the Titans: cut scene "14 YEARS LATER..." Jack Cooper is 22 now (a bit taller).
+- A SUPERNOVA lights up the sky: a giant glowing exploding star with rays that stays in the sky, even in the daytime, and tints the sky.
+- Creative mode: "⏩ Jump to the FUTURE (Jack is 22)".
+- Science: a supernova is a giant star exploding; it can outshine a whole galaxy. The iron in your blood came from exploded stars. Betelgeuse will go supernova someday.
+- Next: Patrick decides what the supernova does.
