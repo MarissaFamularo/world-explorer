@@ -117,3 +117,6 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - They land on the NEW ISLAND far to the east: palm trees, flowers, sea turtles, a lagoon. No volcano, no titans: it's SAFER. Survivors build a new village with a lab tent.
 - The Pelican can fly you back to the old island any time. Newly rescued survivors go to the new island.
 - Science: magma is melted rock underground; when it comes out it's called lava. Islands like Hawaii were made by volcanoes.
+
+## Spawn Survivors (Patrick's idea)
+- Creative Mode summon menu has "🧑 Survivor" and "🧑‍🤝‍🧑 5 Survivors". They pop up near Jack, waving for help. Press E to rescue them like normal.

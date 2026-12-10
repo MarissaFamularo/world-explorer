@@ -1230,15 +1230,15 @@ function updateSurvivors(dt, time) {
         if (d > 3 + followIdx * 2) { goal = jack.pos; speed = d > 40 ? 22 : JACK.sprintSpeed * 0.95; }
         if (d > 150) s.pos.set(jack.pos.x - 3, 0, jack.pos.z - 3);
       }
-      if (Math.hypot(s.pos.x - ISL.x, s.pos.z - ISL.z) < 40) { s.state = 'island'; jack.rescued++; s.home.set(ISL.x + rand(-30, 30), 0, ISL.z + rand(-30, 30)); growCity(); toast(`🏝️ Survivor saved! (${jack.rescued}/${SURV.howMany}) They LOVE the new island!`, 5); continue; }
+      if (Math.hypot(s.pos.x - ISL.x, s.pos.z - ISL.z) < 40) { s.state = 'island'; jack.rescued++; s.home.set(ISL.x + rand(-30, 30), 0, ISL.z + rand(-30, 30)); growCity(); toast(`🏝️ Survivor saved! (${jack.rescued}/${survivors.length}) They LOVE the new island!`, 5); continue; }
       if (Math.hypot(s.pos.x, s.pos.z) < CITY_R - 3) {
         s.state = 'home'; jack.rescued++;
-        if (story.evacuated) { moveToIsland(s); toast(`🦅 Survivor saved! The Pelican flew them to the NEW ISLAND. (${jack.rescued}/${SURV.howMany})`, 5); growCity(); continue; }
+        if (story.evacuated) { moveToIsland(s); toast(`🦅 Survivor saved! The Pelican flew them to the NEW ISLAND. (${jack.rescued}/${survivors.length})`, 5); growCity(); continue; }
         s.home.set(rand(-CITY_R * 0.6, CITY_R * 0.6), 0, rand(-CITY_R * 0.6, CITY_R * 0.6));
         growCity();
         if (jack.rescued === 1) toast('🏰 Your first survivor! Together you start building <b>THE LAST CITY</b>. Its walls will grow taller with every survivor!', 7);
-        else if (jack.rescued === SURV.howMany) toast('🎉 You saved EVERY survivor! The Last City is complete. Humanity has a new home!', 8);
-        else toast(`🏰 Survivor saved! (${jack.rescued}/${SURV.howMany}) The Last City grows. The walls are ${Math.round(cityWallHeight())} tall now!`, 5);
+        else if (jack.rescued === survivors.length) toast('🎉 You saved EVERY survivor! The Last City is complete. Humanity has a new home!', 8);
+        else toast(`🏰 Survivor saved! (${jack.rescued}/${survivors.length}) The Last City grows. The walls are ${Math.round(cityWallHeight())} tall now!`, 5);
       }
     } else if (s.state === 'island') {
       if (Math.hypot(s.home.x - s.pos.x, s.home.z - s.pos.z) < 1) s.home.set(ISL.x + rand(-35, 35), 0, ISL.z + rand(-35, 35));
@@ -2978,6 +2978,7 @@ function action() {
   if (rodeo) { rodeo.tame += TAMING.tapPower; return; }
   if (riding) { if (clock.elapsedTime > (riding.tamedAt || 0) + 3) dismount(); return; }
   if (piloting) { exitMech(); return; }
+  if (!riding && !piloting) { const sv = nearSurvivor(); if (sv) { sv.state = 'follow'; toast(`🧑 "${sv.line}" A survivor is following you! Bring them to the <b>Last City</b>.`, 4); return; } }
   if (nearMech()) { enterMech(); return; }
   if (nearRocket()) { launch(); return; }
   if (nearCamp()) { openLab(); return; }
@@ -2985,8 +2986,6 @@ function action() {
   if (sm) { catchSea(sm); return; }
   const meal = !jack.inSpace && nearestMeal();
   if (meal) { eatMeal(meal); return; }
-  const sv = nearSurvivor();
-  if (sv) { sv.state = 'follow'; toast(`🧑 "${sv.line}" A survivor is following you! Bring them to the <b>Last City</b>.`, 4); return; }
   if (jack.inSpace && nearManta()) { manta.cool = 30; jack.samples++; toast('🦷 You grabbed a <b>Void Manta</b> sample! Research it back home.', 4); return; }
   if (nearBaby() && !baby.tamed) {
     if (jack.food > 0) feedBaby();
@@ -3344,7 +3343,7 @@ function updateHUD() {
   $('ore').textContent = jack.ore;
   $('samples').textContent = jack.samples;
   $('food').textContent = jack.food;
-  $('rescued').textContent = `${jack.rescued}/${SURV.howMany}`;
+  $('rescued').textContent = `${jack.rescued}/${survivors.length}`;
   const hidden = jack.sneaking && inTallGrass(jack.pos.x, jack.pos.z);
   $('stealth').textContent = hidden ? '🌾 HIDDEN in tall grass' : jack.sneaking ? '🤫 Sneaking' : '';
   $('flash').style.opacity = jack.hurtFlash > 0 ? 0.45 : 0;
@@ -3490,10 +3489,21 @@ const SUMMONS = [
   ['🐕 Titan Dog pack', () => crawlers.find(c => c.kind === 'dog' && !c.leader), (c, x, z) => { crawlers.filter(o => o === c || o.leader === c).forEach((o, i) => { o.dead = false; o.hp = o.info.hp; o.group.rotation.z = 0; o.pos.set(x + i * 5, 0, z); o.home.set(x, 0, z); o.state = 'wander'; }); }],
   ['🐈 Titan Cat', () => crawlers.find(c => c.kind === 'cat'), (c, x, z) => { c.dead = false; c.hp = c.info.hp; c.group.rotation.z = 0; c.pos.set(x, 0, z); c.home.set(x, 0, z); c.state = 'wander'; }],
   ['🦂 Titan Scorpion', () => crawlers.find(c => c.kind === 'scorpion'), (c, x, z) => { c.dead = false; c.hp = c.info.hp; c.group.rotation.z = 0; c.pos.set(x, 0, z); c.home.set(x, 0, z); c.state = 'wander'; }],
+  ['🧑 Survivor', () => null, () => spawnSurvivor()],
+  ['🧑‍🤝‍🧑 5 Survivors', () => null, () => { for (let i = 0; i < 5; i++) spawnSurvivor(); }],
   ['🌋 Volcano eruption!', () => null, () => { if (!story.evacuated) startEruption(); }],
   ['☢️ Plasmazilla', () => pz, (p, x, z) => { pzArrive(3); p.pos.set(x, heightAt(x, z), z); }],
   ['👑 Lavanac', () => lav, (l, x, z) => { l.dead = false; l.health = LAVA.health; l.group.rotation.z = 0; l.group.position.set(x, heightAt(x, z) + 40, z); l.awake = true; }],
 ];
+// Patrick: "you could spawn survivors" -- a new person appears near Jack, waving for help
+function spawnSurvivor() {
+  const shirts = ['#d94f4f', '#4f8fd9', '#e0b03a', '#7ac74f', '#b05fd0', '#ff8c3a'];
+  const { g, arms } = makePerson(shirts[Math.floor(Math.random() * shirts.length)]);
+  const a = rand(0, Math.PI * 2), x = jack.pos.x + Math.cos(a) * rand(7, 12), z = jack.pos.z + Math.sin(a) * rand(7, 12);
+  g.position.set(x, heightAt(x, z), z); scene.add(g);
+  const heart = new THREE.Sprite(heartMat); heart.scale.set(1.2, 1.2, 1); heart.visible = false; g.add(heart);
+  survivors.push({ g, arms, heart, pos: g.position, state: 'hiding', line: SURVIVOR_LINES[Math.floor(Math.random() * SURVIVOR_LINES.length)], walkT: 0, home: new THREE.Vector3() });
+}
 function summonMenu() {
   if (jack.inSpace) { toast('You can only summon creatures on Earth.', 2); return; }
   paused = true; document.exitPointerLock?.();
