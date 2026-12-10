@@ -664,7 +664,7 @@ function updateBiome(dt) {
   const want = BIOMES[b] ? new THREE.Color(BIOMES[b].fog) : plainsFog;
   scene.fog.color.lerp(want, Math.min(1, dt * 1.5));
   scene.background.lerp(BIOMES[b] && b !== 'volcano' ? new THREE.Color('#9fd3f5') : b === 'volcano' ? new THREE.Color('#8d8580') : new THREE.Color('#9fd3f5'), Math.min(1, dt * 1.5));
-  $('biome').textContent = b === 'island' ? '🏝️ New Island' : b === 'ocean' ? '🌊 Ocean' : (BIOMES[b] ? BIOMES[b].emoji + ' ' + BIOMES[b].name : '🌾 Plains');
+  $('biome').textContent = b === 'island' ? '🏝️ New Haven' : b === 'ocean' ? '🌊 Ocean' : (BIOMES[b] ? BIOMES[b].emoji + ' ' + BIOMES[b].name : '🌾 Plains');
 }
 
 // ---------------------------------------------------------------- SEA MONSTERS
@@ -1230,10 +1230,10 @@ function updateSurvivors(dt, time) {
         if (d > 3 + followIdx * 2) { goal = jack.pos; speed = d > 40 ? 22 : JACK.sprintSpeed * 0.95; }
         if (d > 150) s.pos.set(jack.pos.x - 3, 0, jack.pos.z - 3);
       }
-      if (Math.hypot(s.pos.x - ISL.x, s.pos.z - ISL.z) < 40) { s.state = 'island'; jack.rescued++; s.home.set(ISL.x + rand(-30, 30), 0, ISL.z + rand(-30, 30)); growCity(); toast(`🏝️ Survivor saved! (${jack.rescued}/${survivors.length}) They LOVE the new island!`, 5); continue; }
+      if (Math.hypot(s.pos.x - ISL.x, s.pos.z - ISL.z) < 40) { s.state = 'island'; jack.rescued++; s.home.set(ISL.x + rand(-30, 30), 0, ISL.z + rand(-30, 30)); growCity(); toast(`🏝️ Survivor saved! (${jack.rescued}/${survivors.length}) They LOVE New Haven!`, 5); continue; }
       if (Math.hypot(s.pos.x, s.pos.z) < CITY_R - 3) {
         s.state = 'home'; jack.rescued++;
-        if (story.evacuated) { moveToIsland(s); toast(`🦅 Survivor saved! The Pelican flew them to the NEW ISLAND. (${jack.rescued}/${survivors.length})`, 5); growCity(); continue; }
+        if (story.evacuated) { moveToIsland(s); toast(`🦅 Survivor saved! The Pelican flew them to NEW HAVEN. (${jack.rescued}/${survivors.length})`, 5); growCity(); continue; }
         s.home.set(rand(-CITY_R * 0.6, CITY_R * 0.6), 0, rand(-CITY_R * 0.6, CITY_R * 0.6));
         growCity();
         if (jack.rescued === 1) toast('🏰 Your first survivor! Together you start building <b>THE LAST CITY</b>. Its walls will grow taller with every survivor!', 7);
@@ -2237,6 +2237,15 @@ function nearPelican() { return pelican.at && !pelFlight && !jack.inSpace && !ja
 function moveToIsland(sv) { sv.state = 'island'; sv.g.visible = true; sv.home.set(ISL.x + rand(-30, 30), 0, ISL.z + rand(-30, 30)); sv.pos.set(sv.home.x, 0, sv.home.z); }
 function buildIslandCity() {
   if (story.islandBuilt) return; story.islandBuilt = true;
+  { // big welcome sign: NEW HAVEN (Patrick named it)
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128; const c = cv.getContext('2d');
+    c.fillStyle = '#2a7fa8'; c.fillRect(0, 0, 512, 128); c.strokeStyle = '#ffe08a'; c.lineWidth = 10; c.strokeRect(5, 5, 502, 118);
+    c.fillStyle = '#fff'; c.font = 'bold 72px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('NEW HAVEN', 256, 68);
+    const sign = new THREE.Group(), wood = new THREE.MeshLambertMaterial({ color: '#8a6a44' });
+    const board = new THREE.Mesh(new THREE.BoxGeometry(14, 3.5, 0.4), [wood, wood, wood, wood, new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv) }), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv) })]); board.position.y = 8; sign.add(board);
+    for (const sx of [-6.5, 6.5]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 10, 6), wood); post.position.set(sx, 5, 0); sign.add(post); }
+    const sx_ = ISL.x - 48, sz_ = ISL.z + 12; sign.position.set(sx_, islandHeight(sx_, sz_), sz_); sign.rotation.y = -Math.PI / 2; scene.add(sign);
+  }
   const colors = ['#ffb4a2', '#a2d2ff', '#ffe5a2', '#b9fbc0', '#f1c0e8', '#fde4cf'];
   for (let i = 0; i < 16; i++) {
     const a = i / 16 * Math.PI * 2, r = i % 2 ? 26 : 38, x = ISL.x + Math.cos(a) * r, z = ISL.z + Math.sin(a) * r;
@@ -2307,7 +2316,7 @@ function updateEruption(dt, time) {
       titans.forEach((t, i) => { if (t.tamed) t.pos.set(side.x + 30 + i * 20, 0, side.z + 30); });
       soldiers.forEach(sd => sd.pos.set(side.x + rand(-6, 6), 0, side.z + rand(-6, 6)));
       if (F.toIsland) {
-        toast('🏝️ Welcome to the NEW ISLAND! No volcano. No titans. It’s SAFE here. The survivors are building their new home! (The Pelican can fly you back any time.)', 9);
+        toast('🏝️ Welcome to <b>NEW HAVEN</b>, the new island! No volcano. No titans. It’s SAFE here. The survivors are building their new city! (The Pelican can fly you back any time.)', 9);
         if (!seenDeep.has('island')) { seenDeep.add('island'); FACTS.push({ title: '🏝️ The New Island', text: 'Lots of real islands, like <b>Hawaii</b>, were made by volcanoes! Lava cooled into rock layer after layer until it poked out of the ocean. Over a long time, plants and animals arrive by floating, flying and swimming, like the sea turtles on this beach.' }); factsKnown = FACTS.length; }
       } else toast('🌋 Back on the old island. Careful out there!', 4);
     }
@@ -3359,7 +3368,7 @@ function updateHUD() {
     if (jack.inSea) p = seaPrompt();
     else if (nearOutpost() && !piloting && !riding && !rodeo) { const o = nearOutpost(); p = o.built ? `🏕️ ${o.name} Outpost · Press E (✋) for FAST TRAVEL 🗺️` : `Press E (✋) to build an OUTPOST here (${OUTP.buildCost} ore) 🏕️`; }
     else if (pelFlight) p = '🦅 Flying on the PELICAN...';
-    else if (nearPelican()) p = story.erupting ? 'Press E (✋) to board the PELICAN and ESCAPE with everyone! 🦅🌋' : `Press E (✋) to fly the PELICAN to ${pelican.at === 'main' ? 'the NEW ISLAND 🏝️' : 'the OLD ISLAND 🌋'}`;
+    else if (nearPelican()) p = story.erupting ? 'Press E (✋) to board the PELICAN and ESCAPE with everyone! 🦅🌋' : `Press E (✋) to fly the PELICAN to ${pelican.at === 'main' ? 'NEW HAVEN 🏝️' : 'the OLD ISLAND 🌋'}`;
     else if (nearSubBay()) p = 'Press E (✋) to board the SUBMARINE and dive to the deep sea! 🚢';
     else if (rodeo) { const n = Math.max(0, Math.min(100, Math.round(rodeo.tame))); p = `🤠 HOLD ON! TAP E (✋) FAST! Taming: ${'🟩'.repeat(Math.round(n / 10))}${'⬜'.repeat(10 - Math.round(n / 10))} ${n}% ⏱️ ${Math.ceil(TAMING.holdOnTime - rodeo.time)}`; }
     else if (riding) p = '🦎 Riding YOUR Grass Titan! Click/FIRE = mouth laser · E = hop off';

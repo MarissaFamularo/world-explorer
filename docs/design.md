@@ -114,7 +114,7 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - Once 5 survivors are rescued, the volcano starts rumbling, then ERUPTS (warning ~45s; ERUPTION numbers in patrick.js).
 - Lava bombs rain from the volcano top; the sky turns ash-grey; the camera shakes.
 - The PELICAN (a rescue plane from the FUTURE, not a bird: delta wings, glowing blue jet engines) lands by the Last City's east gate. Press E to board: all survivors (plus tamed titans and soldiers) fly away.
-- They land on the NEW ISLAND far to the east: palm trees, flowers, sea turtles, a lagoon. No volcano, no titans: it's SAFER. Survivors build a new village with a lab tent.
+- They land on the NEW ISLAND far to the east. Patrick named the city NEW HAVEN (big welcome sign): palm trees, flowers, sea turtles, a lagoon. No volcano, no titans: it's SAFER. Survivors build a new village with a lab tent.
 - The Pelican can fly you back to the old island any time. Newly rescued survivors go to the new island.
 - Science: magma is melted rock underground; when it comes out it's called lava. Islands like Hawaii were made by volcanoes.
 
