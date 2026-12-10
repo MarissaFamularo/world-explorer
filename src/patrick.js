@@ -126,11 +126,17 @@ export const HUNGER = {
   max: 100,              // how full Jack can get
   emptyAfterSeconds: 600, // how long a full food bar lasts (600 seconds = 10 minutes)
   starveDamage: 1,       // health lost every second when the food bar is empty
-  foodOnMap: 45,         // how many foods are lying around the world
+  foodOnMap: 80,         // how many foods are lying around the world
   FOODS: [
     { name: 'Burger',     emoji: '🍔', fills: 35 },
     { name: 'Quesadilla', emoji: '🫓', fills: 25 },
     { name: 'Steak',      emoji: '🥩', fills: 45 },
+    // Patrick's sweets! Sugar is fast energy, so it fills you up less
+    { name: 'Waffle',     emoji: '🧇', fills: 20 },
+    { name: 'Ice Cream',  emoji: '🍦', fills: 15 },
+    { name: 'Donut',      emoji: '🍩', fills: 15 },
+    { name: 'Cookie',     emoji: '🍪', fills: 10 },
+    { name: 'Cupcake',    emoji: '🧁', fills: 15 },
   ],
 };
 

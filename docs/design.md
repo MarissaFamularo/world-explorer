@@ -148,3 +148,10 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - Made to beat PLASMAZILLA, KING OF THE TITANS: with the Powerhouse, the ape follows Jack everywhere and fights Plasmazilla with giant Powerhouse punches (90 damage each).
 - Creative mode: "🦍 Giant Ape (with Powerhouse)".
 - Science: real exoskeletons are robot suits that help people lift heavy things or walk again.
+
+## Titan Link (Patrick's idea)
+- Creative mode: "🧬 TITAN LINK: become Plasmazilla!" Your mind links to Plasmazilla and YOU are the King of the Titans. Walk/run around (stomps shake the camera), click/FIRE = plasma breath (big plasma balls). E = unlink.
+
+## Sweets (Patrick's idea)
+- New foods on the map: 🧇 waffle, 🍦 ice cream, 🍩 donut, 🍪 cookie, 🧁 cupcake (80 foods on the map now).
+- Sweets fill the food bar less than burgers/steak. Science: sugar is fast energy that runs out fast.

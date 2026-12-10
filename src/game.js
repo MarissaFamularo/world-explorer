@@ -1926,6 +1926,7 @@ function rebuildCity() {
 }
 function updatePlasmazilla(dt, time) {
   updateIceChunks(dt);
+  if (linked) { updateLink(dt, time); return; }
   if (pz.state === 'frozen' || pz.state === 'waking') { updateFrozenClone(dt, time); return; }
   if (pz.state === 'away') {
     if (jack.rescued >= 1 && !cityState.destroyed && !creative && !story.evacuated) pz.nextT -= dt;
@@ -2040,6 +2041,48 @@ function updatePlasmazilla(dt, time) {
     const nearBlast = pz.blast.position.distanceTo(jack.pos) < 8;
     if ((along > 0 && along < L && toJack.addScaledVector(dir, -along).length() < 3.5) || nearBlast) hurtJack(PZ.breathDamage * dt);
   }
+}
+
+// ---------------------------------------------------------------- TITAN LINK (Patrick: "you become Plasmazilla in creative")
+let linked = false, linkPrev = new THREE.Vector3();
+const linkBoltGeo = new THREE.SphereGeometry(2.8, 10, 8);
+function startLink() {
+  if (linked || jack.inSpace || jack.inSea) return;
+  if (piloting) exitMech();
+  iceCube.visible = false;
+  pz.clone = false; setPzColor(PZ.plasmaColor); setForm(3); pz.skin.color.set('#2a2233');
+  pz.dead = false; pz.evolveT = 0; pz.group.rotation.z = 0; pz.firing = false; pz.beam.visible = false; pz.blast.visible = false;
+  pz.state = 'linked'; pz.group.visible = true; linked = true; jack.group.visible = false; linkPrev.copy(jack.pos);
+  setSpikes(0.4); playRoar(1); roarShake = 2;
+  toast('🧬☢️ TITAN LINK! Your mind is linked to <b>PLASMAZILLA</b>. YOU are the King of the Titans now! Click/FIRE = plasma breath. E = unlink.', 7);
+}
+function endLink() {
+  linked = false; jack.group.visible = true;
+  pz.state = 'away'; pz.group.visible = false; pz.beam.visible = false; pz.blast.visible = false; pz.firing = false; pz.nextT = PZ.attackEvery;
+  toast('🧬 Titan Link OFF. You’re Jack again!', 3);
+}
+function linkFire() {
+  if (jack.fireCooldown > 0) return;
+  jack.fireCooldown = 0.1;
+  const dir = new THREE.Vector3(); camera.getWorldDirection(dir); dir.y += 0.3; dir.normalize(); // aim a bit up: the camera looks down at Plasmazilla
+  const from = pz.mouthGlow.getWorldPosition(new THREE.Vector3());
+  const b = new THREE.Mesh(linkBoltGeo, new THREE.MeshBasicMaterial({ color: PZ.plasmaColor }));
+  b.position.copy(from); scene.add(b);
+  bolts.push({ mesh: b, vel: dir.multiplyScalar(140), life: 2, dmg: 40, fromLink: true });
+  setSpikes(1.3); pz.mouthGlow.material.opacity = 1; pz.linkGlowT = 0.3;
+}
+function updateLink(dt, time) {
+  const moved = Math.hypot(jack.pos.x - linkPrev.x, jack.pos.z - linkPrev.z); linkPrev.copy(jack.pos);
+  pz.walkT += moved * 0.18;
+  pz.pos.set(jack.pos.x, heightAt(jack.pos.x, jack.pos.z), jack.pos.z);
+  pz.yaw = camYaw + Math.PI; // face where the camera looks
+  pz.group.position.copy(pz.pos); pz.group.rotation.y = pz.yaw;
+  const sw = moved > 0.01 ? Math.sin(pz.walkT) * 0.35 : 0;
+  pz.legs[0].rotation.x = sw; pz.legs[1].rotation.x = -sw;
+  pz.tail.forEach((t, i) => { t.position.x = Math.sin(time * 1.2 + i * 0.5) * i * 0.6; });
+  if (moved > 0.3 && Math.abs(Math.sin(pz.walkT)) < 0.08) roarShake = Math.max(roarShake, 0.15); // STOMP
+  pz.linkGlowT = (pz.linkGlowT || 0) - dt;
+  if (pz.linkGlowT <= 0) { setSpikes(0.4); pz.mouthGlow.material.opacity = 0; }
 }
 
 // ---------------------------------------------------------------- DAY AND NIGHT (Patrick's idea)
@@ -2762,7 +2805,7 @@ function updateApe(dt, time) {
   }
   // follow Jack anywhere on Earth (he jumps through portals too)
   let goal = null, speed = 0;
-  const pzOn = !pz.dead && pz.state !== 'away' && pz.state !== 'frozen' && pz.state !== 'waking' && pz.state !== 'rise' && pz.group.visible;
+  const pzOn = !linked && !pz.dead && pz.state !== 'away' && pz.state !== 'frozen' && pz.state !== 'waking' && pz.state !== 'rise' && pz.group.visible;
   const dpz = pzOn ? Math.hypot(pz.pos.x - ape.pos.x, pz.pos.z - ape.pos.z) : 1e9;
   if (ape.friend && !jack.inSpace && !jack.inSea) {
     if (djack > 400 && !cine) { ape.pos.set(jack.pos.x - 30, 0, jack.pos.z - 30); toast(`🦍 ${APE.name} came with you!`, 2); }
@@ -3033,7 +3076,7 @@ function updateBloop(dt, time) {
   if (rise > 0.3 && d < 70 && jack.swimming) hurtJack(40 * dt);
 }
 
-// ---------------------------------------------------------------- FOOD BAR (Patrick's idea): burgers, quesadillas, steak
+// ---------------------------------------------------------------- FOOD BAR (Patrick's idea): burgers, quesadillas, steak + sweets (waffles, ice cream, donuts, cookies, cupcakes)
 const meals = [];
 function makeMealMesh(name) {
   const g = new THREE.Group();
@@ -3044,6 +3087,24 @@ function makeMealMesh(name) {
   } else if (name === 'Quesadilla') {
     const q = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.25, 16, 1, false, 0, Math.PI), m('#e8c27a')); q.rotation.y = Math.PI / 2; g.add(q);
     const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.27, 16, 1, false, 0, Math.PI), m('#ffd23f')); ch.rotation.y = Math.PI / 2; ch.position.y = 0.01; ch.scale.set(1, 1, 0.98); g.add(ch);
+  } else if (name === 'Waffle') {
+    const w = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.3, 1.8), m('#e0a84a')); g.add(w);
+    for (let i = -1; i <= 1; i++) for (let k = -1; k <= 1; k++) { const sq = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.1, 0.4), m('#b8782a')); sq.position.set(i * 0.55, 0.16, k * 0.55); g.add(sq); }
+    const butter = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.2, 0.5), m('#fff3a0')); butter.position.y = 0.3; g.add(butter);
+  } else if (name === 'Ice Cream') {
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.5, 12), m('#d9a05a')); cone.rotation.x = Math.PI; cone.position.y = 0.2; g.add(cone);
+    const sc = new THREE.Mesh(new THREE.SphereGeometry(0.62, 12, 10), m('#ffb3d1')); sc.position.y = 1.1; g.add(sc);
+    const sc2 = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 10), m('#fff6e0')); sc2.position.y = 1.7; g.add(sc2);
+  } else if (name === 'Donut') {
+    const d = new THREE.Mesh(new THREE.TorusGeometry(0.65, 0.35, 10, 20), m('#d9a05a')); d.rotation.x = Math.PI / 2; g.add(d);
+    const ic = new THREE.Mesh(new THREE.TorusGeometry(0.65, 0.3, 10, 20, Math.PI * 2), m('#ff7ab8')); ic.rotation.x = Math.PI / 2; ic.position.y = 0.1; ic.scale.z = 0.7; g.add(ic);
+  } else if (name === 'Cookie') {
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.2, 16), m('#d9a05a')); g.add(c);
+    for (let i = 0; i < 6; i++) { const ch = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 4), m('#4a2a14')); ch.position.set(Math.cos(i) * 0.5, 0.12, Math.sin(i * 1.7) * 0.5); g.add(ch); }
+  } else if (name === 'Cupcake') {
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.5, 0.8, 12), m('#6bb8ff')); g.add(cup);
+    const fr = new THREE.Mesh(new THREE.SphereGeometry(0.75, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), m('#ffd1e8')); fr.position.y = 0.4; g.add(fr);
+    const cherry = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 6), m('#d0102e')); cherry.position.y = 1.2; g.add(cherry);
   } else {
     const st = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), m('#8a2f25')); st.scale.set(1.2, 0.3, 0.8); g.add(st);
     const bone = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1.6), m('#f2ead8')); bone.rotation.z = Math.PI / 2; bone.position.y = 0.2; g.add(bone);
@@ -3075,6 +3136,7 @@ function eatMeal(m) {
   m.alive = false; m.mesh.visible = false; m.respawnAt = clock.elapsedTime + 90;
   jack.hunger = Math.min(HUNGER.max, jack.hunger + m.food.fills);
   toast(`${m.food.emoji} Yum! Jack ate a <b>${m.food.name}</b>. (+${m.food.fills} food)`, 2.5);
+  if (['Waffle', 'Ice Cream', 'Donut', 'Cookie', 'Cupcake'].includes(m.food.name) && !seenDeep.has('sugar')) { seenDeep.add('sugar'); FACTS.push({ title: '🧁 Sweets = Fast Energy', text: 'Sweets have lots of <b>sugar</b>. Your body burns sugar super fast, so you get quick energy... but it runs out fast too! That’s why sweets fill Jack’s food bar less than a burger or a steak. Fun fact: the biggest cupcake ever made weighed more than a car!' }); factsKnown = FACTS.length; }
   if (!foodFactShown) {
     foodFactShown = true;
     FACTS.push({ title: '🍔 Food = Fuel', text: 'Your body turns food into <b>energy</b>, like a car uses gas. Meat like steak and burgers has lots of <b>protein</b>, which builds strong muscles. The tortilla in a quesadilla has <b>carbs</b>, which give quick energy for running!' });
@@ -3207,7 +3269,7 @@ function nearestEnemy(p, range, self = null) {
   for (const c of crawlers) if (!c.dead) check(new THREE.Vector3(c.pos.x, c.pos.y + c.h * 0.5, c.pos.z));
   if (!lav.dead && lav.awake) check(lav.group.position);
   if (story.fell && (!techs.mech || !techs.tripod)) dot(VAULT.x, VAULT.z, '#ffd23f', 6);
-  if (!pz.dead && pz.state !== 'away' && pz.state !== 'frozen' && pz.state !== 'waking') check(new THREE.Vector3(pz.pos.x, pz.pos.y + 18 * pz.scale, pz.pos.z));
+  if (!linked && !pz.dead && pz.state !== 'away' && pz.state !== 'frozen' && pz.state !== 'waking') check(new THREE.Vector3(pz.pos.x, pz.pos.y + 18 * pz.scale, pz.pos.z));
   return best;
 }
 const armyBoltMat = new THREE.MeshBasicMaterial({ color: '#9dff5a' });
@@ -3518,6 +3580,7 @@ function sampleTarget() {
 }
 function action() {
   if (jack.dead) return;
+  if (linked) { endLink(); return; }
   if ($('lab').style.display === 'block') { closePanels(); return; }
   if (launching) return;
   if (jack.inSea) { seaAction(); return; }
@@ -3560,6 +3623,7 @@ function action() {
   if (r && !mining) { mining = r; mineT = 0; }
 }
 function fire() {
+  if (linked) { linkFire(); return; }
   if (jack.inSea) { torpedo(); return; }
   if (piloting) { mechFire(); return; }
   if (riding) { titanFire(riding, null); return; }
@@ -3679,6 +3743,7 @@ function updateJack(dt, time) {
   if (mining) speed = 0;
   if (jack.swimming) speed *= 0.45;
   if (piloting) speed = sprint ? MECH.runSpeed : MECH.walkSpeed;
+  if (linked) speed = sprint ? 32 : 18;
   if (riding) speed = sprint ? TAMING.rideSpeed * 1.5 : TAMING.rideSpeed;
 
   // move relative to camera
@@ -3885,7 +3950,7 @@ function updateBolts(dt) {
     if (!hit) for (const t of tripods) if (!t.dead && b.mesh.position.distanceTo(t.headPos) < 7) { hit = true; damageTripod(t, b.dmg); }
     if (!hit) for (const c of crawlers) if (!c.dead && b.mesh.position.distanceTo(tmp.set(c.pos.x, c.pos.y + c.h * 0.5, c.pos.z)) < c.r + 1) { hit = true; damageCrawler(c, b.dmg); break; }
     if (!hit && !lav.dead && b.mesh.position.distanceTo(lav.group.position) < 22 * LAVA.size) { hit = true; damageLavanac(b.dmg); }
-    if (!hit && !pz.dead && pz.state !== 'away' && pz.state !== 'frozen' && pz.state !== 'waking' && Math.hypot(b.mesh.position.x - pz.pos.x, b.mesh.position.z - pz.pos.z) < Math.max(4, 10 * pz.scale) && b.mesh.position.y < pz.pos.y + 46 * pz.scale + 2) { hit = true; damagePlasmazilla(b.dmg); }
+    if (!hit && !b.fromLink && !pz.dead && pz.state !== 'away' && pz.state !== 'frozen' && pz.state !== 'waking' && Math.hypot(b.mesh.position.x - pz.pos.x, b.mesh.position.z - pz.pos.z) < Math.max(4, 10 * pz.scale) && b.mesh.position.y < pz.pos.y + 46 * pz.scale + 2) { hit = true; damagePlasmazilla(b.dmg); }
     if (hit || b.life <= 0 || b.mesh.position.y < heightAt(b.mesh.position.x, b.mesh.position.z)) {
       scene.remove(b.mesh); bolts.splice(i, 1);
     }
@@ -3905,7 +3970,7 @@ function updateHUD() {
   $('stealth').textContent = hidden ? '🌾 HIDDEN in tall grass' : jack.sneaking ? '🤫 Sneaking' : '';
   $('flash').style.opacity = jack.hurtFlash > 0 ? 0.45 : 0;
   const cb = $('cityBar');
-  const pzActive = pz.state !== 'away' && pz.state !== 'frozen' && pz.state !== 'waking' && !pz.dead;
+  const pzActive = !linked && pz.state !== 'away' && pz.state !== 'frozen' && pz.state !== 'waking' && !pz.dead;
   const showCity = pzActive || cityState.destroyed || havenState.destroyed || havenState.warn > 0;
   cb.style.display = showCity ? 'block' : 'none';
   if (showCity) cb.innerHTML = cityState.destroyed ? '💥 LAST CITY DESTROYED: rebuild it at the Lab!' : `🏰 LAST CITY <span style="display:inline-block;width:160px;height:12px;background:#0007;border-radius:6px;vertical-align:middle;overflow:hidden"><span style="display:block;height:100%;width:${Math.max(0, cityState.hp / PZ.cityHealth * 100)}%;background:${cityState.hp < 30 ? '#ff4040' : '#3cf2ff'}"></span></span>` + (pzActive ? ` &nbsp;☢️ PLASMAZILLA${pz.clone ? ' CLONE' : ''} <span style="display:inline-block;width:120px;height:12px;background:#0007;border-radius:6px;vertical-align:middle;overflow:hidden"><span style="display:block;height:100%;width:${Math.max(0, pz.health / (pz.maxHp || PZ.health) * 100)}%;background:${PZ.plasmaColor}"></span></span> <span style="font-size:12px">${PZ_FORMS[pz.form].name}</span>` : '');
@@ -3924,6 +3989,7 @@ function updateHUD() {
     else if (rodeo) { const n = Math.max(0, Math.min(100, Math.round(rodeo.tame))); p = `🤠 HOLD ON! TAP E (✋) FAST! Taming: ${'🟩'.repeat(Math.round(n / 10))}${'⬜'.repeat(10 - Math.round(n / 10))} ${n}% ⏱️ ${Math.ceil(TAMING.holdOnTime - rodeo.time)}`; }
     else if (riding) p = '🦎 Riding YOUR Grass Titan! Click/FIRE = mouth laser · E = hop off';
     else if (nearTamedTitan()) p = 'Press E (✋) to climb on and RIDE your titan! 🦎';
+    else if (linked) p = '🧬 TITAN LINK: you ARE Plasmazilla! Click/FIRE = plasma breath · E = unlink';
     else if (piloting) p = `🤖 Piloting the ${MECH.name}! Click/FIRE = cannons · E = climb out`;
     else if (nearTech()) p = nearTech().id === 'mech' ? 'Press E (✋) to take the MECH TECH! 🤖' : 'Press E (✋) to take the TRIPOD TECH! 🔴';
     else if (nearMech()) p = `Press E (✋) to climb into the ${MECH.name}! 🤖`;
@@ -3981,7 +4047,7 @@ function updateHUD() {
 function updateCamera() {
   if (cine) { if (cine.kind) hollowCamera(); else cineCamera(); return; }
   if (roarShake > 0) { roarShake -= 1 / 60; }
-  const dist = pelFlight ? 60 : jack.inSea ? 16 : piloting || riding ? 34 : 11, h = pelFlight ? 18 : piloting ? 14 : riding ? 12 : 3;
+  const dist = linked ? 80 : pelFlight ? 60 : jack.inSea ? 16 : piloting || riding ? 34 : 11, h = linked ? 52 : pelFlight ? 18 : piloting ? 14 : riding ? 12 : 3;
   const cx = jack.pos.x + Math.sin(camYaw) * Math.cos(camPitch) * dist;
   const cz = jack.pos.z + Math.cos(camYaw) * Math.cos(camPitch) * dist;
   let cy = jack.pos.y + h + Math.sin(camPitch) * dist;
@@ -3989,7 +4055,7 @@ function updateCamera() {
   else if (!jack.inSpace) cy = Math.max(cy, heightAt(cx, cz) + 1);
   else { const b = spaceBodyAt(cx, cz); if (b) cy = Math.max(cy, spaceGroundY(b, cx, cz) + 1); }
   camera.position.set(cx, cy + (roarShake > 0 ? rand(-0.5, 0.5) : 0), cz);
-  camera.lookAt(jack.pos.x, jack.pos.y + (piloting || riding ? 14 : 2.5), jack.pos.z);
+  camera.lookAt(jack.pos.x, jack.pos.y + (linked ? 34 : piloting || riding ? 14 : 2.5), jack.pos.z);
   sun.position.set(jack.pos.x + 80, jack.pos.y + 140, jack.pos.z + 40);
   sun.target.position.copy(jack.pos);
 }
@@ -4049,6 +4115,7 @@ function startCreative() {
 // call any creature to come right next to Jack
 const SUMMONS = [
   ['🦍 ATLAS the Giant Ape (with Powerhouse)', () => null, () => { const x = jack.pos.x - Math.sin(camYaw) * 30, z = jack.pos.z - Math.cos(camYaw) * 30; ape.pos.set(x, heightAt(x, z), z); ape.g.visible = true; ape.friend = true; if (!ape.powerhouse) attachPowerhouse(); }],
+  ['🧬 TITAN LINK: become Plasmazilla!', () => null, () => startLink()],
   ['🦎 Grass Titan', () => titans.find(t => !t.dead) || titans[0], (t, x, z) => { t.dead = false; t.health = GRASS_TITAN.health; t.group.rotation.z = 0; t.pos.set(x, heightAt(x, z), z); t.state = 'wander'; }],
   ['🔴 Mars Tripod', () => tripods[0], (t, x, z) => { t.dead = false; t.health = TRI.health; t.group.rotation.z = 0; t.pos.set(x, heightAt(x, z), z); t.alt = 200; t.state = 'arrive'; }],
   ['🐕 Titan Dog pack', () => crawlers.find(c => c.kind === 'dog' && !c.leader), (c, x, z) => { crawlers.filter(o => o === c || o.leader === c).forEach((o, i) => { o.dead = false; o.hp = o.info.hp; o.group.rotation.z = 0; o.pos.set(x + i * 5, 0, z); o.home.set(x, 0, z); o.state = 'wander'; }); }],
