@@ -3,7 +3,7 @@
 // researches them back at camp, and builds better tech.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ } from './patrick.js';
+import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP } from './patrick.js';
 
 // ---------------------------------------------------------------- setup
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -24,7 +24,8 @@ addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight);
 });
 
-scene.add(new THREE.HemisphereLight('#dff3ff', '#6b8a3a', 1.1));
+const hemi = new THREE.HemisphereLight('#dff3ff', '#6b8a3a', 1.1);
+scene.add(hemi);
 const sun = new THREE.DirectionalLight('#fff4d6', 2.2);
 sun.position.set(80, 140, 40);
 sun.castShadow = true;
@@ -1508,7 +1509,7 @@ function updateTripod(t, dt, time) {
   t.stateT += dt;
   let speed = 0, goal = null;
   const dJack = Math.hypot(jack.pos.x - t.pos.x, jack.pos.z - t.pos.z);
-  const canSee = !jack.dead && !jack.inSpace && !jack.inSea && !launching && dJack < TRI.seeDistance && !(jack.sneaking && inTallGrass(jack.pos.x, jack.pos.z)) && Math.hypot(jack.pos.x, jack.pos.z) > CITY_R + 2;
+  const canSee = !jack.dead && !jack.inSpace && !jack.inSea && !launching && dJack < TRI.seeDistance && !(jack.sneaking && inTallGrass(jack.pos.x, jack.pos.z)) && Math.hypot(jack.pos.x, jack.pos.z) > CITY_R + 2 && !atOutpost();
   if (t.state === 'arrive') {
     // falls from the sky like a red meteor from Mars
     t.alt = Math.max(0, t.alt - dt * 120);
@@ -1851,7 +1852,7 @@ function updatePlasmazilla(dt, time) {
   const F = PZ_FORMS[pz.form], S = pz.scale;
   const dx = jack.pos.x - pz.pos.x, dz = jack.pos.z - pz.pos.z, d = Math.hypot(dx, dz);
   const inCity = Math.hypot(jack.pos.x, jack.pos.z) < SURV.citySize + 2 && jack.pos.y < heightAt(jack.pos.x, jack.pos.z) + cityWallHeight();
-  const sees = !jack.dead && !jack.inSpace && !jack.inSea && !launching && !inCity && d < 80 && !(jack.sneaking && inTallGrass(jack.pos.x, jack.pos.z) && d > 25);
+  const sees = !jack.dead && !jack.inSpace && !jack.inSea && !launching && !inCity && !atOutpost() && d < 80 && !(jack.sneaking && inTallGrass(jack.pos.x, jack.pos.z) && d > 25);
   if (!pz.seen && d < 300 && !jack.inSpace && !jack.inSea && pz.form === 3) {
     pz.seen = true;
     FACTS.push({ title: '☢️ Plasmazilla', text: 'A giant titan that comes from the sea, only goes for the Last City, and is strong enough to destroy it! It stands like a T. rex, with a HUGE tail for balance. Its crystal spikes glow brighter and brighter... then it fires a plasma laser. <b>Plasma</b> is real: it’s the 4th state of matter (solid, liquid, gas, plasma). Lightning and the Sun are made of plasma!' });
@@ -1933,6 +1934,133 @@ function updatePlasmazilla(dt, time) {
     const nearBlast = pz.blast.position.distanceTo(jack.pos) < 8;
     if ((along > 0 && along < L && toJack.addScaledVector(dir, -along).length() < 3.5) || nearBlast) hurtJack(PZ.breathDamage * dt);
   }
+}
+
+// ---------------------------------------------------------------- DAY AND NIGHT (Patrick's idea)
+const dayNight = { t: 0.08, night: 0, day: 1, saved: false, bg: new THREE.Color(), fog: new THREE.Color(), count: 1, wasNight: false };
+const nightSky = new THREE.Color('#070b22'), nightFog = new THREE.Color('#0b1230'), duskSky = new THREE.Color('#ff8a5c');
+const earthStars = (() => {
+  const g = new THREE.BufferGeometry(), p = [];
+  for (let i = 0; i < 1400; i++) { const v = new THREE.Vector3(rand(-1, 1), rand(0.05, 1), rand(-1, 1)).normalize().multiplyScalar(1000); p.push(v.x, v.y, v.z); }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  const m = new THREE.Points(g, new THREE.PointsMaterial({ color: '#ffffff', size: 2, sizeAttenuation: false, fog: false, transparent: true, opacity: 0 }));
+  m.renderOrder = -1; scene.add(m); return m;
+})();
+const moon = new THREE.Mesh(new THREE.SphereGeometry(30, 20, 14), new THREE.MeshBasicMaterial({ color: '#f4f1de', fog: false, transparent: true, opacity: 0 }));
+scene.add(moon);
+const headlamp = new THREE.PointLight('#fff2c4', 0, 50, 1.2);
+scene.add(headlamp);
+function updateDayNight(dt, time) {
+  const D = dayNight;
+  D.t = (D.t + dt / DN.dayLength) % 1;
+  if (D.t < dt / DN.dayLength) { D.count++; }
+  // sun height: up in the first part of the day, down at night
+  const sunH = Math.sin(D.t * Math.PI * 2);
+  D.day = Math.max(0, Math.min(1, 0.5 + sunH * 2));
+  D.night = 1 - D.day;
+  D.bg.copy(scene.background); D.fog.copy(scene.fog.color); D.saved = true;
+  const onEarth = !jack.inSpace && !jack.inSea;
+  if (onEarth) {
+    const dusk = Math.max(0, 1 - Math.abs(sunH) * 4) * 0.35;
+    scene.background.lerp(duskSky, dusk).lerp(nightSky, D.night * 0.92);
+    scene.fog.color.lerp(duskSky, dusk * 0.6).lerp(nightFog, D.night * 0.9);
+  }
+  sun.intensity = onEarth ? 0.15 + 2.05 * D.day : 2.2;
+  hemi.intensity = onEarth ? 0.3 + 0.8 * D.day : 1.1;
+  earthStars.position.copy(camera.position); earthStars.material.opacity = onEarth ? D.night : 0;
+  moon.position.set(camera.position.x - 500, camera.position.y + 450, camera.position.z - 600); moon.material.opacity = onEarth ? D.night : 0;
+  headlamp.position.set(jack.pos.x, jack.pos.y + 4, jack.pos.z); headlamp.intensity = onEarth ? D.night * 6 : 0;
+  const isNight = D.night > 0.5;
+  if (isNight !== D.wasNight && started) {
+    D.wasNight = isNight;
+    if (isNight) {
+      toast('🌙 Night is falling... monsters can see you from farther away! Stay near an outpost 🏕️ or the Last City.', 6);
+      if (!seenDeep.has('night')) { seenDeep.add('night'); FACTS.push({ title: '🌍 Day and Night', text: 'Earth <b>spins</b> like a top, one whole turn every 24 hours. When your side of Earth faces the Sun it’s day, and when it turns away it’s night. The Sun doesn’t really move across the sky, WE do!' }); factsKnown = FACTS.length; }
+    } else toast(`☀️ Good morning! Day ${D.count}`, 3);
+  }
+  $('clock').textContent = jack.inSpace || jack.inSea ? '' : (isNight ? '🌙 Night' : '☀️ Day') + ' ' + D.count;
+}
+
+// ---------------------------------------------------------------- OUTPOSTS (Patrick's idea)
+const outposts = [
+  { name: 'Plains', a: Math.PI / 4, r: 210 },
+  { name: 'Frozen Land', a: -Math.PI / 2 + 0.25, r: 470 },
+  { name: 'Desert', a: 0.2, r: 470 },
+  { name: 'Volcano Land', a: Math.PI / 2 + 0.5, r: 400 },
+  { name: 'Jungle', a: Math.PI - 0.2, r: 470 },
+  { name: 'Far Plains', a: -Math.PI * 0.75, r: 220 },
+].map(o => {
+  o.x = Math.cos(o.a) * o.r; o.z = Math.sin(o.a) * o.r; o.y = heightAt(o.x, o.z);
+  // the empty site: a little flag on a post
+  const site = new THREE.Group();
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 5), new THREE.MeshLambertMaterial({ color: '#7a5a3a' })); post.position.y = 2.5; site.add(post);
+  const flag = new THREE.Mesh(new THREE.BoxGeometry(2, 1.2, 0.1), new THREE.MeshLambertMaterial({ color: '#3cf2ff' })); flag.position.set(1, 4.4, 0); site.add(flag);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(5, 0.2, 6, 32), new THREE.MeshBasicMaterial({ color: '#3cf2ff' })); ring.rotation.x = Math.PI / 2; ring.position.y = 0.3; site.add(ring);
+  site.position.set(o.x, o.y, o.z); scene.add(site);
+  o.site = site; o.built = false;
+  return o;
+});
+function buildOutpost(o, quiet) {
+  if (o.built) return;
+  o.built = true; o.site.visible = false;
+  const g = new THREE.Group();
+  const stone = new THREE.MeshLambertMaterial({ color: '#8d8f93', flatShading: true }), wood = new THREE.MeshLambertMaterial({ color: '#7a5a3a', flatShading: true });
+  const tower = new THREE.Mesh(new THREE.BoxGeometry(4, 10, 4), stone); tower.position.y = 5; g.add(tower);
+  const top = new THREE.Mesh(new THREE.BoxGeometry(5.5, 1, 5.5), wood); top.position.y = 10.5; g.add(top);
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(4, 3, 4), new THREE.MeshLambertMaterial({ color: '#3a5a8a' })); roof.position.y = 12.5; roof.rotation.y = Math.PI / 4; g.add(roof);
+  const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.9, 10, 8), new THREE.MeshBasicMaterial({ color: '#3cf2ff' })); beacon.position.y = 14.6; g.add(beacon);
+  const glow = new THREE.Mesh(new THREE.SphereGeometry(3, 10, 8), new THREE.MeshBasicMaterial({ color: '#3cf2ff', transparent: true, opacity: 0.2, depthWrite: false })); glow.position.y = 14.6; g.add(glow);
+  for (let i = 0; i < 14; i++) {
+    const a = i / 14 * Math.PI * 2; if (Math.abs(a - Math.PI / 2) < 0.3) continue; // a gap to walk in
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.5, 4, 6), wood); p.position.set(Math.cos(a) * 10, 2, Math.sin(a) * 10); g.add(p);
+  }
+  const fire = new THREE.Mesh(new THREE.ConeGeometry(0.9, 1.8, 6), new THREE.MeshBasicMaterial({ color: '#ff9a3c' })); fire.position.set(4, 0.9, 4); g.add(fire);
+  const light = new THREE.PointLight('#ffb36b', 0, 35, 1.2); light.position.set(4, 3, 4); g.add(light);
+  g.traverse(m => { if (m.isMesh) m.castShadow = true; });
+  g.position.set(o.x, o.y, o.z); scene.add(g);
+  o.group = g; o.light = light; o.beacon = glow; o.fire = fire;
+  if (!quiet) {
+    toast(`🏕️ You built the <b>${o.name} Outpost</b>! It heals you, monsters can't see you there, you wake up here if you get knocked out, and you can FAST TRAVEL! 🗺️`, 7);
+    if (!seenDeep.has('outpost')) { seenDeep.add('outpost'); FACTS.push({ title: '🏕️ Outposts', text: 'Real scientists build outposts in wild places! In <b>Antarctica</b>, the coldest place on Earth, research stations let scientists live there to study ice, weather and penguins.' }); factsKnown = FACTS.length; }
+  }
+}
+function nearOutpost() {
+  if (jack.inSpace || jack.inSea) return null;
+  return outposts.find(o => Math.hypot(jack.pos.x - o.x, jack.pos.z - o.z) < (o.built ? 12 : 7)) || null;
+}
+function atOutpost() { return !jack.inSpace && !jack.inSea && outposts.some(o => o.built && Math.hypot(jack.pos.x - o.x, jack.pos.z - o.z) < OUTP.safeRadius); }
+function nearestBuiltOutpost(p) {
+  let best = null, bd = 1e9;
+  for (const o of outposts) if (o.built) { const d = Math.hypot(p.x - o.x, p.z - o.z); if (d < bd) { bd = d; best = o; } }
+  return best;
+}
+function outpostAction(o) {
+  if (!o.built) {
+    if (jack.ore < OUTP.buildCost) { toast(`You need ${OUTP.buildCost} ore to build an outpost (you have ${jack.ore}). ⛏️`, 3); return; }
+    jack.ore -= OUTP.buildCost; buildOutpost(o); return;
+  }
+  // fast travel menu
+  paused = true; document.exitPointerLock?.();
+  const panel = $('lab');
+  const dests = [{ name: 'The Last City', x: 0, z: 10 }, ...outposts.filter(p => p.built && p !== o)];
+  panel.innerHTML = `<h2>🗺️ Fast Travel from ${o.name}</h2>` + dests.map((d, i) => `<button data-go="${i}">${i === 0 ? '🏰' : '🏕️'} ${d.name}</button>`).join(' ') + (dests.length < 2 ? '<p class="dim">Build more outposts to travel to them!</p>' : '') + '<p class="dim">Your tamed titans and soldiers will catch up.</p><button id="closeLab">Close</button>';
+  panel.style.display = 'block';
+  $('closeLab').addEventListener('click', closePanels);
+  panel.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => {
+    const d = dests[+b.dataset.go];
+    const x = d.x + (d === dests[0] ? 0 : 6), z = d.z;
+    jack.pos.set(x, heightAt(x, z) + 1, z); jack.vel.set(0, 0, 0);
+    closePanels(); toast(`🗺️ Zoom! You traveled to ${d.name}.`, 3);
+  }));
+}
+function updateOutposts(dt, time) {
+  for (const o of outposts) {
+    if (!o.built) { o.site.children[2].scale.setScalar(1 + Math.sin(time * 3) * 0.08); continue; }
+    o.light.intensity = 2 + dayNight.night * 10 + Math.sin(time * 12) * 0.5;
+    o.fire.scale.y = 1 + Math.sin(time * 14) * 0.15;
+    o.beacon.material.opacity = 0.15 + Math.sin(time * 3) * 0.08 + dayNight.night * 0.3;
+  }
+  if (atOutpost() && !jack.dead) { jack.health = Math.min(jack.maxHealth, jack.health + OUTP.healSpeed * dt); jack.fuel = Math.min(jack.maxFuel, jack.fuel + 30 * dt); }
 }
 
 // ---------------------------------------------------------------- CRAWLING CREATURES
@@ -2021,7 +2149,7 @@ function updateCrawler(c, dt, time) {
   }
   const dJack = Math.hypot(jack.pos.x - c.pos.x, jack.pos.z - c.pos.z);
   const hidden = jack.sneaking && inTallGrass(jack.pos.x, jack.pos.z);
-  const canSee = !jack.dead && !jack.inSpace && !jack.inSea && !launching && !jack.swimming && dJack < (hidden ? 10 : c.info.see) && Math.hypot(jack.pos.x, jack.pos.z) > CITY_R + 2;
+  const canSee = !jack.dead && !jack.inSpace && !jack.inSea && !launching && !jack.swimming && dJack < (hidden ? 10 : c.info.see * (dayNight.night > 0.5 ? DN.nightMonsterBoost : 1)) && Math.hypot(jack.pos.x, jack.pos.z) > CITY_R + 2 && !atOutpost();
   if (!seenCrawl.has(c.kind) && dJack < 90 && !jack.inSpace) {
     seenCrawl.add(c.kind);
     FACTS.push({ title: '🐾 ' + c.info.name, text: c.info.fact });
@@ -2591,6 +2719,8 @@ function action() {
   if ($('lab').style.display === 'block') { closePanels(); return; }
   if (launching) return;
   if (jack.inSea) { seaAction(); return; }
+  const os = nearOutpost();
+  if (os && !piloting && !riding && !rodeo) { outpostAction(os); return; }
   if (nearSubBay()) { enterSea(); return; }
   if (rodeo) { rodeo.tame += TAMING.tapPower; return; }
   if (riding) { if (clock.elapsedTime > (riding.tamedAt || 0) + 3) dismount(); return; }
@@ -2840,7 +2970,7 @@ function updateTitan(t, dt, time) {
   t.stateT += dt;
   t.sampleCooldown = Math.max(0, t.sampleCooldown - dt);
   const dx = jack.pos.x - t.pos.x, dz = jack.pos.z - t.pos.z, d = Math.hypot(dx, dz);
-  const sees = !jack.dead && !jack.inSpace && !jack.inSea && !launching && !jackHiddenFrom(t, d) && Math.hypot(jack.pos.x - CAMP.x, jack.pos.z - CAMP.z) > 30;
+  const sees = !jack.dead && !jack.inSpace && !jack.inSea && !launching && !jackHiddenFrom(t, d) && Math.hypot(jack.pos.x - CAMP.x, jack.pos.z - CAMP.z) > 30 && !atOutpost();
   let speed = 0, goal = null;
 
   if (t.state === 'wander') {
@@ -2912,10 +3042,13 @@ function hurtJack(n) {
     jack.dead = true; jack.health = 0;
     if (piloting) { piloting = false; jack.group.visible = true; parkMech(); }
     if (rodeo) endRodeo(false); riding = null;
-    toast('💥 Jack got zapped! Back to camp in 3...', 3);
+    const deathSpot = jack.pos.clone();
+    toast('💥 Jack got zapped! Back to safety in 3...', 3);
     setTimeout(() => {
       if (jack.inSea) leaveSea(true);
+      const wasInSpace = jack.inSpace;
       jack.dead = false; jack.health = jack.maxHealth; jack.hunger = Math.max(jack.hunger, 60); jack.pos.set(0, CAMP.y, 10); jack.inSpace = false; jack.vel.set(0, 0, 0);
+      const op = !wasInSpace && nearestBuiltOutpost(deathSpot); if (op && Math.hypot(op.x - deathSpot.x, op.z - deathSpot.z) < Math.hypot(deathSpot.x, deathSpot.z)) { jack.pos.set(op.x + 6, heightAt(op.x + 6, op.z) + 1, op.z); setTimeout(() => toast(`🏕️ You woke up at the ${op.name} outpost.`, 3), 100); }
       toast('You\'re safe in the Last City. Tip: sneak (C) in tall grass to hide!', 4);
     }, 3000);
   }
@@ -2971,6 +3104,7 @@ function updateHUD() {
     let p = '';
     if (launching) { $('prompt').textContent = ''; } else {
     if (jack.inSea) p = seaPrompt();
+    else if (nearOutpost() && !piloting && !riding && !rodeo) { const o = nearOutpost(); p = o.built ? `🏕️ ${o.name} Outpost · Press E (✋) for FAST TRAVEL 🗺️` : `Press E (✋) to build an OUTPOST here (${OUTP.buildCost} ore) 🏕️`; }
     else if (nearSubBay()) p = 'Press E (✋) to board the SUBMARINE and dive to the deep sea! 🚢';
     else if (rodeo) { const n = Math.max(0, Math.min(100, Math.round(rodeo.tame))); p = `🤠 HOLD ON! TAP E (✋) FAST! Taming: ${'🟩'.repeat(Math.round(n / 10))}${'⬜'.repeat(10 - Math.round(n / 10))} ${n}% ⏱️ ${Math.ceil(TAMING.holdOnTime - rodeo.time)}`; }
     else if (riding) p = '🦎 Riding YOUR Grass Titan! Click/FIRE = mouth laser · E = hop off';
@@ -3010,6 +3144,7 @@ function updateHUD() {
     dot(manta.group.position.x, manta.group.position.z, '#b98cff', 5);
   } else {
   dot(CAMP.x, CAMP.z, '#ffd23f', 5);
+  for (const o of outposts) dot(o.x, o.z, o.built ? '#3cf2ff' : '#8899aa', o.built ? 5 : 3);
   dot(baby.pos.x, baby.pos.z, BABY.spikeColor, 5);
   for (const t of tripods) if (!t.dead && Math.hypot(t.pos.x - jack.pos.x, t.pos.z - jack.pos.z) < 160) dot(t.pos.x, t.pos.z, '#ff2a2a', 6);
   for (const c of crawlers) if (!c.dead && c.state === 'chase') dot(c.pos.x, c.pos.z, '#ff8a3a', 3);
@@ -3052,7 +3187,10 @@ function loop() {
     updateRodeo(dt, time);
     updateBolts(dt);
     updateBaby(dt, time);
+    if (dayNight.saved) { scene.background.copy(dayNight.bg); scene.fog.color.copy(dayNight.fog); }
     updateBiome(dt);
+    updateDayNight(dt, time);
+    updateOutposts(dt, time);
     updateSea(dt, time);
     updateSurvivors(dt, time);
     tripods.forEach(t => updateTripod(t, dt, time));
@@ -3125,7 +3263,7 @@ function saveGame() {
       babyEaten: baby.eaten, babyTamed: baby.tamed, soldiers: soldiers.length, armyMode, tamedTitans: titans.filter(t => t.tamed).length, aquarium: [...aquarium.caught],
       survivors: survivors.map(sv => sv.state === 'home' ? 'home' : 'hiding'),
       facts: FACTS.slice(0, factsKnown).map(f => [f.title, f.text]),
-      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
+      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (e) { /* saving isn't allowed here; the game still works */ }
@@ -3145,6 +3283,8 @@ function applySave(d) {
   jack.rescued = survivors.filter(sv => sv.state === 'home').length; growCity();
   for (let i = 0; i < Math.min(d.soldiers || 0, jack.rescued); i++) { jack.ore += ARMY.trainCost; trainSoldier(); }
   if (d.armyMode) armyMode = d.armyMode;
+  if (d.dayT != null) dayNight.t = d.dayT;
+  (d.outposts || []).forEach(n => { const o = outposts.find(o => o.name === n); if (o) buildOutpost(o, true); });
   if (d.city) { cityState.hp = d.city[0]; cityState.destroyed = d.city[1]; growCity(); }
   if (d.pzNext != null) pz.nextT = d.pzNext;
   (d.aquarium || []).forEach(addToAquarium);

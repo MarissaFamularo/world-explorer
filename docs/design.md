@@ -91,3 +91,14 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - Beat each form to make it evolve early (+2 samples). Beat Form 4 to win (+10 samples).
 - A Last City health bar shows during the attack. If it hits 0, the walls crumble; rebuild at the Lab for 20 ore.
 - Science pages: horned lizards squirt blood, Tiktaalik crawled onto land, metamorphosis, plasma is the 4th state of matter.
+
+## Day and Night (Patrick's idea)
+- One full day + night takes 6 minutes. The sky turns orange at sunset, then dark with stars and a moon.
+- Jack's headlamp turns on at night. Monsters (crawling creatures) can see you from farther away at night.
+- Science page: Earth spins once every 24 hours; that's what makes day and night.
+
+## Outposts (Patrick's idea)
+- 6 outpost sites around the world (blue flags + gray dots on the radar): Plains, Far Plains, Frozen Land, Desert, Volcano Land, Jungle.
+- Build one for 8 ore. Outposts heal you, refill your jump pack, hide you from monsters, and you wake up at the nearest one if you get knocked out.
+- FAST TRAVEL between outposts and the Last City (press E at an outpost).
+- Science page: real research stations in Antarctica.

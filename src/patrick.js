@@ -194,3 +194,16 @@ export const PLASMAZILLA = {
   wallDamage: 3,        // how much the plasma laser hurts the city every second
   rebuildCost: 20,      // ore to rebuild the Last City if Plasmazilla destroys it
 };
+
+// DAY AND NIGHT (Patrick's idea): the sun goes down, stars come out, and monsters get hungrier
+export const DAY_NIGHT = {
+  dayLength: 360,       // seconds for one whole day + night (360 = 6 minutes)
+  nightMonsterBoost: 1.4, // at night, crawling creatures can see you from farther away
+};
+
+// OUTPOSTS (Patrick's idea): build small safe bases all around the world
+export const OUTPOSTS = {
+  buildCost: 8,         // ore to build one outpost
+  safeRadius: 16,       // monsters can't see you this close to an outpost
+  healSpeed: 15,        // health you get back every second at an outpost
+};
