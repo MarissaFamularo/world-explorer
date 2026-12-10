@@ -229,3 +229,10 @@ export const HAVEN_ATTACK = {
   havenHealth: 150,   // how much damage New Haven can take
   rebuildCost: 20,    // ore to rebuild New Haven
 };
+
+// 🌀 HOLLOW EARTH (Patrick's idea): after you beat the clone, New Haven falls through a portal into Hollow Earth, where titans are EVERYWHERE
+export const HOLLOW_EARTH = {
+  fallAfter: 12,      // seconds after beating the clone until the ground breaks
+  howManyTitans: 16,  // how many titans live in Hollow Earth
+  safeRadius: 55,     // titans can't see you this close to New Haven
+};

@@ -128,3 +128,11 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - Plasmazilla now roars when it comes out of the sea and when the clone breaks out of the ice, too.
 - Creative mode: "☢️ Clone attacks New Haven!" in the summon menu. Numbers in patrick.js: HAVEN_ATTACK.
 - Science: a Geiger counter finds radiation by clicking; more radiation = faster clicks.
+
+## Hollow Earth (Patrick's idea)
+- After you beat the Plasmazilla Clone at New Haven, the ground shakes and a GIANT PORTAL opens under New Haven (cut scene). The whole city falls through... into HOLLOW EARTH.
+- Hollow Earth: the sky is made of rock, upside-down mountains hang from the ceiling, an inner sun glows in the middle, glowing crystals and giant mushrooms everywhere. No night down here.
+- TITANS EVERYWHERE: 16 titans of all colors and sizes (HOLLOW_EARTH in patrick.js). New Haven is a safe zone: titans can't see you near it. You can tame them too.
+- A purple portal in Hollow Earth goes back up to the island (where the Pelican is), and the portal on the island goes back down.
+- Creative mode: "🌀 Fall into Hollow Earth!".
+- Science: people once believed Earth was hollow. The real Earth has a crust, a mantle, and an iron core about as hot as the Sun's surface. Scientists learned this from earthquake waves.

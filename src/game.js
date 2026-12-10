@@ -3,7 +3,7 @@
 // researches them back at camp, and builds better tech.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN } from './patrick.js';
+import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW } from './patrick.js';
 
 // ---------------------------------------------------------------- setup
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -68,7 +68,17 @@ function islandHeight(x, z) {
   h -= smooth(ISL.R - 60, ISL.R + 20, r) * (h + 14);
   return h;
 }
+const HOL = { x: 3200, z: 3000, R: 460 }; // HOLLOW EARTH (deep under the island; in the game it is far away so you can't see it)
+function hollowHeight(x, z) {
+  const dx = x - HOL.x, dz = z - HOL.z, r = Math.hypot(dx, dz);
+  let h = 4 + (Math.sin(dx * 0.025) * 7 + Math.cos(dz * 0.02) * 6 + Math.sin((dx - dz) * 0.06) * 2) * smooth(45, 110, r);
+  h += smooth(HOL.R - 140, HOL.R, r) * 140; // the walls of the world curve up
+  return h;
+}
+const inHollowAt = (x, z) => x > 2400 && z > 2000;
+function randHollow(minR = 90, maxR = HOL.R - 150) { const a = Math.random() * Math.PI * 2, r = rand(minR, maxR); return [HOL.x + Math.cos(a) * r, HOL.z + Math.sin(a) * r]; }
 function biomeAt(x, z) {
+  if (inHollowAt(x, z)) return 'hollow';
   if (x > 2400) return Math.hypot(x - ISL.x, z - ISL.z) < ISL.R ? 'island' : 'ocean';
   const w = biomeWeights(x, z);
   if (Math.hypot(x, z) > SHORE_R) return 'ocean';
@@ -76,6 +86,7 @@ function biomeAt(x, z) {
   return best;
 }
 function heightAt(x, z) {
+  if (inHollowAt(x, z)) return hollowHeight(x, z);
   if (x > 2400) return islandHeight(x, z);
   const w = biomeWeights(x, z);
   // Plains: mostly flat, with long gentle rolling hills.
@@ -155,6 +166,7 @@ function randLand(minR = SURV.citySize + 12) {
 
 const clampWorld = v => Math.max(-SHORE_R, Math.min(v > 2000 ? ISL.x + ISL.R + 200 : SHORE_R, v));
 function keepOnLand(p, maxR = SHORE_R - 25) {
+  if (inHollowAt(p.x, p.z)) { const dx = p.x - HOL.x, dz = p.z - HOL.z, r = Math.hypot(dx, dz), m = HOL.R - 60; if (r > m) { p.x = HOL.x + dx * m / r; p.z = HOL.z + dz * m / r; } return; }
   if (p.x > 2000) { const dx = p.x - ISL.x, dz = p.z - ISL.z, r = Math.hypot(dx, dz), m = ISL.R + 150; if (r > m) { p.x = ISL.x + dx * m / r; p.z = ISL.z + dz * m / r; } return; }
   const r = Math.hypot(p.x, p.z); if (r > maxR) { p.x *= maxR / r; p.z *= maxR / r; } }
 
@@ -456,17 +468,25 @@ function makeTitan() {
 }
 function spawnTitan(t) {
   let x, z;
-  [x, z] = randPlains(110);
+  [x, z] = t.hollow ? randHollow(110) : randPlains(110);
   t.pos.set(x, heightAt(x, z), z);
   t.health = GRASS_TITAN.health; t.dead = false; t.state = 'wander'; t.stateT = 0;
   t.group.rotation.set(0, 0, 0); t.group.visible = true;
   pickWander(t);
 }
 function pickWander(t) {
-  const [x, z] = randPlains(60);
+  const [x, z] = t.hollow ? randHollow(90) : randPlains(60);
   t.target.set(x, 0, z);
 }
 for (let i = 0; i < GRASS_TITAN.howMany; i++) titans.push(makeTitan());
+// Hollow Earth titans: all kinds of colors and sizes (Patrick: "titans are everywhere")
+for (let i = 0; i < HOLLOW.howManyTitans; i++) {
+  const t = makeTitan(); t.hollow = true;
+  const hue = rand(-0.5, 0.5), seen = new Set();
+  t.group.traverse(o => { if (o.isMesh && o.material && o.material.color && !seen.has(o.material) && !o.material.transparent) { seen.add(o.material); o.material.color.offsetHSL(hue, 0.1, 0); } });
+  t.group.scale.setScalar(rand(0.9, 1.9));
+  spawnTitan(t); titans.push(t);
+}
 
 // ---------------------------------------------------------------- food (lightning rocks)
 const NEST = new THREE.Vector3(-110, heightAt(-110, 90), 90); // Baby Thunderclaw's nest
@@ -644,7 +664,7 @@ const BIOME_FACTS = {
 };
 const visited = new Set(['plains']);
 let currentBiome = 'plains';
-const plainsFog = new THREE.Color('#bfe0f2');
+const plainsFog = new THREE.Color('#bfe0f2'), hollowFog = new THREE.Color('#6a4f6e');
 function updateBiome(dt) {
   if (jack.inSea) { updateDeepFog(dt); return; }
   if (jack.inSpace || launching) { updateSpaceBiome(dt); return; }
@@ -664,7 +684,8 @@ function updateBiome(dt) {
   const want = BIOMES[b] ? new THREE.Color(BIOMES[b].fog) : plainsFog;
   scene.fog.color.lerp(want, Math.min(1, dt * 1.5));
   scene.background.lerp(BIOMES[b] && b !== 'volcano' ? new THREE.Color('#9fd3f5') : b === 'volcano' ? new THREE.Color('#8d8580') : new THREE.Color('#9fd3f5'), Math.min(1, dt * 1.5));
-  $('biome').textContent = b === 'island' ? '🏝️ New Haven' : b === 'ocean' ? '🌊 Ocean' : (BIOMES[b] ? BIOMES[b].emoji + ' ' + BIOMES[b].name : '🌾 Plains');
+  if (b === 'hollow') { scene.fog.color.lerp(hollowFog, Math.min(1, dt * 3)); scene.background.lerp(hollowFog, Math.min(1, dt * 3)); }
+  $('biome').textContent = b === 'hollow' ? '🌀 Hollow Earth' : b === 'island' ? (story.fell ? '🌀 The Portal Island' : '🏝️ New Haven') : b === 'ocean' ? '🌊 Ocean' : (BIOMES[b] ? BIOMES[b].emoji + ' ' + BIOMES[b].name : '🌾 Plains');
 }
 
 // ---------------------------------------------------------------- SEA MONSTERS
@@ -1230,7 +1251,7 @@ function updateSurvivors(dt, time) {
         if (d > 3 + followIdx * 2) { goal = jack.pos; speed = d > 40 ? 22 : JACK.sprintSpeed * 0.95; }
         if (d > 150) s.pos.set(jack.pos.x - 3, 0, jack.pos.z - 3);
       }
-      if (Math.hypot(s.pos.x - ISL.x, s.pos.z - ISL.z) < 40) { s.state = 'island'; jack.rescued++; s.home.set(ISL.x + rand(-30, 30), 0, ISL.z + rand(-30, 30)); growCity(); toast(`🏝️ Survivor saved! (${jack.rescued}/${survivors.length}) They LOVE New Haven!`, 5); continue; }
+      if (Math.hypot(s.pos.x - havenCenter().x, s.pos.z - havenCenter().z) < 40) { s.state = 'island'; jack.rescued++; s.home.set(havenCenter().x + rand(-30, 30), 0, havenCenter().z + rand(-30, 30)); growCity(); toast(`🏝️ Survivor saved! (${jack.rescued}/${survivors.length}) They LOVE New Haven!`, 5); continue; }
       if (Math.hypot(s.pos.x, s.pos.z) < CITY_R - 3) {
         s.state = 'home'; jack.rescued++;
         if (story.evacuated) { moveToIsland(s); toast(`🦅 Survivor saved! The Pelican flew them to NEW HAVEN. (${jack.rescued}/${survivors.length})`, 5); growCity(); continue; }
@@ -1241,7 +1262,7 @@ function updateSurvivors(dt, time) {
         else toast(`🏰 Survivor saved! (${jack.rescued}/${survivors.length}) The Last City grows. The walls are ${Math.round(cityWallHeight())} tall now!`, 5);
       }
     } else if (s.state === 'island') {
-      if (Math.hypot(s.home.x - s.pos.x, s.home.z - s.pos.z) < 1) s.home.set(ISL.x + rand(-35, 35), 0, ISL.z + rand(-35, 35));
+      if (Math.hypot(s.home.x - s.pos.x, s.home.z - s.pos.z) < 1) { const C = havenCenter(); s.home.set(C.x + rand(-35, 35), 0, C.z + rand(-35, 35)); }
       goal = s.home; speed = 2.5;
     } else if (s.state === 'home') {
       // walk around inside the city
@@ -1871,7 +1892,7 @@ function damagePlasmazilla(n) {
     } else {
       pz.dead = true; pz.deadT = 0; pz.beam.visible = false; pz.blast.visible = false; setSpikes(0);
       jack.samples += 10;
-      if (pz.clone && pz.target === 'haven') { pzStory.cloneBeaten = true; havenState.safe = true; toast('🏆🏝️ YOU SAVED <b>NEW HAVEN</b>! The Plasmazilla Clone is beaten for good! The survivors are cheering! +10 samples', 8); }
+      if (pz.clone && pz.target === 'haven') { pzStory.cloneBeaten = true; havenState.safe = true; if (!story.fell) story.fallT = HOLLOW.fallAfter; toast('🏆🏝️ YOU SAVED <b>NEW HAVEN</b>! The Plasmazilla Clone is beaten for good! The survivors are cheering! +10 samples', 8); }
       else if (pz.clone) { pzStory.cloneBeaten = true; toast('🏆🧊 YOU BEAT THE <b>PLASMAZILLA CLONE</b>! The Last City is safe for good! +10 samples', 8); }
       else { pzStory.beaten = true; toast('🏆 YOU BEAT ALL 4 FORMS OF <b>PLASMAZILLA</b>! The Last City is SAFE! +10 samples ☢️ ...but scientists say something is hiding in the ice of the Frozen Land... 🧊', 9); }
     }
@@ -2044,7 +2065,8 @@ function updateDayNight(dt, time) {
   D.day = Math.max(0, Math.min(1, 0.5 + sunH * 2));
   D.night = 1 - D.day;
   D.bg.copy(scene.background); D.fog.copy(scene.fog.color); D.saved = true;
-  const onEarth = !jack.inSpace && !jack.inSea;
+  const inHollow = inHollowAt(jack.pos.x, jack.pos.z);
+  const onEarth = !jack.inSpace && !jack.inSea && !inHollow;
   if (onEarth) {
     const dusk = Math.max(0, 1 - Math.abs(sunH) * 4) * 0.35;
     scene.background.lerp(duskSky, dusk).lerp(nightSky, D.night * 0.92);
@@ -2150,7 +2172,7 @@ function updateOutposts(dt, time) {
 }
 
 // ---------------------------------------------------------------- VOLCANO ERUPTION + THE PELICAN + THE NEW ISLAND (Patrick's idea)
-const story = { eruptT: -1, erupting: false, evacuated: false, islandBuilt: false, bombT: 0 };
+const story = { eruptT: -1, erupting: false, evacuated: false, islandBuilt: false, bombT: 0, fell: false, fallT: -1 };
 const ashSky = new THREE.Color('#5a2c1c');
 const PELPAD_MAIN = new THREE.Vector3(SURV.citySize + 40, 0, 0), PELPAD_ISL = new THREE.Vector3(ISL.x - 70, 0, ISL.z);
 const ISL_LAB = new THREE.Vector3(ISL.x + 12, 0, ISL.z - 14);
@@ -2238,7 +2260,7 @@ function parkPelican(where) {
   pelican.g.position.set(p.x, heightAt(p.x, p.z), p.z); pelican.g.rotation.set(0, where === 'main' ? 0 : Math.PI, 0);
 }
 function nearPelican() { return pelican.at && !pelFlight && !jack.inSpace && !jack.inSea && !piloting && !riding && !rodeo && jack.pos.distanceTo(pelican.g.position) < 30; }
-function moveToIsland(sv) { sv.state = 'island'; sv.g.visible = true; sv.home.set(ISL.x + rand(-30, 30), 0, ISL.z + rand(-30, 30)); sv.pos.set(sv.home.x, 0, sv.home.z); }
+function moveToIsland(sv) { const C = havenCenter(); sv.state = 'island'; sv.g.visible = true; sv.home.set(C.x + rand(-30, 30), 0, C.z + rand(-30, 30)); sv.pos.set(sv.home.x, 0, sv.home.z); }
 function buildIslandCity() {
   if (story.islandBuilt) return; story.islandBuilt = true;
   { // big welcome sign: NEW HAVEN (Patrick named it)
@@ -2248,7 +2270,7 @@ function buildIslandCity() {
     const sign = new THREE.Group(), wood = new THREE.MeshLambertMaterial({ color: '#8a6a44' });
     const board = new THREE.Mesh(new THREE.BoxGeometry(14, 3.5, 0.4), [wood, wood, wood, wood, new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv) }), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv) })]); board.position.y = 8; sign.add(board);
     for (const sx of [-6.5, 6.5]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 10, 6), wood); post.position.set(sx, 5, 0); sign.add(post); }
-    const sx_ = ISL.x - 48, sz_ = ISL.z + 12; sign.position.set(sx_, islandHeight(sx_, sz_), sz_); sign.rotation.y = -Math.PI / 2; scene.add(sign);
+    const sx_ = ISL.x - 48, sz_ = ISL.z + 12; sign.position.set(sx_, islandHeight(sx_, sz_), sz_); sign.rotation.y = -Math.PI / 2; scene.add(sign); havenStuff.push(sign);
   }
   const colors = ['#ffb4a2', '#a2d2ff', '#ffe5a2', '#b9fbc0', '#f1c0e8', '#fde4cf'];
   for (let i = 0; i < 16; i++) {
@@ -2256,11 +2278,11 @@ function buildIslandCity() {
     const h = new THREE.Group();
     const base = new THREE.Mesh(new THREE.BoxGeometry(4, 3, 4), new THREE.MeshLambertMaterial({ color: colors[i % 6] })); base.position.y = 1.5;
     const roof = new THREE.Mesh(new THREE.ConeGeometry(3.6, 2.6, 4), new THREE.MeshLambertMaterial({ color: '#d9b26a' })); roof.position.y = 4.3; roof.rotation.y = Math.PI / 4;
-    h.add(base, roof); h.position.set(x, heightAt(x, z), z); h.lookAt(ISL.x, h.position.y, ISL.z); h.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(h); havenHouses.push(h);
+    h.add(base, roof); h.position.set(x, heightAt(x, z), z); h.lookAt(ISL.x, h.position.y, ISL.z); h.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(h); havenHouses.push(h); havenStuff.push(h);
   }
   // a beach lab tent + a sign
   const tent = new THREE.Mesh(new THREE.ConeGeometry(5, 6, 4), new THREE.MeshLambertMaterial({ color: '#3cf2ff' })); tent.position.set(ISL_LAB.x, heightAt(ISL_LAB.x, ISL_LAB.z) + 3, ISL_LAB.z); scene.add(tent);
-  const fire = new THREE.Mesh(new THREE.ConeGeometry(1, 2, 6), new THREE.MeshBasicMaterial({ color: '#ff9a3c' })); fire.position.set(ISL.x, heightAt(ISL.x, ISL.z) + 1, ISL.z); scene.add(fire);
+  const fire = new THREE.Mesh(new THREE.ConeGeometry(1, 2, 6), new THREE.MeshBasicMaterial({ color: '#ff9a3c' })); fire.position.set(ISL.x, heightAt(ISL.x, ISL.z) + 1, ISL.z); scene.add(fire); havenStuff.push(tent, fire);
 }
 function startEruption() {
   if (story.erupting || story.evacuated) return;
@@ -2403,6 +2425,7 @@ function rebuildHaven() {
   toast('🏗️ NEW HAVEN is rebuilt! 🏝️', 5);
 }
 function updateHaven(dt, time) {
+  updateHollow(dt, time);
   if (!story.evacuated || havenState.safe) return;
   if (havenState.warn < 0 && !havenState.destroyed && pz.target !== 'haven' && !creative && (pz.state === 'away' || pz.state === 'frozen') && jack.pos.x > 2400 && !pelFlight) {
     havenState.t += dt;
@@ -2416,6 +2439,134 @@ function updateHaven(dt, time) {
     radSigns.forEach(r => r.sign.material.color.setScalar(Math.sin(time * 6) > 0 ? 1 : 0.6));
     if (havenState.warn <= 0) havenRise();
   }
+}
+
+// ---------------------------------------------------------------- HOLLOW EARTH (Patrick: after you beat the clone, New Haven falls through a portal into Hollow Earth, where titans are everywhere)
+const havenStuff = [];
+const HOL_SHIFT = new THREE.Vector3(HOL.x - ISL.x, 0, HOL.z - ISL.z);
+function havenCenter() { return story.fell ? HOL : ISL; }
+const hollowGroup = new THREE.Group(); scene.add(hollowGroup);
+{
+  // the ground
+  const geo = new THREE.PlaneGeometry(HOL.R * 2 + 40, HOL.R * 2 + 40, 120, 120); geo.rotateX(-Math.PI / 2);
+  const pos = geo.attributes.position, cols = [], c = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i) + HOL.x, z = pos.getZ(i) + HOL.z, h = hollowHeight(x, z);
+    pos.setY(i, h);
+    c.set(h > 60 ? '#5a4a4a' : h > 10 ? '#3f7a4a' : '#4f9a4a'); c.offsetHSL(Math.sin(x * 0.05) * 0.03, 0, Math.cos(z * 0.07) * 0.05);
+    cols.push(c.r, c.g, c.b);
+  }
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); geo.computeVertexNormals();
+  const land = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true })); land.position.set(HOL.x, 0, HOL.z); land.receiveShadow = true; hollowGroup.add(land);
+  // the sky is ROCK: Earth curves over your head
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(HOL.R + 20, 40, 24, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#6b5560', side: THREE.BackSide, flatShading: true }));
+  dome.scale.y = 0.6; dome.position.set(HOL.x, 0, HOL.z); hollowGroup.add(dome);
+  // upside-down mountains hanging from the ceiling, with land on them
+  const rockM = new THREE.MeshLambertMaterial({ color: '#5d4a52', flatShading: true }), grassM = new THREE.MeshLambertMaterial({ color: '#3f7a4a', flatShading: true });
+  for (let i = 0; i < 45; i++) {
+    const a = rand(0, Math.PI * 2), r = rand(60, HOL.R - 120), x = HOL.x + Math.cos(a) * r, z = HOL.z + Math.sin(a) * r;
+    const top = Math.sqrt(Math.max(0, 1 - (r / (HOL.R + 20)) ** 2)) * (HOL.R + 20) * 0.6;
+    const hgt = rand(30, 90), cone = new THREE.Mesh(new THREE.ConeGeometry(rand(12, 28), hgt, 7), i % 3 ? rockM : grassM);
+    cone.rotation.x = Math.PI; cone.position.set(x, top - hgt / 2 + 4, z); hollowGroup.add(cone);
+  }
+  // the INNER SUN in the middle of the world
+  const core = new THREE.Mesh(new THREE.SphereGeometry(16, 20, 14), new THREE.MeshBasicMaterial({ color: '#ffcf6b', fog: false })); core.position.set(HOL.x + 60, 210, HOL.z - 40); hollowGroup.add(core);
+  const halo = new THREE.Mesh(new THREE.SphereGeometry(30, 20, 14), new THREE.MeshBasicMaterial({ color: '#ffb347', transparent: true, opacity: 0.25, fog: false })); halo.position.copy(core.position); hollowGroup.add(halo);
+  // glowing crystals
+  const crystalCols = ['#39e6ff', '#c06bff', '#ff6bd5', '#7dff9a'];
+  for (let i = 0; i < 80; i++) {
+    const [x, z] = randHollow(50, HOL.R - 120), y = hollowHeight(x, z);
+    const cr = new THREE.Mesh(new THREE.OctahedronGeometry(rand(1.5, 5)), new THREE.MeshBasicMaterial({ color: crystalCols[i % 4] }));
+    cr.scale.y = 2.4; cr.position.set(x, y + 3, z); cr.rotation.set(rand(-0.3, 0.3), rand(0, 3), rand(-0.3, 0.3)); hollowGroup.add(cr);
+  }
+  // giant mushrooms
+  const stemM = new THREE.MeshLambertMaterial({ color: '#efe2c8' }), capCols = ['#d94f6a', '#8a5fd0', '#3fb8a8'];
+  for (let i = 0; i < 30; i++) {
+    const [x, z] = randHollow(70, HOL.R - 130), y = hollowHeight(x, z), H = rand(10, 26);
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(H * 0.08, H * 0.12, H, 8), stemM); st.position.set(x, y + H / 2, z); hollowGroup.add(st);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(H * 0.45, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshLambertMaterial({ color: capCols[i % 3] })); cap.scale.y = 0.6; cap.position.set(x, y + H - 0.5, z); hollowGroup.add(cap);
+  }
+}
+// portals: one where New Haven used to be, one in Hollow Earth to go back up
+function makePortal() {
+  const g = new THREE.Group();
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(9, 1.2, 10, 40), new THREE.MeshBasicMaterial({ color: '#c06bff' })); ring.rotation.x = Math.PI / 2; g.add(ring);
+  const swirl = new THREE.Mesh(new THREE.CircleGeometry(9, 40), new THREE.MeshBasicMaterial({ color: '#4a0f7a', transparent: true, opacity: 0.85, side: THREE.DoubleSide })); swirl.rotation.x = -Math.PI / 2; swirl.position.y = 0.2; g.add(swirl);
+  for (let k = 0; k < 3; k++) { const arm = new THREE.Mesh(new THREE.TorusGeometry(3 + k * 2, 0.35, 6, 24, Math.PI), new THREE.MeshBasicMaterial({ color: '#e0a8ff' })); arm.rotation.x = Math.PI / 2; arm.position.y = 0.4; g.add(arm); }
+  g.visible = false; scene.add(g); return g;
+}
+const portalUp = makePortal(), portalDown = makePortal();
+const PORTAL_ISL = new THREE.Vector3(ISL.x, 0, ISL.z), PORTAL_HOL = new THREE.Vector3(HOL.x - 75, 0, HOL.z + 10);
+portalDown.position.set(PORTAL_ISL.x, islandHeight(PORTAL_ISL.x, PORTAL_ISL.z) + 0.3, PORTAL_ISL.z);
+portalUp.position.set(PORTAL_HOL.x, hollowHeight(PORTAL_HOL.x, PORTAL_HOL.z) + 0.3, PORTAL_HOL.z);
+const fader = (() => { const d = document.createElement('div'); d.dataset.cine = 1; Object.assign(d.style, { position: 'fixed', inset: 0, background: '#e8c8ff', opacity: 0, pointerEvents: 'none', zIndex: 49, transition: 'opacity 0.8s' }); document.body.appendChild(d); return d; })();
+function flash(ms = 900) { fader.style.opacity = 1; setTimeout(() => { fader.style.opacity = 0; }, ms); }
+// move New Haven (houses, lab, sign and survivors) down into Hollow Earth
+function dropHaven() {
+  story.fell = true; story.fallT = -1;
+  for (const o of havenStuff) { o.position.add(HOL_SHIFT); o.position.y = hollowHeight(o.position.x, o.position.z) + (o.geometry && o.geometry.type === 'ConeGeometry' ? (o.material.color.getHexString() === '3cf2ff' ? 3 : 1) : 0); }
+  ISL_LAB.add(HOL_SHIFT);
+  for (const sv of survivors) if (sv.state === 'island') { sv.home.add(HOL_SHIFT); sv.pos.add(HOL_SHIFT); sv.g.visible = true; }
+  portalDown.visible = true; portalUp.visible = true;
+}
+let portalCool = 0;
+function updateHollow(dt, time) {
+  // spin the portals
+  if (portalUp.visible) { portalUp.rotation.y += dt * 1.5; portalDown.rotation.y -= dt * 1.5; }
+  portalCool -= dt;
+  // walk into a portal to go up or down
+  if (story.fell && !cine && portalCool <= 0 && !pelFlight && !jack.dead) {
+    if (Math.hypot(jack.pos.x - PORTAL_ISL.x, jack.pos.z - PORTAL_ISL.z) < 7) { flash(); portalCool = 3; jack.pos.set(PORTAL_HOL.x + 14, hollowHeight(PORTAL_HOL.x + 14, PORTAL_HOL.z) + 1, PORTAL_HOL.z); toast('🌀 Down through the portal into HOLLOW EARTH!', 3); }
+    else if (Math.hypot(jack.pos.x - PORTAL_HOL.x, jack.pos.z - PORTAL_HOL.z) < 7) { flash(); portalCool = 3; jack.pos.set(PORTAL_ISL.x + 14, islandHeight(PORTAL_ISL.x + 14, PORTAL_ISL.z) + 1, PORTAL_ISL.z); toast('🌀 Up through the portal to the island! (The Pelican is still here.)', 4); }
+  }
+  // the big fall (a cut scene)
+  if (story.fallT > 0 && !story.fell) {
+    story.fallT -= dt;
+    if (story.fallT <= 0) {
+      cine = { kind: 'fall', t: 0 }; setCine(true, 'The ground is shaking...');
+      portalDown.visible = true; portalDown.scale.setScalar(0.05);
+      playRoar(0.3);
+    }
+  }
+  if (cine && cine.kind === 'fall') {
+    const T = (cine.t += dt);
+    roarShake = 1;
+    portalDown.scale.setScalar(Math.min(6, 0.05 + T * 1.6));
+    if (T > 2 && cineBars.cap.textContent.startsWith('The ground')) setCine(true, '🌀 A GIANT PORTAL opened under NEW HAVEN!!!');
+    if (T > 3.5) { for (const o of havenStuff) o.position.y -= dt * (8 + (T - 3.5) * 10); for (const sv of survivors) if (sv.state === 'island') sv.pos.y -= dt * 10; }
+    if (T > 4.5 && cineBars.cap.textContent.startsWith('🌀 A GIANT')) setCine(true, 'New Haven is FALLING...');
+    if (T > 6.5 && !cine.moved) {
+      cine.moved = true; fader.style.opacity = 1;
+      setTimeout(() => {
+        dropHaven(); portalDown.scale.setScalar(1);
+        jack.pos.set(HOL.x + 10, hollowHeight(HOL.x + 10, HOL.z + 6) + 1, HOL.z + 6); jack.vel.set(0, 0, 0);
+        cine = { kind: 'hollow', t: 0 }; setCine(true, '...into HOLLOW EARTH!');
+        fader.style.opacity = 0;
+      }, 900);
+    }
+  }
+  if (cine && cine.kind === 'hollow') {
+    const T = (cine.t += dt);
+    if (T > 3 && !cineBars.cap.textContent.startsWith('TITANS')) { setCine(true, 'TITANS... EVERYWHERE!!!'); playRoar(0.7); roarShake = 2; }
+    if (T > 7) {
+      cine = null; setCine(false);
+      toast('🌀 New Haven fell into <b>HOLLOW EARTH</b>! There is a sun in the middle, the sky is made of rock... and TITANS are everywhere! New Haven is still safe: titans can’t see you near it. (The purple portal goes back up.)', 10);
+      if (!seenDeep.has('hollow')) { seenDeep.add('hollow'); FACTS.push({ title: '🌀 Hollow Earth', text: 'Long ago, some people believed the Earth was HOLLOW, with a little sun inside! Scientists found out the real Earth is solid: a rocky <b>crust</b>, a hot <b>mantle</b>, and an iron <b>core</b> in the middle that is about as hot as the surface of the Sun! They learned it by listening to earthquake waves travel through the planet.' }); factsKnown = FACTS.length; }
+    }
+  }
+}
+function hollowCamera() {
+  const T = cine.t;
+  if (cine.kind === 'fall') {
+    const a = T * 0.15;
+    camera.position.set(ISL.x + Math.cos(a) * 120, 70 - T * 4 + (roarShake > 0 ? rand(-1, 1) : 0), ISL.z + Math.sin(a) * 120);
+    camera.lookAt(ISL.x, 0, ISL.z);
+  } else {
+    const a = -0.6 + T * 0.12;
+    camera.position.set(HOL.x + Math.cos(a) * 60, 40 + T * 6 + (roarShake > 0 ? rand(-0.8, 0.8) : 0), HOL.z + Math.sin(a) * 60);
+    camera.lookAt(HOL.x - Math.cos(a) * 200, 30, HOL.z - Math.sin(a) * 200);
+  }
+  roarShake -= 1 / 60;
 }
 
 function updateEruption(dt, time) {
@@ -3373,7 +3524,7 @@ function updateTitan(t, dt, time) {
   t.stateT += dt;
   t.sampleCooldown = Math.max(0, t.sampleCooldown - dt);
   const dx = jack.pos.x - t.pos.x, dz = jack.pos.z - t.pos.z, d = Math.hypot(dx, dz);
-  const sees = !jack.dead && !jack.inSpace && !jack.inSea && !launching && !jackHiddenFrom(t, d) && Math.hypot(jack.pos.x - CAMP.x, jack.pos.z - CAMP.z) > 30 && !atOutpost();
+  const sees = !jack.dead && !jack.inSpace && !jack.inSea && !launching && !cine && !jackHiddenFrom(t, d) && Math.hypot(jack.pos.x - CAMP.x, jack.pos.z - CAMP.z) > 30 && !atOutpost() && !(story.fell && Math.hypot(jack.pos.x - HOL.x, jack.pos.z - HOL.z) < HOLLOW.safeRadius);
   let speed = 0, goal = null;
 
   if (t.state === 'wander') {
@@ -3451,6 +3602,7 @@ function hurtJack(n) {
       if (jack.inSea) leaveSea(true);
       const wasInSpace = jack.inSpace;
       jack.dead = false; jack.health = jack.maxHealth; jack.hunger = Math.max(jack.hunger, 60); jack.pos.set(0, CAMP.y, 10); jack.inSpace = false; jack.vel.set(0, 0, 0);
+      if (inHollowAt(deathSpot.x, deathSpot.z)) { jack.pos.set(HOL.x + 8, hollowHeight(HOL.x + 8, HOL.z + 8) + 1, HOL.z + 8); setTimeout(() => toast('🌀 You woke up in New Haven, deep in Hollow Earth.', 4), 3100); return; }
       const op = !wasInSpace && nearestBuiltOutpost(deathSpot); if (op && Math.hypot(op.x - deathSpot.x, op.z - deathSpot.z) < Math.hypot(deathSpot.x, deathSpot.z)) { jack.pos.set(op.x + 6, heightAt(op.x + 6, op.z) + 1, op.z); setTimeout(() => toast(`🏕️ You woke up at the ${op.name} outpost.`, 3), 100); }
       toast('You\'re safe in the Last City. Tip: sneak (C) in tall grass to hide!', 4);
     }, 3000);
@@ -3572,7 +3724,7 @@ function updateHUD() {
 
 // ---------------------------------------------------------------- camera
 function updateCamera() {
-  if (cine) { cineCamera(); return; }
+  if (cine) { if (cine.kind) hollowCamera(); else cineCamera(); return; }
   if (roarShake > 0) { roarShake -= 1 / 60; }
   const dist = pelFlight ? 60 : jack.inSea ? 16 : piloting || riding ? 34 : 11, h = pelFlight ? 18 : piloting ? 14 : riding ? 12 : 3;
   const cx = jack.pos.x + Math.sin(camYaw) * Math.cos(camPitch) * dist;
@@ -3649,6 +3801,7 @@ const SUMMONS = [
   ['🧑 Survivor', () => null, () => spawnSurvivor()],
   ['🧑‍🤝‍🧑 5 Survivors', () => null, () => { for (let i = 0; i < 5; i++) spawnSurvivor(); }],
   ['☢️ Clone attacks New Haven!', () => null, () => { if (!story.evacuated) { toast('Escape to New Haven on the Pelican first! (summon the Volcano eruption)', 4); return; } havenState.safe = false; startHavenAttack(); }],
+  ['🌀 Fall into Hollow Earth!', () => null, () => { if (!story.evacuated) { toast('Escape to New Haven on the Pelican first! (summon the Volcano eruption)', 4); return; } if (!story.fell) { story.fallT = 0.1; jack.pos.set(ISL.x + 20, islandHeight(ISL.x + 20, ISL.z + 20), ISL.z + 20); } }],
   ['🌋 Volcano eruption!', () => null, () => { if (!story.evacuated) startEruption(); }],
   ['☢️ Plasmazilla', () => pz, (p, x, z) => { pzArrive(3); p.pos.set(x, heightAt(x, z), z); }],
   ['👑 Lavanac', () => lav, (l, x, z) => { l.dead = false; l.health = LAVA.health; l.group.rotation.z = 0; l.group.position.set(x, heightAt(x, z) + 40, z); l.awake = true; }],
@@ -3690,7 +3843,7 @@ function saveGame() {
       babyEaten: baby.eaten, babyTamed: baby.tamed, soldiers: soldiers.length, armyMode, tamedTitans: titans.filter(t => t.tamed).length, aquarium: [...aquarium.caught],
       survivors: survivors.map(sv => sv.state === 'home' || sv.state === 'island' ? sv.state : 'hiding'),
       facts: FACTS.slice(0, factsKnown).map(f => [f.title, f.text]),
-      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
+      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (e) { /* saving isn't allowed here; the game still works */ }
@@ -3714,7 +3867,7 @@ function applySave(d) {
   if (d.armyMode) armyMode = d.armyMode;
   if (d.dayT != null) dayNight.t = d.dayT;
   if (d.havenSafe) havenState.safe = true;
-  if (d.evacuated) { story.evacuated = true; story.eruptT = -1; parkPelican(d.pelicanAt || 'island'); buildIslandCity(); }
+  if (d.evacuated) { story.evacuated = true; story.eruptT = -1; parkPelican(d.pelicanAt || 'island'); buildIslandCity(); if (d.fell) dropHaven(); }
   if (d.pzStory) { pzStory.beaten = d.pzStory[0]; pzStory.cloneBeaten = d.pzStory[1]; if (pzStory.beaten && !pzStory.cloneBeaten) setupFrozenClone(); else if (pzStory.cloneBeaten) pzGoAway(1e9); }
   (d.outposts || []).forEach(n => { const o = outposts.find(o => o.name === n); if (o) buildOutpost(o, true); });
   if (d.city) { cityState.hp = d.city[0]; cityState.destroyed = d.city[1]; growCity(); }
