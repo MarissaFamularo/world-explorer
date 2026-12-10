@@ -136,3 +136,4 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - A purple portal in Hollow Earth goes back up to the island (where the Pelican is), and the portal on the island goes back down.
 - Creative mode: "🌀 Fall into Hollow Earth!".
 - Science: people once believed Earth was hollow. The real Earth has a crust, a mantle, and an iron core about as hot as the Sun's surface. Scientists learned this from earthquake waves.
+- THE GLOWING MOTH (Patrick's idea): a giant friendly moth with glowing wings flies loops over Hollow Earth, lighting up the ground. Stand under its falling glowing dust to heal. Science: moths use the Moon to find their way; the Atlas moth has wings as wide as a dinner plate.

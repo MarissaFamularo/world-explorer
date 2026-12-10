@@ -2426,6 +2426,7 @@ function rebuildHaven() {
 }
 function updateHaven(dt, time) {
   updateHollow(dt, time);
+  updateMoth(dt, time);
   if (!story.evacuated || havenState.safe) return;
   if (havenState.warn < 0 && !havenState.destroyed && pz.target !== 'haven' && !creative && (pz.state === 'away' || pz.state === 'frozen') && jack.pos.x > 2400 && !pelFlight) {
     havenState.t += dt;
@@ -2554,6 +2555,65 @@ function updateHollow(dt, time) {
       if (!seenDeep.has('hollow')) { seenDeep.add('hollow'); FACTS.push({ title: '🌀 Hollow Earth', text: 'Long ago, some people believed the Earth was HOLLOW, with a little sun inside! Scientists found out the real Earth is solid: a rocky <b>crust</b>, a hot <b>mantle</b>, and an iron <b>core</b> in the middle that is about as hot as the surface of the Sun! They learned it by listening to earthquake waves travel through the planet.' }); factsKnown = FACTS.length; }
     }
   }
+}
+// THE GLOWING MOTH (Patrick's idea): a giant moth that glows and flies around Hollow Earth. It's friendly: its glowing dust heals you.
+const moth = { g: new THREE.Group(), wings: [], t: 0, seen: false, dust: [] };
+{
+  const g = moth.g;
+  const bodyM = new THREE.MeshLambertMaterial({ color: '#6b4a2f', flatShading: true }), fuzzM = new THREE.MeshLambertMaterial({ color: '#f2e6c8', flatShading: true });
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(2.2, 9, 6, 10), bodyM); body.rotation.x = Math.PI / 2; g.add(body);
+  const fuzz = new THREE.Mesh(new THREE.SphereGeometry(3, 10, 8), fuzzM); fuzz.position.z = 4; g.add(fuzz);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(2, 10, 8), bodyM); head.position.z = 7.5; g.add(head);
+  const eyeM = new THREE.MeshBasicMaterial({ color: '#39e6ff' });
+  for (const sx of [-1, 1]) {
+    const e = new THREE.Mesh(new THREE.SphereGeometry(0.9, 8, 6), eyeM); e.position.set(sx * 1.4, 0.6, 8.6); g.add(e);
+    const ant = new THREE.Mesh(new THREE.ConeGeometry(0.25, 6, 5), bodyM); ant.position.set(sx * 1.6, 3, 10); ant.rotation.set(0.9, 0, -sx * 0.5); g.add(ant);
+    // big glowing wings with patterns
+    const cv = document.createElement('canvas'); cv.width = cv.height = 256; const c = cv.getContext('2d');
+    const grad = c.createRadialGradient(128, 128, 20, 128, 128, 128); grad.addColorStop(0, '#fff6b0'); grad.addColorStop(0.5, '#ffb347'); grad.addColorStop(1, '#c06bff');
+    c.fillStyle = grad; c.beginPath(); c.ellipse(128, 128, 124, 100, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#39e6ff'; for (const [x, y, r] of [[90, 100, 22], [170, 150, 16], [120, 175, 12]]) { c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); }
+    c.strokeStyle = '#5a2f7a'; c.lineWidth = 5; c.beginPath(); c.ellipse(128, 128, 118, 94, 0, 0, Math.PI * 2); c.stroke();
+    const wingMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, side: THREE.DoubleSide, depthWrite: false });
+    for (const [wz, size] of [[3, 22], [-4, 15]]) {
+      const pivot = new THREE.Group(); pivot.position.set(sx * 1.5, 0.5, wz);
+      const w = new THREE.Mesh(new THREE.PlaneGeometry(size, size * 0.8), wingMat); w.rotation.x = -Math.PI / 2; w.position.x = sx * size / 2; pivot.add(w);
+      g.add(pivot); moth.wings.push({ pivot, sx });
+    }
+  }
+  const light = new THREE.PointLight('#ffcf6b', 40, 90, 1.2); g.add(light);
+  g.scale.setScalar(1.6); hollowGroup.add(g);
+  const dustM = new THREE.MeshBasicMaterial({ color: '#fff3a0', transparent: true, opacity: 0.9 });
+  for (let i = 0; i < 40; i++) { const d = new THREE.Mesh(new THREE.SphereGeometry(0.35, 5, 4), dustM); d.visible = false; scene.add(d); moth.dust.push({ m: d, life: 0, v: new THREE.Vector3() }); }
+}
+let mothDustI = 0;
+function updateMoth(dt, time) {
+  moth.t += dt;
+  const T = moth.t * 0.12, R = 170 + Math.sin(moth.t * 0.07) * 70;
+  const x = HOL.x + Math.cos(T) * R, z = HOL.z + Math.sin(T * 1.3) * R * 0.8;
+  const y = Math.max(hollowHeight(x, z) + 30, 70 + Math.sin(moth.t * 0.5) * 20);
+  const prev = moth.g.position.clone();
+  moth.g.position.set(x, y, z);
+  const dir = moth.g.position.clone().sub(prev);
+  if (dir.lengthSq() > 1e-6) moth.g.rotation.y = Math.atan2(dir.x, dir.z);
+  moth.g.rotation.z = Math.sin(moth.t * 0.9) * 0.2;
+  const flap = Math.sin(time * 7) * 0.6;
+  for (const w of moth.wings) w.pivot.rotation.z = w.sx * flap;
+  // glowing dust falls from its wings
+  if (inHollowAt(jack.pos.x, jack.pos.z) && Math.random() < dt * 25) {
+    const d = moth.dust[mothDustI++ % moth.dust.length]; d.life = 4; d.m.visible = true;
+    d.m.position.set(x + rand(-14, 14), y - 2, z + rand(-14, 14)); d.v.set(rand(-1, 1), -rand(5, 9), rand(-1, 1));
+  }
+  for (const d of moth.dust) if (d.life > 0) { d.life -= dt; d.m.position.addScaledVector(d.v, dt); if (d.life <= 0) d.m.visible = false; }
+  if (!inHollowAt(jack.pos.x, jack.pos.z) || jack.dead) return;
+  const dist = Math.hypot(jack.pos.x - x, jack.pos.z - z);
+  if (!moth.seen && dist < 150 && story.fell && !cine) {
+    moth.seen = true;
+    toast('✨🦋 A GIANT <b>GLOWING MOTH</b> is flying over Hollow Earth! It’s friendly. Stand under its glowing dust to HEAL! 📖 (J)', 7);
+    FACTS.push({ title: '🦋 The Glowing Moth', text: 'A giant moth that glows and flies around Hollow Earth. Its glowing dust heals you! Real life: moths fly at night and use the <b>Moon</b> to find their way, which is why they get confused by lamps and fly around them. Some moths are HUGE: the <b>Atlas moth</b> has wings as wide as a dinner plate!' });
+    factsKnown = FACTS.length;
+  }
+  if (dist < 35) jack.health = Math.min(jack.maxHealth, jack.health + 12 * dt);
 }
 function hollowCamera() {
   const T = cine.t;
