@@ -193,6 +193,11 @@ export const PLASMAZILLA = {
   cityHealth: 100,      // how much plasma the Last City can take
   wallDamage: 3,        // how much the plasma laser hurts the city every second
   rebuildCost: 20,      // ore to rebuild the Last City if Plasmazilla destroys it
+  // Patrick: after you beat Plasmazilla, its CLONE hides in a giant ice cube in the Frozen Land.
+  // Get too close and it opens an eye and breaks out. It can destroy the Last City in SECONDS!
+  cloneWakeDistance: 45,  // how close you can get before the eye opens
+  cloneCityPower: 10,     // the clone's laser is this many times stronger against the city walls
+  cloneColor: '#3cf2ff',  // icy blue plasma
 };
 
 // DAY AND NIGHT (Patrick's idea): the sun goes down, stars come out, and monsters get hungrier

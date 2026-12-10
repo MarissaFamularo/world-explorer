@@ -1754,7 +1754,7 @@ const pz = { pos: new THREE.Vector3(), yaw: 0, walkT: 0, state: 'roam', stateT: 
   beam.visible = false;
   const blast = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), new THREE.MeshBasicMaterial({ color: plasmaCol, transparent: true, opacity: 0.5, depthWrite: false })); blast.visible = false;
   scene.add(g, beam, blast);
-  Object.assign(pz, { group: g, body, upper, tailG, alienParts, skin, head, mouthGlow, legs, tail, spikes, beam, blast, plasmaCol, form: 3, scale: S });
+  Object.assign(pz, { eyeM, group: g, body, upper, tailG, alienParts, skin, head, mouthGlow, legs, tail, spikes, beam, blast, plasmaCol, form: 3, scale: S });
 }
 // Patrick: Plasmazilla comes from the sea and EVOLVES through 4 forms
 const PZ_FORMS = [
@@ -1784,8 +1784,67 @@ function setForm(n) {
   if (PZ_FORM_FACTS[n] && !seenPzForms.has(n)) { seenPzForms.add(n); FACTS.push(PZ_FORM_FACTS[n]); factsKnown = FACTS.length; }
 }
 const seenPzForms = new Set();
+// ---- the PLASMAZILLA CLONE, frozen in a giant ice cube (Patrick's idea)
+const pzStory = { beaten: false, cloneBeaten: false };
+const ICE_CUBE = (() => { const a = -Math.PI / 2 + 0.15, r = 540; const x = Math.cos(a) * r, z = Math.sin(a) * r; return new THREE.Vector3(x, heightAt(x, z), z); })();
+const iceCube = new THREE.Group();
+{
+  const iceM = new THREE.MeshLambertMaterial({ color: '#cfeefc', transparent: true, opacity: 0.82, flatShading: true });
+  const big = new THREE.Mesh(new THREE.BoxGeometry(34, 52, 34), iceM); big.position.y = 24; iceCube.add(big);
+  // jagged icy chunks so it blends into the mountain
+  for (let i = 0; i < 14; i++) { const c = new THREE.Mesh(new THREE.DodecahedronGeometry(rand(5, 11)), new THREE.MeshLambertMaterial({ color: '#e8f6ff', flatShading: true })); c.position.set(rand(-20, 20), rand(0, 50), rand(-20, 20)); if (Math.abs(c.position.x) < 15 && Math.abs(c.position.z) < 15) c.position.x += 18 * Math.sign(c.position.x || 1); iceCube.add(c); }
+  iceCube.position.copy(ICE_CUBE); iceCube.visible = false; scene.add(iceCube);
+}
+const iceChunks = [];
+function setPzColor(hex) {
+  pz.plasmaCol.set(hex); pz.beam.material.color.set(hex); pz.blast.material.color.set(hex); pz.mouthGlow.material.color.set(hex); pz.eyeM.color.set(hex);
+}
+function setupFrozenClone() {
+  pz.clone = true; pz.dead = false; pz.group.rotation.z = 0; pz.evolveT = 0;
+  setPzColor(PZ.cloneColor); setForm(3);
+  pz.state = 'frozen'; pz.stateT = 0;
+  pz.pos.set(ICE_CUBE.x, ICE_CUBE.y, ICE_CUBE.z); pz.yaw = Math.atan2(-ICE_CUBE.x, -ICE_CUBE.z);
+  pz.group.position.copy(pz.pos); pz.group.rotation.y = pz.yaw; pz.group.visible = true;
+  pz.eyeM.color.set('#10202a'); setSpikes(0);
+  pz.skin.color.set('#5a7a8a');
+  iceCube.visible = true;
+}
+function updateFrozenClone(dt, time) {
+  const d = Math.hypot(jack.pos.x - ICE_CUBE.x, jack.pos.z - ICE_CUBE.z);
+  if (pz.state === 'frozen') {
+    if (d < PZ.cloneWakeDistance && !jack.inSpace && !jack.inSea && !jack.dead) {
+      pz.state = 'waking'; pz.stateT = 0;
+      pz.eyeM.color.set(PZ.cloneColor);
+      toast('👁️ ...an EYE just opened inside the ice...', 4);
+    }
+    return;
+  }
+  // waking up: the cube shakes and cracks
+  pz.stateT += dt;
+  iceCube.position.set(ICE_CUBE.x + Math.sin(time * 40) * pz.stateT * 0.4, ICE_CUBE.y, ICE_CUBE.z + Math.cos(time * 37) * pz.stateT * 0.4);
+  setSpikes(pz.stateT / 3 * 1.3);
+  if (pz.stateT > 3) {
+    iceCube.visible = false;
+    for (let i = 0; i < 26; i++) {
+      const c = new THREE.Mesh(new THREE.BoxGeometry(rand(2, 6), rand(2, 6), rand(2, 6)), new THREE.MeshLambertMaterial({ color: '#dff4ff', transparent: true, opacity: 1 }));
+      c.position.set(ICE_CUBE.x + rand(-15, 15), ICE_CUBE.y + rand(5, 45), ICE_CUBE.z + rand(-15, 15));
+      scene.add(c); iceChunks.push({ m: c, v: new THREE.Vector3(rand(-25, 25), rand(10, 35), rand(-25, 25)), life: 4 });
+    }
+    pz.skin.color.set('#22323d');
+    pz.state = 'march'; pz.stateT = 0; cityState.hp = Math.max(cityState.hp, PZ.cityHealth * 0.5);
+    toast('💥🧊 THE <b>PLASMAZILLA CLONE</b> BROKE OUT OF THE ICE! It can destroy the Last City in SECONDS! STOP IT before it gets there!', 9);
+    if (!seenDeep.has('clone')) { seenDeep.add('clone'); FACTS.push({ title: '🧊 Plasmazilla Clone', text: 'Frozen in a giant ice cube in the Frozen Land... until you got too close. It can destroy the Last City in seconds! Real life: scientists have found <b>woolly mammoths</b> frozen in the ice for thousands of years, so well preserved you can still see their hair!' }); factsKnown = FACTS.length; }
+  }
+}
+function updateIceChunks(dt) {
+  for (let i = iceChunks.length - 1; i >= 0; i--) {
+    const c = iceChunks[i]; c.v.y -= 30 * dt; c.m.position.addScaledVector(c.v, dt); c.m.rotation.x += dt * 3; c.life -= dt;
+    c.m.material.opacity = Math.min(1, c.life);
+    if (c.life <= 0) { scene.remove(c.m); iceChunks.splice(i, 1); }
+  }
+}
 function damagePlasmazilla(n) {
-  if (pz.dead || pz.state === 'away' || pz.evolveT > 0) return;
+  if (pz.dead || pz.state === 'away' || pz.state === 'frozen' || pz.state === 'waking' || pz.evolveT > 0) return;
   pz.health -= n;
   if (pz.health <= 0) {
     if (pz.form < 4) {
@@ -1795,7 +1854,8 @@ function damagePlasmazilla(n) {
     } else {
       pz.dead = true; pz.deadT = 0; pz.beam.visible = false; pz.blast.visible = false; setSpikes(0);
       jack.samples += 10;
-      toast('🏆 YOU BEAT ALL 4 FORMS OF <b>PLASMAZILLA</b>! The Last City is SAFE! +10 samples ☢️', 8);
+      if (pz.clone) { pzStory.cloneBeaten = true; toast('🏆🧊 YOU BEAT THE <b>PLASMAZILLA CLONE</b>! The Last City is safe for good! +10 samples', 8); }
+      else { pzStory.beaten = true; toast('🏆 YOU BEAT ALL 4 FORMS OF <b>PLASMAZILLA</b>! The Last City is SAFE! +10 samples ☢️ ...but scientists say something is hiding in the ice of the Frozen Land... 🧊', 9); }
     }
   }
 }
@@ -1803,6 +1863,8 @@ function setSpikes(level) { // 0 = dark, 1 = fully glowing
   for (const s of pz.spikes) { const on = Math.max(0, Math.min(1, (level - s.order) * 4)); s.m.color.set('#3b2b4a').lerp(pz.plasmaCol, on).lerp(new THREE.Color('#ffffff'), on * 0.25); }
 }
 function pzGoAway(wait) {
+  if (pzStory.beaten && !pzStory.cloneBeaten) { setupFrozenClone(); return; }
+  if (pzStory.cloneBeaten) wait = 1e9; // both are beaten: no more attacks
   pz.state = 'away'; pz.group.visible = false; pz.beam.visible = false; pz.blast.visible = false; pz.nextT = wait; pz.dead = false; pz.group.rotation.z = 0; pz.evolveT = 0;
 }
 pz.nextT = PZ.firstAttack; pz.evolveT = 0; pzGoAway(PZ.firstAttack);
@@ -1823,6 +1885,8 @@ function rebuildCity() {
   toast('🏗️ The Last City is REBUILT, stronger than ever!', 5);
 }
 function updatePlasmazilla(dt, time) {
+  updateIceChunks(dt);
+  if (pz.state === 'frozen' || pz.state === 'waking') { updateFrozenClone(dt, time); return; }
   if (pz.state === 'away') {
     if (jack.rescued >= 1 && !cityState.destroyed && !creative) pz.nextT -= dt;
     if (pz.nextT <= 0) {
@@ -1889,7 +1953,7 @@ function updatePlasmazilla(dt, time) {
       // blast the walls of the Last City!
       const T = pz.stateT % 7;
       if (T < 2.2) { setSpikes(T / 2.2 * 1.3); pz.mouthGlow.material.opacity = T / 2.2; pz.beam.visible = false; pz.blast.visible = false; pz.firing = false; if (sees && d < 60) { pz.state = 'charge'; pz.stateT = 0; } }
-      else if (T < 5.4) { setSpikes(1.3); pz.aim.copy(wallSpot); pz.firing = true; cityState.hp -= PZ.wallDamage * dt; if (cityState.hp <= 0) { destroyCity(); return; } }
+      else if (T < 5.4) { setSpikes(1.3); pz.aim.copy(wallSpot); pz.firing = true; cityState.hp -= PZ.wallDamage * (pz.clone ? PZ.cloneCityPower : 1) * dt; if (cityState.hp <= 0) { destroyCity(); return; } }
       else { setSpikes(0); pz.mouthGlow.material.opacity = 0; pz.firing = false; pz.beam.visible = false; pz.blast.visible = false; }
     }
   } else if (pz.state === 'charge') {
@@ -2405,7 +2469,7 @@ function nearestEnemy(p, range, self = null) {
   for (const t of tripods) if (!t.dead && t.state !== 'arrive') check(t.headPos);
   for (const c of crawlers) if (!c.dead) check(new THREE.Vector3(c.pos.x, c.pos.y + c.h * 0.5, c.pos.z));
   if (!lav.dead && lav.awake) check(lav.group.position);
-  if (!pz.dead && pz.state !== 'away') check(new THREE.Vector3(pz.pos.x, pz.pos.y + 18 * pz.scale, pz.pos.z));
+  if (!pz.dead && pz.state !== 'away' && pz.state !== 'frozen' && pz.state !== 'waking') check(new THREE.Vector3(pz.pos.x, pz.pos.y + 18 * pz.scale, pz.pos.z));
   return best;
 }
 const armyBoltMat = new THREE.MeshBasicMaterial({ color: '#9dff5a' });
@@ -3076,7 +3140,7 @@ function updateBolts(dt) {
     if (!hit) for (const t of tripods) if (!t.dead && b.mesh.position.distanceTo(t.headPos) < 7) { hit = true; damageTripod(t, b.dmg); }
     if (!hit) for (const c of crawlers) if (!c.dead && b.mesh.position.distanceTo(tmp.set(c.pos.x, c.pos.y + c.h * 0.5, c.pos.z)) < c.r + 1) { hit = true; damageCrawler(c, b.dmg); break; }
     if (!hit && !lav.dead && b.mesh.position.distanceTo(lav.group.position) < 22 * LAVA.size) { hit = true; damageLavanac(b.dmg); }
-    if (!hit && !pz.dead && pz.state !== 'away' && Math.hypot(b.mesh.position.x - pz.pos.x, b.mesh.position.z - pz.pos.z) < Math.max(4, 10 * pz.scale) && b.mesh.position.y < pz.pos.y + 46 * pz.scale + 2) { hit = true; damagePlasmazilla(b.dmg); }
+    if (!hit && !pz.dead && pz.state !== 'away' && pz.state !== 'frozen' && pz.state !== 'waking' && Math.hypot(b.mesh.position.x - pz.pos.x, b.mesh.position.z - pz.pos.z) < Math.max(4, 10 * pz.scale) && b.mesh.position.y < pz.pos.y + 46 * pz.scale + 2) { hit = true; damagePlasmazilla(b.dmg); }
     if (hit || b.life <= 0 || b.mesh.position.y < heightAt(b.mesh.position.x, b.mesh.position.z)) {
       scene.remove(b.mesh); bolts.splice(i, 1);
     }
@@ -3096,9 +3160,10 @@ function updateHUD() {
   $('stealth').textContent = hidden ? '🌾 HIDDEN in tall grass' : jack.sneaking ? '🤫 Sneaking' : '';
   $('flash').style.opacity = jack.hurtFlash > 0 ? 0.45 : 0;
   const cb = $('cityBar');
-  const showCity = (pz.state !== 'away' && !pz.dead) || cityState.destroyed;
+  const pzActive = pz.state !== 'away' && pz.state !== 'frozen' && pz.state !== 'waking' && !pz.dead;
+  const showCity = pzActive || cityState.destroyed;
   cb.style.display = showCity ? 'block' : 'none';
-  if (showCity) cb.innerHTML = cityState.destroyed ? '💥 LAST CITY DESTROYED: rebuild it at the Lab!' : `🏰 LAST CITY <span style="display:inline-block;width:160px;height:12px;background:#0007;border-radius:6px;vertical-align:middle;overflow:hidden"><span style="display:block;height:100%;width:${Math.max(0, cityState.hp / PZ.cityHealth * 100)}%;background:${cityState.hp < 30 ? '#ff4040' : '#3cf2ff'}"></span></span>` + (pz.state !== 'away' && !pz.dead ? ` &nbsp;☢️ PLASMAZILLA <span style="display:inline-block;width:120px;height:12px;background:#0007;border-radius:6px;vertical-align:middle;overflow:hidden"><span style="display:block;height:100%;width:${Math.max(0, pz.health / (pz.maxHp || PZ.health) * 100)}%;background:${PZ.plasmaColor}"></span></span> <span style="font-size:12px">${PZ_FORMS[pz.form].name}</span>` : '');
+  if (showCity) cb.innerHTML = cityState.destroyed ? '💥 LAST CITY DESTROYED: rebuild it at the Lab!' : `🏰 LAST CITY <span style="display:inline-block;width:160px;height:12px;background:#0007;border-radius:6px;vertical-align:middle;overflow:hidden"><span style="display:block;height:100%;width:${Math.max(0, cityState.hp / PZ.cityHealth * 100)}%;background:${cityState.hp < 30 ? '#ff4040' : '#3cf2ff'}"></span></span>` + (pzActive ? ` &nbsp;☢️ PLASMAZILLA${pz.clone ? ' CLONE' : ''} <span style="display:inline-block;width:120px;height:12px;background:#0007;border-radius:6px;vertical-align:middle;overflow:hidden"><span style="display:block;height:100%;width:${Math.max(0, pz.health / (pz.maxHp || PZ.health) * 100)}%;background:${PZ.plasmaColor}"></span></span> <span style="font-size:12px">${PZ_FORMS[pz.form].name}</span>` : '');
 
   if (!mining) {
     let p = '';
@@ -3149,7 +3214,7 @@ function updateHUD() {
   for (const t of tripods) if (!t.dead && Math.hypot(t.pos.x - jack.pos.x, t.pos.z - jack.pos.z) < 160) dot(t.pos.x, t.pos.z, '#ff2a2a', 6);
   for (const c of crawlers) if (!c.dead && c.state === 'chase') dot(c.pos.x, c.pos.z, '#ff8a3a', 3);
   if (!lav.dead) dot(lav.group.position.x, lav.group.position.z, '#ff9a1c', 7);
-  if (!pz.dead && pz.state !== 'away') dot(pz.pos.x, pz.pos.z, PZ.plasmaColor, 8);
+  if (!pz.dead && pz.state !== 'away' && pz.state !== 'frozen' && pz.state !== 'waking') dot(pz.pos.x, pz.pos.z, pz.clone ? PZ.cloneColor : PZ.plasmaColor, 8);
   for (const sv of survivors) if (sv.state === 'hiding' && Math.hypot(sv.pos.x - jack.pos.x, sv.pos.z - jack.pos.z) < 140) dot(sv.pos.x, sv.pos.z, '#ffffff', 4);
   for (const t of titans) if (!t.dead) {
     const d = Math.hypot(t.pos.x - jack.pos.x, t.pos.z - jack.pos.z);
@@ -3263,7 +3328,7 @@ function saveGame() {
       babyEaten: baby.eaten, babyTamed: baby.tamed, soldiers: soldiers.length, armyMode, tamedTitans: titans.filter(t => t.tamed).length, aquarium: [...aquarium.caught],
       survivors: survivors.map(sv => sv.state === 'home' ? 'home' : 'hiding'),
       facts: FACTS.slice(0, factsKnown).map(f => [f.title, f.text]),
-      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
+      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (e) { /* saving isn't allowed here; the game still works */ }
@@ -3284,6 +3349,7 @@ function applySave(d) {
   for (let i = 0; i < Math.min(d.soldiers || 0, jack.rescued); i++) { jack.ore += ARMY.trainCost; trainSoldier(); }
   if (d.armyMode) armyMode = d.armyMode;
   if (d.dayT != null) dayNight.t = d.dayT;
+  if (d.pzStory) { pzStory.beaten = d.pzStory[0]; pzStory.cloneBeaten = d.pzStory[1]; if (pzStory.beaten && !pzStory.cloneBeaten) setupFrozenClone(); else if (pzStory.cloneBeaten) pzGoAway(1e9); }
   (d.outposts || []).forEach(n => { const o = outposts.find(o => o.name === n); if (o) buildOutpost(o, true); });
   if (d.city) { cityState.hp = d.city[0]; cityState.destroyed = d.city[1]; growCity(); }
   if (d.pzNext != null) pz.nextT = d.pzNext;

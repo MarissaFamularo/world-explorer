@@ -102,3 +102,10 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - Build one for 8 ore. Outposts heal you, refill your jump pack, hide you from monsters, and you wake up at the nearest one if you get knocked out.
 - FAST TRAVEL between outposts and the Last City (press E at an outpost).
 - Science page: real research stations in Antarctica.
+
+## The PLASMAZILLA CLONE (Patrick: "his clone is hiding in ice, a big cube blending in the mountain")
+- After you beat Plasmazilla, its clone waits frozen in a giant ice cube in the Frozen Land.
+- Get too close and an EYE opens... the cube shakes, then it BREAKS OUT (ice chunks fly everywhere).
+- Icy blue plasma. Its laser is 10x stronger against the walls: it can destroy the Last City in SECONDS. Stop it before it gets there!
+- Beat it (and its Alien form) to save the Last City for good.
+- Science page: woolly mammoths found frozen in ice for thousands of years.
