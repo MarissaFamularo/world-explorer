@@ -267,5 +267,5 @@ export const NEW_TITANS = {
   howMany: 6,        // how many new titans rise out of the wasteland
   size: 1.4,         // they're bigger than the old ones
   health: 260,       // and tougher
-  friendName: 'the Friend Titan', // one new titan is your FRIEND (Patrick will name it!)
+  friendName: 'KIRI',  // one new titan is your FRIEND (Patrick named it!)
 };

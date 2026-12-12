@@ -171,6 +171,6 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - Creative: "☢️ Supernova FALLOUT!" and "🏜️ End the fallout (WASTELAND)".
 - Science: thick concrete and dirt block radiation; a supernova would need to be closer than ~50 light-years to hurt Earth. Pioneer plants grow back first after disasters (Mount St. Helens).
 - THE NEW TITANS (Patrick's idea): when the wasteland comes, the old surface titans die and only their BONES are left. A bit later the ground shakes and 6 NEW TITANS rise out of the ground: bigger, tougher, dark with glowing green radiation spots and green lasers.
-- A FRIEND TITAN rises too: white with glowing BLUE spots. It's already your friend: it follows you, fights the other titans, and you can ride it. (Name: Patrick will pick. NEW_TITANS.friendName.)
+- A FRIEND TITAN rises too: white with glowing BLUE spots. It's already your friend: it follows you, fights the other titans, and you can ride it. Patrick named it KIRI.
 - Tamed titans survive the fallout with you. Creative: "🦖 New titans rise!".
 - Science: after the asteroid wiped out the dinosaurs 66 million years ago, mammals took over.
