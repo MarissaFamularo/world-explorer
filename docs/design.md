@@ -162,3 +162,11 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - Creative mode: "⏩ Jump to the FUTURE (Jack is 22)".
 - Science: a supernova is a giant star exploding; it can outshine a whole galaxy. The iron in your blood came from exploded stars. Betelgeuse will go supernova someday.
 - Next: Patrick decides what the supernova does.
+
+## Supernova Fallout + Bunkers + the Wasteland (Patrick's idea)
+- A little after the supernova: FALLOUT. Green radiation dust falls, the sky turns green, a Geiger counter clicks. Survivors hide in BUNKERS.
+- 6 bunkers (Last City, Plains, Jungle, Desert, Frozen Land, New Haven): concrete domes with yellow/black striped doors and a ☢ BUNKER sign (yellow radar dots).
+- RADIATION meter: fills up outside (half as fast in the mech), empties inside a bunker. Full = Jack gets sick and loses health. Hollow Earth is safe (underground!).
+- Fallout lasts 5 minutes (FALLOUT in patrick.js). Then a cut scene: the bunker doors open... and they see the WASTELAND: brown dusty ground, dead trees, rubble, burnt craters, a dusty sky.
+- Creative: "☢️ Supernova FALLOUT!" and "🏜️ End the fallout (WASTELAND)".
+- Science: thick concrete and dirt block radiation; a supernova would need to be closer than ~50 light-years to hurt Earth. Pioneer plants grow back first after disasters (Mount St. Helens).

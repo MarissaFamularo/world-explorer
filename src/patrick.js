@@ -251,3 +251,13 @@ export const APE = {
   punchDamage: 90,        // how much one Powerhouse punch hurts Plasmazilla
   punchNoHand: 25,        // how much a punch hurts WITHOUT the Powerhouse hand
 };
+
+// ☢️ SUPERNOVA FALLOUT (Patrick's idea): radiation from the supernova falls on Earth, and everyone goes into BUNKERS
+export const FALLOUT = {
+  startsAfter: 8,       // seconds after the supernova cut scene
+  lasts: 300,           // how long the fallout lasts (300 seconds = 5 minutes)
+  radPerSecond: 2.5,    // how fast radiation builds up on Jack outside
+  bunkerHeal: 12,       // how fast radiation goes away inside a bunker
+  bunkerRadius: 11,     // how close you have to be to be "inside" a bunker
+  sickDamage: 4,        // health lost every second when the radiation meter is full
+};

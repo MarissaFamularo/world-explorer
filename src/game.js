@@ -3,7 +3,7 @@
 // researches them back at camp, and builds better tech.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE } from './patrick.js';
+import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT } from './patrick.js';
 
 // ---------------------------------------------------------------- setup
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -60,6 +60,7 @@ function biomeWeights(x, z) {
   w.plains = 1 - out;
   return w;
 }
+const wasteRefs = { mats: [] }; // things that change color when the world becomes a WASTELAND
 const ISL = { x: 3200, z: 0, R: 300 }; // the NEW ISLAND (far away across the sea)
 function islandHeight(x, z) {
   const dx = x - ISL.x, dz = z - ISL.z, r = Math.hypot(dx, dz);
@@ -133,7 +134,7 @@ const BIOME_COLORS = { plains: '#6f9a3a', desert: '#e2c27a', ice: '#e9f1f7', vol
   geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geo.computeVertexNormals();
   const ground = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }));
-  ground.receiveShadow = true;
+  ground.receiveShadow = true; wasteRefs.ground = ground;
   scene.add(ground);
   const ocean = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshLambertMaterial({ color: '#2a7fb8', transparent: true, opacity: 0.85 }));
   ocean.rotation.x = -Math.PI / 2; ocean.position.y = WATER_Y;
@@ -175,7 +176,7 @@ const grassPatches = [];
 {
   const blade = new THREE.ConeGeometry(0.18, 2.4, 3);
   blade.translate(0, 1.2, 0);
-  const mat = new THREE.MeshLambertMaterial({ color: '#7fa83a' });
+  const mat = new THREE.MeshLambertMaterial({ color: '#7fa83a' }); wasteRefs.grass = mat;
   const count = 9000;
   const mesh = new THREE.InstancedMesh(blade, mat, count);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
@@ -206,7 +207,7 @@ const inTallGrass = (x, z) => grassPatches.some(g => Math.hypot(x - g.x, z - g.z
 const obstacles = []; // {x,z,r}
 {
   const trunkMat = new THREE.MeshLambertMaterial({ color: '#6b4a2b' });
-  const leafMat = new THREE.MeshLambertMaterial({ color: '#4f7d2a' });
+  const leafMat = new THREE.MeshLambertMaterial({ color: '#4f7d2a' }); wasteRefs.leaf = leafMat;
   for (let i = 0; i < 45; i++) {
     const [x, z] = randPlains(SURV.citySize + 15);
     const t = new THREE.Group();
@@ -233,7 +234,7 @@ function part(geo, color, x = 0, y = 0, z = 0, rx = 0, rz = 0) {
 }
 function scatter(parts, biome, count, scaleMin, scaleMax, blockR = 0) {
   const geo = mergeGeometries(parts);
-  const mesh = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), count);
+  const mesh = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), count); wasteRefs.mats.push(mesh.material);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p = new THREE.Vector3();
   let placed = 0, tries = 0;
   while (placed < count && tries++ < count * 60) {
@@ -2216,7 +2217,7 @@ function updateOutposts(dt, time) {
 }
 
 // ---------------------------------------------------------------- VOLCANO ERUPTION + THE PELICAN + THE NEW ISLAND (Patrick's idea)
-const story = { eruptT: -1, erupting: false, evacuated: false, islandBuilt: false, bombT: 0, fell: false, fallT: -1, future: false, futureT: -1 };
+const story = { eruptT: -1, erupting: false, evacuated: false, islandBuilt: false, bombT: 0, fell: false, fallT: -1, future: false, futureT: -1, fallout: false, falloutT: -1, falloutLeft: 0 };
 const ashSky = new THREE.Color('#5a2c1c');
 const PELPAD_MAIN = new THREE.Vector3(SURV.citySize + 40, 0, 0), PELPAD_ISL = new THREE.Vector3(ISL.x - 70, 0, ISL.z);
 const ISL_LAB = new THREE.Vector3(ISL.x + 12, 0, ISL.z - 14);
@@ -2234,7 +2235,7 @@ let pelFlight = null;
     cols.push(c.r, c.g, c.b);
   }
   geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); geo.computeVertexNormals();
-  const land = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true })); land.position.set(ISL.x, 0, ISL.z); land.receiveShadow = true; scene.add(land);
+  const land = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true })); wasteRefs.island = land; land.position.set(ISL.x, 0, ISL.z); land.receiveShadow = true; scene.add(land);
   // palm trees + flowers
   const trunk = new THREE.MeshLambertMaterial({ color: '#8a6a44' }), leaf = new THREE.MeshLambertMaterial({ color: '#3faa3a', side: THREE.DoubleSide });
   const flowerCols = ['#ff6b9d', '#ffd23f', '#ff8a3c', '#c58bff', '#ffffff'];
@@ -2474,6 +2475,7 @@ function updateHaven(dt, time) {
   updateVault(dt, time);
   updateApe(dt, time);
   updateFuture(dt, time);
+  updateFallout(dt, time);
   if (!story.evacuated || havenState.safe) return;
   if (havenState.warn < 0 && !havenState.destroyed && pz.target !== 'haven' && !creative && (pz.state === 'away' || pz.state === 'frozen') && jack.pos.x > 2400 && !pelFlight) {
     havenState.t += dt;
@@ -2878,6 +2880,7 @@ function updateFuture(dt, time) {
     if (T > 9 && !cine.d) { cine.d = true; setCine(true, '💥 A SUPERNOVA!!! 💥'); roarShake = 1.5; flashNova = 1; }
     if (T > 13) {
       cine = null; setCine(false); fader.style.background = '#e8c8ff';
+      story.falloutT = FALLOUT.startsAfter;
       toast('💥⭐ A <b>SUPERNOVA</b>! A giant star far away EXPLODED, and now it lights up the sky, even in the daytime! Jack is 22 now... what will happen next? 📖 (J)', 10);
     }
   }
@@ -2894,9 +2897,136 @@ function updateFuture(dt, time) {
   }
 }
 let flashNova = 0;
+
+// ---------------------------------------------------------------- SUPERNOVA FALLOUT + BUNKERS (Patrick: "it goes into fallout where everyone goes in bunkers")
+const bunkers = [];
+function makeBunker(x, z, name) {
+  const g = new THREE.Group(), y = heightAt(x, z);
+  const concrete = new THREE.MeshLambertMaterial({ color: '#8a8f86', flatShading: true }), metal = new THREE.MeshLambertMaterial({ color: '#4a5048', flatShading: true });
+  const mound = new THREE.Mesh(new THREE.SphereGeometry(9, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), concrete); mound.scale.y = 0.55; g.add(mound);
+  const door = new THREE.Mesh(new THREE.BoxGeometry(4.4, 4, 1.2), metal); door.position.set(0, 2, 8.2); g.add(door);
+  // yellow and black stripes over the door
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const c = cv.getContext('2d');
+  for (let i = -2; i < 12; i++) { c.fillStyle = i % 2 ? '#111' : '#ffd400'; c.beginPath(); c.moveTo(i * 24, 0); c.lineTo(i * 24 + 24, 0); c.lineTo(i * 24 - 8, 64); c.lineTo(i * 24 - 32, 64); c.fill(); }
+  const stripe = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1.1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv) })); stripe.position.set(0, 4.7, 8.6); g.add(stripe);
+  const sv = document.createElement('canvas'); sv.width = 256; sv.height = 128; const sc = sv.getContext('2d');
+  sc.fillStyle = '#ffd400'; sc.fillRect(0, 0, 256, 128); sc.fillStyle = '#111'; sc.font = 'bold 64px sans-serif'; sc.textAlign = 'center'; sc.textBaseline = 'middle'; sc.fillText('☢ BUNKER', 128, 66);
+  const sign = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(sv) })); sign.scale.set(7, 3.5, 1); sign.position.set(0, 8.5, 4); g.add(sign);
+  const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 6), new THREE.MeshBasicMaterial({ color: '#7dff9a' })); lamp.position.set(0, 5.6, 8.6); g.add(lamp);
+  const vent = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 3, 8), metal); vent.position.set(-3, 5.5, -1); g.add(vent);
+  g.position.set(x, y, z); g.rotation.y = Math.atan2(-x, -z) + Math.PI; // the door faces the middle of the world
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  g.visible = false; scene.add(g);
+  bunkers.push({ g, x, z, name, lamp });
+}
+makeBunker(26, -26, 'Last City');
+for (const [a, r, n] of [[0.4, 260, 'Plains'], [2.0, 420, 'Jungle'], [3.3, 400, 'Desert'], [4.6, 380, 'Frozen Land']]) makeBunker(Math.cos(a) * r, Math.sin(a) * r, n);
+let islandBunker = null;
+const radBar = (() => {
+  const d = document.createElement('div');
+  Object.assign(d.style, { position: 'fixed', left: '16px', top: '128px', color: '#fff', font: 'bold 14px sans-serif', textShadow: '0 1px 3px #000', display: 'none', zIndex: 5 });
+  document.body.appendChild(d); return d;
+})();
+const falloutDust = (() => {
+  const g = new THREE.BufferGeometry(), N = 900, p = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) { p[i * 3] = rand(-80, 80); p[i * 3 + 1] = rand(0, 60); p[i * 3 + 2] = rand(-80, 80); }
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  const pts = new THREE.Points(g, new THREE.PointsMaterial({ color: '#b6ff5a', size: 0.9, transparent: true, opacity: 0.9 }));
+  pts.visible = false; scene.add(pts); return pts;
+})();
+const falloutSky = new THREE.Color('#7f9a5a');
+jack.rad = 0;
+function startFallout(quiet = false, left = FALLOUT.lasts) {
+  story.fallout = true; story.falloutT = -1; story.falloutLeft = left;
+  bunkers.forEach(b => { b.g.visible = true; });
+  if (!islandBunker && story.evacuated) { const C = havenCenter(); makeBunker(C.x + 30, C.z - 30, 'New Haven'); islandBunker = bunkers[bunkers.length - 1]; islandBunker.g.visible = true; }
+  // the survivors hide in the bunkers
+  survivors.forEach(sv => { if (sv.state === 'home' || sv.state === 'island') sv.g.visible = false; });
+  if (!quiet) {
+    toast('☢️🚨 FALLOUT! Radiation from the supernova is falling on Earth! Everyone is hiding in the <b>BUNKERS</b>! Get inside one (yellow ☢ dots on the radar) before your radiation meter fills up!', 10);
+    if (!seenDeep.has('fallout')) { seenDeep.add('fallout'); FACTS.push({ title: '☢️ Fallout + Bunkers', text: 'When radiation falls from the sky it’s called <b>fallout</b>. Thick walls of concrete, dirt and metal block radiation, so people hide in underground <b>bunkers</b>. Real life: a supernova would have to be REALLY close (closer than about 50 light-years) to hurt Earth, and there are no stars that close that are ready to explode. Phew!' }); factsKnown = FACTS.length; }
+  }
+}
+function endFallout() {
+  story.fallout = false; falloutDust.visible = false; radBar.style.display = 'none';
+  survivors.forEach(sv => { if (sv.state === 'home' || sv.state === 'island') sv.g.visible = true; });
+  makeWasteland();
+  // cut scene: the bunker doors open... and they see the WASTELAND
+  let b = bunkers[0], bd = 1e9;
+  for (const k of bunkers) if (k.g.visible) { const d = Math.hypot(jack.pos.x - k.x, jack.pos.z - k.z); if (d < bd) { bd = d; b = k; } }
+  if (inHollowAt(jack.pos.x, jack.pos.z) || jack.inSpace || jack.inSea) { toast('🏜️ The FALLOUT is over... but up on the surface, the world is a <b>WASTELAND</b> now.', 8); return; }
+  cine = { kind: 'waste', t: 0, b }; setCine(true, '🚪 The FALLOUT is over. The bunker doors open...');
+}
+function makeWasteland() {
+  if (story.wasteland) return; story.wasteland = true;
+  const brown = new THREE.Color('#8a7355'), gray = new THREE.Color('#6e6a62'), c = new THREE.Color();
+  for (const mesh of [wasteRefs.ground, wasteRefs.island]) {
+    if (!mesh) continue;
+    const col = mesh.geometry.attributes.color, pos = mesh.geometry.attributes.position;
+    for (let i = 0; i < col.count; i++) {
+      c.setRGB(col.getX(i), col.getY(i), col.getZ(i));
+      if (c.r > 0.9 && c.g < 0.5) continue; // keep the lava
+      const n = Math.sin(pos.getX(i) * 0.09) * Math.cos(pos.getZ(i) * 0.07);
+      c.lerp(n > 0.3 ? gray : brown, 0.75); c.offsetHSL(0, -0.1, n * 0.05);
+      col.setXYZ(i, c.r, c.g, c.b);
+    }
+    col.needsUpdate = true;
+  }
+  if (wasteRefs.grass) wasteRefs.grass.color.set('#a08a5a');
+  if (wasteRefs.leaf) wasteRefs.leaf.color.set('#4a3a2e');
+  wasteRefs.mats.forEach(m => m.color.set('#b49a7a'));
+  // rubble, burnt craters and broken walls everywhere
+  const rubbleM = new THREE.MeshLambertMaterial({ color: '#5e5a54', flatShading: true }), burnt = new THREE.MeshBasicMaterial({ color: '#2a2420', transparent: true, opacity: 0.6, depthWrite: false });
+  for (let i = 0; i < 70; i++) {
+    const [x, z] = randLand(SURV.citySize + 20), y = heightAt(x, z);
+    if (y < WATER_Y + 1) continue;
+    if (i % 3 === 0) { const cr = new THREE.Mesh(new THREE.CircleGeometry(rand(4, 9), 14), burnt); cr.rotation.x = -Math.PI / 2; cr.position.set(x, y + 0.15, z); scene.add(cr); }
+    else if (i % 3 === 1) { for (let k = 0; k < 4; k++) { const r = new THREE.Mesh(new THREE.DodecahedronGeometry(rand(0.6, 1.8)), rubbleM); r.position.set(x + rand(-3, 3), y + 0.4, z + rand(-3, 3)); scene.add(r); } }
+    else { const w = new THREE.Mesh(new THREE.BoxGeometry(rand(4, 8), rand(2, 5), 0.6), rubbleM); w.position.set(x, y + 1.2, z); w.rotation.set(rand(-0.2, 0.2), rand(0, 3), rand(-0.3, 0.3)); scene.add(w); }
+  }
+  if (!seenDeep.has('waste')) { seenDeep.add('waste'); FACTS.push({ title: '🏜️ The Wasteland', text: 'After the fallout, the plants died and the land turned brown and dusty. But nature is tough! Real life: after a volcano blew up Mount St. Helens in 1980, everything was gray ash... and just a few years later, flowers, frogs and elk came back. Plants that grow first in a wrecked place are called <b>pioneer plants</b>.' }); factsKnown = FACTS.length; }
+}
+const wasteSky = new THREE.Color('#c9a77a');
+function inBunker() { return bunkers.find(b => b.g.visible && Math.hypot(jack.pos.x - b.x, jack.pos.z - b.z) < FALLOUT.bunkerRadius) || null; }
+function updateFallout(dt, time) {
+  if (story.falloutT > 0) { story.falloutT -= dt; if (story.falloutT <= 0) startFallout(); }
+  if (cine && cine.kind === 'waste') {
+    const T = (cine.t += dt);
+    if (T > 3 && !cine.a) { cine.a = true; setCine(true, '...and they see the WASTELAND. 🏜️'); }
+    if (T > 8) { cine = null; setCine(false); toast('🏜️ The world is a <b>WASTELAND</b> now. The plants are dead and everything is dusty and brown... The survivors need YOU to help bring the world back! 📖 (J)', 10); }
+  }
+  if (story.wasteland && !jack.inSpace && !jack.inSea && !inHollowAt(jack.pos.x, jack.pos.z)) { scene.background.lerp(wasteSky, 0.4); scene.fog.color.lerp(wasteSky, 0.45); }
+  if (!story.fallout) { jack.rad = Math.max(0, jack.rad - dt * 5); return; }
+  story.falloutLeft -= dt;
+  if (story.falloutLeft <= 0) { endFallout(); return; }
+  const outside = !jack.inSpace && !jack.inSea && !inHollowAt(jack.pos.x, jack.pos.z) && !cine && !jack.dead;
+  const bunker = inBunker();
+  if (bunker) jack.rad = Math.max(0, jack.rad - FALLOUT.bunkerHeal * dt);
+  else if (outside) jack.rad = Math.min(100, jack.rad + FALLOUT.radPerSecond * (piloting ? 0.5 : 1) * dt);
+  if (jack.rad >= 100) hurtJack(FALLOUT.sickDamage * dt);
+  if (outside && !bunker && Math.random() < dt * (2 + jack.rad * 0.25)) geigerClick();
+  // green dust falling around the camera
+  falloutDust.visible = outside;
+  if (outside) {
+    falloutDust.position.set(camera.position.x, camera.position.y - 30, camera.position.z);
+    const p = falloutDust.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) { let y = p.getY(i) - dt * 6; if (y < 0) y += 60; p.setY(i, y); p.setX(i, p.getX(i) + Math.sin(time + i) * dt * 0.5); }
+    p.needsUpdate = true;
+    scene.background.lerp(falloutSky, 0.6); scene.fog.color.lerp(falloutSky, 0.55);
+  }
+  bunkers.forEach(b => b.lamp.material.color.set(Math.sin(time * 4) > 0 ? '#7dff9a' : '#1f5a2a'));
+  radBar.style.display = 'block';
+  const col = jack.rad > 80 ? '#ff4040' : jack.rad > 50 ? '#ffb000' : '#9dff6a';
+  radBar.innerHTML = `☢️ RADIATION <span style="display:inline-block;width:150px;height:12px;background:#0008;border-radius:6px;vertical-align:middle;overflow:hidden"><span style="display:block;height:100%;width:${jack.rad}%;background:${col}"></span></span> ${bunker ? '🛡️ SAFE in the ' + bunker.name + ' bunker' : jack.rad >= 100 ? '🤢 GET TO A BUNKER!' : ''} <span style="opacity:.7">(fallout ends in ${Math.ceil(story.falloutLeft)}s)</span>`;
+}
 function hollowCamera() {
   const T = cine.t;
-  if (cine.kind === 'future') {
+  if (cine.kind === 'waste') {
+    const b = cine.b, T = cine.t, fx = -Math.sin(b.g.rotation.y + Math.PI), fz = -Math.cos(b.g.rotation.y + Math.PI);
+    const dx = Math.sin(b.g.rotation.y), dz = Math.cos(b.g.rotation.y), push = 6 + T * 5;
+    camera.position.set(b.x + dx * push, heightAt(b.x, b.z) + 3 + T * 1.5, b.z + dz * push);
+    camera.lookAt(b.x + dx * (push + 60), heightAt(b.x, b.z) + 4, b.z + dz * (push + 60));
+  } else if (cine.kind === 'future') {
     const T = cine.t;
     const orbit = T * 0.25;
     camera.position.set(jack.pos.x + Math.sin(orbit) * (6 + Math.max(0, T - 3.5)), jack.pos.y + 3.2, jack.pos.z + Math.cos(orbit) * (6 + Math.max(0, T - 3.5)));
@@ -3325,6 +3455,7 @@ function nearestEnemy(p, range, self = null) {
   for (const c of crawlers) if (!c.dead) check(new THREE.Vector3(c.pos.x, c.pos.y + c.h * 0.5, c.pos.z));
   if (!lav.dead && lav.awake) check(lav.group.position);
   if (story.fell && (!techs.mech || !techs.tripod)) dot(VAULT.x, VAULT.z, '#ffd23f', 6);
+  if (story.fallout) bunkers.forEach(b => dot(b.x, b.z, '#ffd400', 5));
   if (!linked && !pz.dead && pz.state !== 'away' && pz.state !== 'frozen' && pz.state !== 'waking') check(new THREE.Vector3(pz.pos.x, pz.pos.y + 18 * pz.scale, pz.pos.z));
   return best;
 }
@@ -4173,6 +4304,8 @@ const SUMMONS = [
   ['🦍 ATLAS the Giant Ape (with Powerhouse)', () => null, () => { const x = jack.pos.x - Math.sin(camYaw) * 30, z = jack.pos.z - Math.cos(camYaw) * 30; ape.pos.set(x, heightAt(x, z), z); ape.g.visible = true; ape.friend = true; if (!ape.powerhouse) attachPowerhouse(); }],
   ['🧬 TITAN LINK: become Plasmazilla!', () => null, () => startLink()],
   ['⏩ Jump to the FUTURE (Jack is 22)', () => null, () => { if (!story.future) { story.futureT = 0.1; } }],
+  ['🏜️ End the fallout (WASTELAND)', () => null, () => { if (!story.fallout) { if (!story.future) goFuture(true); startFallout(true); } story.falloutLeft = 0.05; }],
+  ['☢️ Supernova FALLOUT!', () => null, () => { if (!story.future) goFuture(true); startFallout(); }],
   ['🦎 Grass Titan', () => titans.find(t => !t.dead) || titans[0], (t, x, z) => { t.dead = false; t.health = GRASS_TITAN.health; t.group.rotation.z = 0; t.pos.set(x, heightAt(x, z), z); t.state = 'wander'; }],
   ['🔴 Mars Tripod', () => tripods[0], (t, x, z) => { t.dead = false; t.health = TRI.health; t.group.rotation.z = 0; t.pos.set(x, heightAt(x, z), z); t.alt = 200; t.state = 'arrive'; }],
   ['🐕 Titan Dog pack', () => crawlers.find(c => c.kind === 'dog' && !c.leader), (c, x, z) => { crawlers.filter(o => o === c || o.leader === c).forEach((o, i) => { o.dead = false; o.hp = o.info.hp; o.group.rotation.z = 0; o.pos.set(x + i * 5, 0, z); o.home.set(x, 0, z); o.state = 'wander'; }); }],
@@ -4223,7 +4356,7 @@ function saveGame() {
       babyEaten: baby.eaten, babyTamed: baby.tamed, soldiers: soldiers.length, armyMode, tamedTitans: titans.filter(t => t.tamed).length, aquarium: [...aquarium.caught],
       survivors: survivors.map(sv => sv.state === 'home' || sv.state === 'island' ? sv.state : 'hiding'),
       facts: FACTS.slice(0, factsKnown).map(f => [f.title, f.text]),
-      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
+      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (e) { /* saving isn't allowed here; the game still works */ }
@@ -4248,6 +4381,8 @@ function applySave(d) {
   if (d.dayT != null) dayNight.t = d.dayT;
   if (d.havenSafe) havenState.safe = true;
   if (d.future) goFuture(true);
+  if (d.fallout > 0) startFallout(true, d.fallout);
+  if (d.wasteland) { makeWasteland(); bunkers.forEach(b => { b.g.visible = true; }); }
   if (d.ape) { ape.friend = d.ape[0]; if (d.ape[1]) attachPowerhouse(true); }
   if (d.techs) { if (d.techs[0]) grabTech(techItems[0], true); if (d.techs[1]) grabTech(techItems[1], true); }
   if (d.evacuated) { story.evacuated = true; story.eruptT = -1; parkPelican(d.pelicanAt || 'island'); buildIslandCity(); if (d.fell) dropHaven(); }
