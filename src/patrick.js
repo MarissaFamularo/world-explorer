@@ -272,3 +272,12 @@ export const NEW_TITANS = {
   babyKiriSize: 0.5,  // how big the babies are
   babyKiriHatchAfter: 40, // seconds after KIRI rises
 };
+
+// MARS REVENGE: the ending! Fly to Mars, smash the shield towers, then blow up the MARS CORE.
+export const MARS = {
+  gravity: 0.38,       // real Mars pulls about 0.38 as hard as Earth (you can jump high!)
+  towers: 4,           // shield towers guarding the Mars Core
+  towerHealth: 300,    // how tough each tower is
+  laserDamage: 6,      // how much a tower laser hurts Jack
+  coreHealth: 1200,    // how tough the Mars Core is
+};

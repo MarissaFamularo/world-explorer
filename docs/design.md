@@ -180,3 +180,11 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - Babies are tamed: they follow Jack and zap bad titans with blue lasers.
 - Creative: "🐣 Baby KIRIs hatch". Numbers in patrick.js NEW_TITANS (babyKiris, babyKiriSize, babyKiriHatchAfter).
 - Science: dinosaur eggs and how much babies grow.
+
+## MARS REVENGE: the ending (Patrick: "get revenge and destroy Mars")
+- Mars is now in space (fly the rocket up, then jet past the station). Red ground, rocks, craters, gravity 0.38.
+- The TRIPOD HIVE: a dark dome, and above it the MARS CORE (a giant red crystal) inside a shield bubble.
+- 4 shield towers beam power into the core and shoot red lasers. Destroy all 4 and the shield turns off.
+- Blast the core: MARS CORE OVERLOAD cut scene, Mars shakes and EXPLODES into chunks that float in space forever.
+- Every tripod on Earth falls over and never comes back. "HUMANITY GOT ITS REVENGE!" You win, and can keep playing.
+- Creative: "Go to MARS" and "Blow up Mars now". Numbers in patrick.js MARS.

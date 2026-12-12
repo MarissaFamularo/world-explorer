@@ -3,7 +3,7 @@
 // researches them back at camp, and builds better tech.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS } from './patrick.js';
+import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS } from './patrick.js';
 
 // ---------------------------------------------------------------- setup
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -1301,18 +1301,20 @@ const spaceBodies = [
     fact: 'The <b>Moon</b> is smaller than Earth, so its <b>gravity</b> is weaker. You weigh about 1/6 as much there, so you can jump super high! There is no wind on the Moon, so the astronauts&#39; footprints are still there.' },
   { id: 'alien', name: 'Alien Planet', emoji: '🪐', x: -230, z: 400, R: 140, k: 0.45, g: SPC.alienGravity, color: '#7a4fa0',
     fact: 'A huge heavy planet has <b>stronger gravity</b>. On Jupiter, the biggest planet, you would weigh more than twice as much as on Earth. Jumping would be really hard!' },
+  { id: 'mars', name: 'MARS', emoji: '🔴', x: 40, z: -340, R: 150, k: 0.45, g: MARS.gravity, color: '#b5502c',
+    fact: '<b>Mars</b> is red because its dirt is full of <b>rust</b>. It has the biggest volcano in the whole solar system, <b>Olympus Mons</b>, almost 3 times taller than Mount Everest! A day on Mars is 24 hours and 37 minutes, almost like Earth.' },
 ];
 for (const b of spaceBodies) b.cy = SPACE_Y - b.k * b.R; // sphere center, so the top is at SPACE_Y
 function spaceBodyAt(x, z) { return spaceBodies.find(b => Math.hypot(x - b.x, z - b.z) < b.R) || null; }
 function spaceGroundY(b, x, z) { const d = Math.hypot(x - b.x, z - b.z); return b.cy + b.k * Math.sqrt(Math.max(0, b.R * b.R - d * d)); }
-function keepInSpace(p) { const r = Math.hypot(p.x - 60, p.z - 200); if (r > 650) { p.x = 60 + (p.x - 60) * 650 / r; p.z = 200 + (p.z - 200) * 650 / r; } }
+function keepInSpace(p) { const r = Math.hypot(p.x - 60, p.z - 60); if (r > 820) { p.x = 60 + (p.x - 60) * 820 / r; p.z = 60 + (p.z - 60) * 820 / r; } }
 const PAD = new THREE.Vector3(12, 0, -12); PAD.y = heightAt(PAD.x, PAD.z);
 let rocket, spaceRocket, manta, launching = null;
 {
   // planets: big squashed balls you walk on top of
   for (const b of spaceBodies) {
     const m = new THREE.Mesh(new THREE.SphereGeometry(b.R, 48, 24), new THREE.MeshLambertMaterial({ color: b.color, flatShading: true }));
-    m.scale.y = b.k; m.position.set(b.x, b.cy, b.z); m.receiveShadow = true; scene.add(m);
+    m.scale.y = b.k; m.position.set(b.x, b.cy, b.z); m.receiveShadow = true; scene.add(m); b.mesh = m;
   }
   // moon craters
   const craterM = new THREE.MeshLambertMaterial({ color: '#7a7a7a' });
@@ -1480,7 +1482,7 @@ function updateShots(dt) {
     s.life -= dt;
     const p = s.mesh.position;
     let gone = s.life <= 0 || p.y < heightAt(p.x, p.z) - 1;
-    if (!jack.inSpace && p.distanceTo(tmp.set(jack.pos.x, jack.pos.y + 1.5, jack.pos.z)) < 1.6 + s.size) { hurtJack(s.dmg); gone = true; }
+    if ((!jack.inSpace || s.space) && p.distanceTo(tmp.set(jack.pos.x, jack.pos.y + 1.5, jack.pos.z)) < 1.6 + s.size) { hurtJack(s.dmg); gone = true; }
     if (gone) { scene.remove(s.mesh); shots.splice(i, 1); }
   }
 }
@@ -1542,7 +1544,7 @@ function updateTripod(t, dt, time) {
     t.deadT += dt;
     t.group.rotation.z = Math.min(1.4, t.deadT);
     t.group.position.y = t.pos.y + H - Math.min(H - 3, t.deadT * 12);
-    if (t.deadT > 90) spawnTripod(t);
+    if (t.deadT > 90 && !story.marsDone) spawnTripod(t);
     return;
   }
   t.stateT += dt;
@@ -2475,7 +2477,7 @@ function updateHaven(dt, time) {
   updateVault(dt, time);
   updateApe(dt, time);
   updateFuture(dt, time);
-  updateFallout(dt, time); updateKiriEggs(time);
+  updateFallout(dt, time); updateKiriEggs(time); updateMars(dt, time);
   if (!story.evacuated || havenState.safe) return;
   if (havenState.warn < 0 && !havenState.destroyed && pz.target !== 'haven' && !creative && (pz.state === 'away' || pz.state === 'frozen') && jack.pos.x > 2400 && !pelFlight) {
     havenState.t += dt;
@@ -3060,6 +3062,123 @@ function hatchBabyKiris(quiet = false) {
   }, 6000);
 }
 function updateKiriEggs(time) { kiriEggs.forEach((e, i) => { e.rotation.z = Math.sin(time * 12 + i) * 0.25; }); }
+// ---------------------------------------------------------------- MARS REVENGE (the ending!)
+const marsBody = spaceBodies.find(b => b.id === 'mars');
+const marsState = { towers: [], coreHp: MARS.coreHealth, seen: false, chunks: [], boomT: -1 };
+const marsGroup = new THREE.Group(); scene.add(marsGroup);
+const marsY = (x, z) => spaceGroundY(marsBody, x, z);
+let marsCore, marsShield, marsDome;
+{
+  const M = marsBody;
+  // red rocks + craters
+  const rockM = new THREE.MeshLambertMaterial({ color: '#7a2f1a', flatShading: true });
+  for (let i = 0; i < 40; i++) { const a = rand(0, 6.3), r = rand(40, M.R - 12), x = M.x + Math.cos(a) * r, z = M.z + Math.sin(a) * r; const k = new THREE.Mesh(new THREE.DodecahedronGeometry(rand(1.5, 5)), rockM); k.position.set(x, marsY(x, z), z); marsGroup.add(k); }
+  const craterM = new THREE.MeshLambertMaterial({ color: '#8f3a20' });
+  for (let i = 0; i < 12; i++) { const a = rand(0, 6.3), r = rand(50, M.R - 25), x = M.x + Math.cos(a) * r, z = M.z + Math.sin(a) * r; const c = new THREE.Mesh(new THREE.TorusGeometry(rand(4, 10), 1.2, 6, 16), craterM); c.rotation.x = Math.PI / 2; c.position.set(x, marsY(x, z), z); marsGroup.add(c); }
+  // the TRIPOD HIVE: a dark dome with glowing red windows
+  const top = marsY(M.x, M.z);
+  marsDome = new THREE.Mesh(new THREE.SphereGeometry(26, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#2a1416', flatShading: true }));
+  marsDome.position.set(M.x, top - 1, M.z); marsGroup.add(marsDome);
+  const winM = new THREE.MeshBasicMaterial({ color: '#ff3020' });
+  for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; const w = new THREE.Mesh(new THREE.BoxGeometry(3, 1.2, 0.5), winM); w.position.set(M.x + Math.sin(a) * 22.5, top + 8, M.z + Math.cos(a) * 22.5); w.rotation.y = a; marsGroup.add(w); }
+  // the MARS CORE: a giant red crystal that powers all the tripods
+  marsCore = new THREE.Mesh(new THREE.OctahedronGeometry(9), new THREE.MeshBasicMaterial({ color: '#ff2a1a' }));
+  marsCore.position.set(M.x, top + 42, M.z); marsGroup.add(marsCore);
+  marsShield = new THREE.Mesh(new THREE.SphereGeometry(16, 20, 14), new THREE.MeshBasicMaterial({ color: '#ff6a5a', transparent: true, opacity: 0.25, depthWrite: false }));
+  marsShield.position.copy(marsCore.position); marsGroup.add(marsShield);
+  // shield towers: dark three-legged towers with a red eye, beaming power to the core
+  const legM = new THREE.MeshLambertMaterial({ color: '#3a3a44', flatShading: true }), eyeM = new THREE.MeshBasicMaterial({ color: '#ff2a2a' });
+  for (let i = 0; i < MARS.towers; i++) {
+    const a = i / MARS.towers * Math.PI * 2 + 0.4, x = M.x + Math.sin(a) * 75, z = M.z + Math.cos(a) * 75, y = marsY(x, z);
+    const g = new THREE.Group(); g.position.set(x, y, z);
+    for (let l = 0; l < 3; l++) { const la = l / 3 * Math.PI * 2; const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.9, 24, 6), legM); leg.position.set(Math.sin(la) * 4, 11, Math.cos(la) * 4); leg.rotation.set(Math.cos(la) * 0.18, 0, -Math.sin(la) * 0.18); g.add(leg); }
+    const head = new THREE.Mesh(new THREE.SphereGeometry(5, 12, 8), legM); head.scale.y = 0.6; head.position.y = 24; g.add(head);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(1.6, 10, 8), eyeM); eye.position.set(0, 24, 4.4); g.add(eye);
+    marsGroup.add(g);
+    const from = new THREE.Vector3(x, y + 24, z), to = marsCore.position.clone(), len = from.distanceTo(to);
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, len, 6), new THREE.MeshBasicMaterial({ color: '#ff4030', transparent: true, opacity: 0.7 }));
+    beam.position.copy(from).add(to).multiplyScalar(0.5); beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize()); marsGroup.add(beam);
+    marsState.towers.push({ g, head, eye, beam, hp: MARS.towerHealth, dead: false, cool: rand(1, 3), x, z, y, deadT: 0 });
+  }
+}
+function killTower(t, quiet = false) {
+  if (t.dead) return; t.dead = true; t.beam.visible = false; t.eye.material = new THREE.MeshBasicMaterial({ color: '#222' });
+  const left = marsState.towers.filter(x => !x.dead).length;
+  if (quiet) { t.g.rotation.z = 1.3; return; }
+  jack.samples += 2; playRoar(0.3);
+  toast(left ? `💥 Shield tower DOWN! ${left} left.` : '💥 ALL shield towers are down! The Mars Core shield is OFF. Blast the <b>MARS CORE</b>! 🔴', 6);
+  if (!left) marsShield.visible = false;
+}
+function damageCore(n) {
+  if (story.marsDone || marsState.boomT >= 0) return;
+  marsState.coreHp -= n; marsCore.scale.setScalar(1.25);
+  if (marsState.coreHp <= 0) startMarsBoom();
+}
+function hitMars(b) {
+  if (story.marsDone) return false;
+  const p = b.mesh.position;
+  if (Math.hypot(p.x - marsBody.x, p.z - marsBody.z) > marsBody.R + 40) return false;
+  for (const t of marsState.towers) if (!t.dead && Math.hypot(p.x - t.x, p.z - t.z) < 6 && p.y < t.y + 29 && p.y > t.y) { t.hp -= b.dmg; t.head.scale.setScalar(1.15); if (t.hp <= 0) killTower(t); return true; }
+  if (p.distanceTo(marsCore.position) < 16) { if (marsShield.visible) { toast('🛡️ The core has a SHIELD! Destroy the 4 shield towers first.', 2.5); return true; } damageCore(b.dmg); return true; }
+  return false;
+}
+function startMarsBoom() {
+  marsState.boomT = 0;
+  cine = { kind: 'mars', t: 0 }; setCine(true, '⚠️ MARS CORE OVERLOAD! ⚠️');
+  jack.pos.set(4, SPACE_Y + 2, 14); jack.vel.set(0, 0, 0); // Jack jets back to the space station
+  playRoar(1); roarShake = 3;
+}
+const marsFlash = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshBasicMaterial({ color: '#fff3c0', transparent: true, opacity: 0, fog: false, depthWrite: false }));
+marsFlash.visible = false; scene.add(marsFlash);
+function makeMarsChunks(fly) {
+  const M = marsBody, mats = ['#b5502c', '#8f3a20', '#d0683a', '#5a2414'].map(c => new THREE.MeshLambertMaterial({ color: c, flatShading: true }));
+  for (let i = 0; i < 70; i++) {
+    const m = new THREE.Mesh(new THREE.DodecahedronGeometry(rand(4, 18)), mats[i % 4]);
+    const dir = new THREE.Vector3(rand(-1, 1), rand(-0.5, 0.6), rand(-1, 1)).normalize();
+    m.position.set(M.x, M.cy + M.R * M.k * 0.3, M.z).addScaledVector(dir, fly ? rand(10, 60) : rand(170, 330));
+    m.position.y = Math.min(m.position.y, SPACE_Y + 120); if (!fly) m.position.y = SPACE_Y + rand(-90, 60);
+    scene.add(m); marsState.chunks.push({ m, vel: dir.multiplyScalar(fly ? rand(60, 140) : 0), spin: new THREE.Vector3(rand(-1, 1), rand(-1, 1), rand(-1, 1)) });
+  }
+}
+function destroyMars(quiet = false) {
+  story.marsDone = true;
+  marsBody.mesh.visible = false; marsGroup.visible = false;
+  const i = spaceBodies.indexOf(marsBody); if (i >= 0) spaceBodies.splice(i, 1);
+  for (const t of tripods) if (!t.dead) { t.dead = true; t.deadT = 0; if (t.captive) { t.captive.state = 'hiding'; t.captive.g.visible = true; t.captive.pos.set(t.pos.x + 3, 0, t.pos.z); t.captive = null; t.cage.visible = false; } }
+  makeMarsChunks(!quiet);
+}
+function updateMars(dt, time) {
+  // chunks of old Mars drift and tumble
+  for (const c of marsState.chunks) { c.m.position.addScaledVector(c.vel, dt); c.vel.multiplyScalar(1 - dt * 0.35); c.m.rotation.x += c.spin.x * dt * 0.4; c.m.rotation.y += c.spin.y * dt * 0.4; }
+  if (marsState.boomT >= 0) {
+    const T = (marsState.boomT += dt); if (cine && cine.kind === 'mars') cine.t = T;
+    const M = marsBody;
+    if (T < 4) { M.mesh.scale.set(1 + Math.sin(T * 30) * 0.02 * T, M.k * (1 + Math.sin(T * 27) * 0.02 * T), 1 + Math.sin(T * 33) * 0.02 * T); marsCore.scale.setScalar(1 + T * 0.6); if (Math.random() < dt * 6) roarShake = 0.4; }
+    if (T >= 4 && !story.marsDone) { destroyMars(); playRoar(1); roarShake = 3; marsFlash.visible = true; marsFlash.position.set(M.x, SPACE_Y, M.z); setCine(true, '💥 BOOOOM! 💥'); }
+    if (marsFlash.visible) { const k = T - 4; marsFlash.scale.setScalar(20 + k * 140); marsFlash.material.opacity = Math.max(0, 1 - k / 2.5); if (k > 2.5) marsFlash.visible = false; }
+    if (T > 7.5 && !marsState.c1) { marsState.c1 = true; setCine(true, 'Down on Earth, every tripod falls over... their power is GONE. 🔴➡️⚫'); }
+    if (T > 12 && !marsState.c2) { marsState.c2 = true; setCine(true, '🌍 HUMANITY GOT ITS REVENGE! The tripods will never come back. 🎉'); }
+    if (T > 17) {
+      marsState.boomT = -1; cine = null; setCine(false);
+      toast('🏆 <b>YOU WON!</b> Mars is gone, and the tripods are gone forever. The survivors are FREE! You can keep exploring as long as you want. 🎉', 12);
+      if (!seenDeep.has('marsboom')) { seenDeep.add('marsboom'); FACTS.push({ title: '🔴 The End of Mars', text: 'In our game, Jack blew up Mars! In real life, nothing could blow up a whole planet: Mars is about <b>4,200 miles</b> across, a little over half as wide as Earth. Real space rocks do crash into planets though. That is how Mars got thousands of <b>craters</b>.' }); factsKnown = FACTS.length; }
+    }
+    return;
+  }
+  if (story.marsDone) return;
+  marsCore.rotation.y += dt; marsCore.scale.lerp(new THREE.Vector3(1, 1, 1), Math.min(1, dt * 5));
+  marsShield.scale.setScalar(1 + Math.sin(time * 3) * 0.04);
+  for (const t of marsState.towers) { t.head.scale.lerp(new THREE.Vector3(1, 0.6, 1), Math.min(1, dt * 5)); if (t.dead) t.g.rotation.z = Math.min(1.3, t.g.rotation.z + dt); }
+  if (!jack.inSpace || jack.dead) return;
+  const d = Math.hypot(jack.pos.x - marsBody.x, jack.pos.z - marsBody.z);
+  if (!marsState.seen && d < marsBody.R + 60) { marsState.seen = true; toast('🔴 <b>MARS!</b> This is where the tripods came from. Blast the 4 <b>shield towers</b>, then blow up the <b>MARS CORE</b> to get REVENGE! 💥', 9); }
+  for (const t of marsState.towers) {
+    if (t.dead) continue;
+    t.cool -= dt;
+    const dj = Math.hypot(jack.pos.x - t.x, jack.pos.z - t.z);
+    if (dj < 110 && t.cool <= 0) { t.cool = 1.8; const from = new THREE.Vector3(t.x, t.y + 24, t.z); enemyShot(from, tmp.set(jack.pos.x, jack.pos.y + 1.5, jack.pos.z).clone(), 60, '#ff2a2a', 0.7, MARS.laserDamage); shots[shots.length - 1].space = true; }
+  }
+}
 function inBunker() { return bunkers.find(b => b.g.visible && Math.hypot(jack.pos.x - b.x, jack.pos.z - b.z) < FALLOUT.bunkerRadius) || null; }
 function updateFallout(dt, time) {
   if (story.falloutT > 0) { story.falloutT -= dt; if (story.falloutT <= 0) startFallout(); }
@@ -3099,6 +3218,10 @@ function hollowCamera() {
     const dx = Math.sin(b.g.rotation.y), dz = Math.cos(b.g.rotation.y), push = 6 + T * 5;
     camera.position.set(b.x + dx * push, heightAt(b.x, b.z) + 3 + T * 1.5, b.z + dz * push);
     camera.lookAt(b.x + dx * (push + 60), heightAt(b.x, b.z) + 4, b.z + dz * (push + 60));
+  } else if (cine.kind === 'mars') {
+    const M = marsBody, T = cine.t, sh = roarShake > 0 ? rand(-2, 2) : 0;
+    camera.position.set(M.x - 60 + T * 4 + sh, SPACE_Y + 160 + sh, M.z + 520 - T * 6);
+    camera.lookAt(M.x, SPACE_Y - 20, M.z);
   } else if (cine.kind === 'future') {
     const T = cine.t;
     const orbit = T * 0.25;
@@ -4214,6 +4337,7 @@ function updateBolts(dt) {
         }
       }
     }
+    if (!hit && jack.inSpace) hit = hitMars(b);
     if (!hit) for (const t of tripods) if (!t.dead && b.mesh.position.distanceTo(t.headPos) < 7) { hit = true; damageTripod(t, b.dmg); }
     if (!hit) for (const c of crawlers) if (!c.dead && b.mesh.position.distanceTo(tmp.set(c.pos.x, c.pos.y + c.h * 0.5, c.pos.z)) < c.r + 1) { hit = true; damageCrawler(c, b.dmg); break; }
     if (!hit && !lav.dead && b.mesh.position.distanceTo(lav.group.position) < 22 * LAVA.size) { hit = true; damageLavanac(b.dmg); }
@@ -4385,6 +4509,8 @@ const SUMMONS = [
   ['🧬 TITAN LINK: become Plasmazilla!', () => null, () => startLink()],
   ['⏩ Jump to the FUTURE (Jack is 22)', () => null, () => { if (!story.future) { story.futureT = 0.1; } }],
   ['🦖 New titans rise!', () => null, () => { if (!story.wasteland) makeWasteland(); story.newTitans = false; raiseNewTitans(); }],
+  ['🚀 Go to MARS (revenge!)', () => null, () => { if (!jack.inSpace) { jack.inSpace = true; } jack.pos.set(marsBody.x + 110, SPACE_Y + 20, marsBody.z + 40); jack.vel.set(0, 0, 0); }],
+  ['💥 Blow up Mars now', () => null, () => { if (!story.marsDone) { marsState.towers.forEach(t => killTower(t, true)); marsState.coreHp = 1; damageCore(5); } }],
   ['🐣 Baby KIRIs hatch', () => null, () => { if (!story.newTitans) { if (!story.wasteland) makeWasteland(); raiseNewTitans(true); } story.babyKiris = false; hatchBabyKiris(); }],
   ['🏜️ End the fallout (WASTELAND)', () => null, () => { if (!story.fallout) { if (!story.future) goFuture(true); startFallout(true); } story.falloutLeft = 0.05; }],
   ['☢️ Supernova FALLOUT!', () => null, () => { if (!story.future) goFuture(true); startFallout(); }],
@@ -4438,7 +4564,7 @@ function saveGame() {
       babyEaten: baby.eaten, babyTamed: baby.tamed, soldiers: soldiers.length, armyMode, tamedTitans: titans.filter(t => t.tamed).length, aquarium: [...aquarium.caught],
       survivors: survivors.map(sv => sv.state === 'home' || sv.state === 'island' ? sv.state : 'hiding'),
       facts: FACTS.slice(0, factsKnown).map(f => [f.title, f.text]),
-      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
+      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, marsDone: !!story.marsDone, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (e) { /* saving isn't allowed here; the game still works */ }
@@ -4467,6 +4593,7 @@ function applySave(d) {
   if (d.wasteland) { makeWasteland(); bunkers.forEach(b => { b.g.visible = true; }); }
   if (d.newTitans) raiseNewTitans(true);
   if (d.babyKiris) hatchBabyKiris(true);
+  if (d.marsDone) destroyMars(true);
   if (d.ape) { ape.friend = d.ape[0]; if (d.ape[1]) attachPowerhouse(true); }
   if (d.techs) { if (d.techs[0]) grabTech(techItems[0], true); if (d.techs[1]) grabTech(techItems[1], true); }
   if (d.evacuated) { story.evacuated = true; story.eruptT = -1; parkPelican(d.pelicanAt || 'island'); buildIslandCity(); if (d.fell) dropHaven(); }
