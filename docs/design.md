@@ -174,3 +174,9 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - A FRIEND TITAN rises too: white with glowing BLUE spots. It's already your friend: it follows you, fights the other titans, and you can ride it. Patrick named it KIRI.
 - Tamed titans survive the fallout with you. Creative: "🦖 New titans rise!".
 - Science: after the asteroid wiped out the dinosaurs 66 million years ago, mammals took over.
+
+## Baby KIRIs (Patrick's pick for KIRI's power)
+- 40 seconds after KIRI rises, KIRI lays 3 glowing eggs. They wiggle, then CRACK: 3 baby KIRIs hatch (half size, white with blue spots).
+- Babies are tamed: they follow Jack and zap bad titans with blue lasers.
+- Creative: "🐣 Baby KIRIs hatch". Numbers in patrick.js NEW_TITANS (babyKiris, babyKiriSize, babyKiriHatchAfter).
+- Science: dinosaur eggs and how much babies grow.

@@ -2475,7 +2475,7 @@ function updateHaven(dt, time) {
   updateVault(dt, time);
   updateApe(dt, time);
   updateFuture(dt, time);
-  updateFallout(dt, time);
+  updateFallout(dt, time); updateKiriEggs(time);
   if (!story.evacuated || havenState.safe) return;
   if (havenState.warn < 0 && !havenState.destroyed && pz.target !== 'haven' && !creative && (pz.state === 'away' || pz.state === 'frozen') && jack.pos.x > 2400 && !pelFlight) {
     havenState.t += dt;
@@ -3017,6 +3017,7 @@ function raiseNewTitans(quiet = false) {
     if (friend) {
       t.isFriend = true; t.tamed = true; t.state = 'tamed'; t.tamedAt = clock.elapsedTime; t.health = NEW_TITANS.health * 2;
       const a = camYaw + Math.PI - 0.6, x = jack.pos.x + Math.sin(a) * 40, z = jack.pos.z + Math.cos(a) * 40; t.pos.set(x, heightAt(x, z), z);
+      if (!quiet) setTimeout(() => hatchBabyKiris(), NEW_TITANS.babyKiriHatchAfter * 1000);
       if (!quiet) setTimeout(() => toast(`💙🦖 One of the new titans is DIFFERENT. It glows BLUE... and it's your FRIEND! <b>${NEW_TITANS.friendName}</b> will follow you and fight the other titans. You can ride it too!`, 9), 8000);
     }
     titans.push(t);
@@ -3027,6 +3028,38 @@ function raiseNewTitans(quiet = false) {
     if (!seenDeep.has('newtitans')) { seenDeep.add('newtitans'); FACTS.push({ title: '🦖 The New Titans', text: 'After the fallout, the old titans died. Then NEW titans rose up: bigger, tougher, and glowing green with radiation. Real life: about 66 million years ago an asteroid hit Earth and the dinosaurs died out. After that, new animals took over the world: <b>mammals</b>! That’s how there came to be elephants, whales... and people.' }); factsKnown = FACTS.length; }
   }
 }
+function makeBabyKiri(x, z) {
+  const t = makeTitan(); t.isNew = true; t.isBabyKiri = true;
+  const seen = new Set();
+  t.group.traverse(o => { if (o.isMesh && o.material && o.material.color && !seen.has(o.material) && o !== t.mouth && o.material !== t.beam.material) { seen.add(o.material); o.material.color.set('#e8f2fa'); } });
+  const spotM = new THREE.MeshBasicMaterial({ color: '#39e6ff' });
+  for (let k = 0; k < 6; k++) { const sp = new THREE.Mesh(new THREE.SphereGeometry(rand(0.9, 1.5), 8, 6), spotM); const zz = rand(-7, 7); sp.position.set(rand(-1.5, 1.5), 8 + 4 * Math.sqrt(Math.max(0, 1 - (zz / 11) ** 2)) - 0.3, zz); t.group.add(sp); }
+  t.mouthMat.color.set('#39e6ff'); if (t.beam.material.color) t.beam.material.color.set('#39e6ff');
+  t.group.scale.setScalar(NEW_TITANS.babyKiriSize); t.radius *= NEW_TITANS.babyKiriSize;
+  spawnTitan(t); t.health = Math.round(NEW_TITANS.health * 0.6);
+  t.pos.set(x, heightAt(x, z), z); t.yaw = rand(0, Math.PI * 2);
+  t.tamed = true; t.state = 'tamed'; t.tamedAt = clock.elapsedTime;
+  titans.push(t); return t;
+}
+const kiriEggs = [];
+function hatchBabyKiris(quiet = false) {
+  if (story.babyKiris) return; story.babyKiris = true;
+  const kiri = titans.find(t => t.isFriend && !t.dead);
+  const cx = kiri ? kiri.pos.x : jack.pos.x + 30, cz = kiri ? kiri.pos.z : jack.pos.z + 30;
+  const spots = [];
+  for (let i = 0; i < NEW_TITANS.babyKiris; i++) { const a = (i / NEW_TITANS.babyKiris) * Math.PI * 2; spots.push([cx + Math.sin(a) * 22, cz + Math.cos(a) * 22]); }
+  if (quiet) { spots.forEach(([x, z]) => makeBabyKiri(x, z)); return; }
+  const eggM = new THREE.MeshLambertMaterial({ color: '#eaf6ff', emissive: '#1a6f88' });
+  spots.forEach(([x, z]) => { const e = new THREE.Mesh(new THREE.SphereGeometry(2.2, 14, 10), eggM); e.scale.set(1, 1.35, 1); e.position.set(x, heightAt(x, z) + 2.8, z); scene.add(e); kiriEggs.push(e); });
+  toast(`🥚💙 <b>${NEW_TITANS.friendName}</b> laid ${NEW_TITANS.babyKiris} glowing EGGS! Watch... they're wiggling!`, 6);
+  setTimeout(() => {
+    kiriEggs.forEach(e => { scene.remove(e); makeBabyKiri(e.position.x, e.position.z); }); kiriEggs.length = 0;
+    playRoar(0.4);
+    toast(`🐣🦖 CRACK! ${NEW_TITANS.babyKiris} <b>BABY ${NEW_TITANS.friendName}s</b> hatched! They follow you and zap bad titans with tiny blue lasers!`, 8);
+    if (!seenDeep.has('babykiri')) { seenDeep.add('babykiri'); FACTS.push({ title: '🐣 Baby ' + NEW_TITANS.friendName + 's', text: 'Real dinosaurs laid eggs too! The biggest dinosaur eggs were about the size of a <b>football</b>. That sounds big, but the babies inside were tiny compared to their parents: a baby long-neck dinosaur could grow <b>10,000 times heavier</b> as it grew up!' }); factsKnown = FACTS.length; }
+  }, 6000);
+}
+function updateKiriEggs(time) { kiriEggs.forEach((e, i) => { e.rotation.z = Math.sin(time * 12 + i) * 0.25; }); }
 function inBunker() { return bunkers.find(b => b.g.visible && Math.hypot(jack.pos.x - b.x, jack.pos.z - b.z) < FALLOUT.bunkerRadius) || null; }
 function updateFallout(dt, time) {
   if (story.falloutT > 0) { story.falloutT -= dt; if (story.falloutT <= 0) startFallout(); }
@@ -4352,6 +4385,7 @@ const SUMMONS = [
   ['🧬 TITAN LINK: become Plasmazilla!', () => null, () => startLink()],
   ['⏩ Jump to the FUTURE (Jack is 22)', () => null, () => { if (!story.future) { story.futureT = 0.1; } }],
   ['🦖 New titans rise!', () => null, () => { if (!story.wasteland) makeWasteland(); story.newTitans = false; raiseNewTitans(); }],
+  ['🐣 Baby KIRIs hatch', () => null, () => { if (!story.newTitans) { if (!story.wasteland) makeWasteland(); raiseNewTitans(true); } story.babyKiris = false; hatchBabyKiris(); }],
   ['🏜️ End the fallout (WASTELAND)', () => null, () => { if (!story.fallout) { if (!story.future) goFuture(true); startFallout(true); } story.falloutLeft = 0.05; }],
   ['☢️ Supernova FALLOUT!', () => null, () => { if (!story.future) goFuture(true); startFallout(); }],
   ['🦎 Grass Titan', () => titans.find(t => !t.dead) || titans[0], (t, x, z) => { t.dead = false; t.health = GRASS_TITAN.health; t.group.rotation.z = 0; t.pos.set(x, heightAt(x, z), z); t.state = 'wander'; }],
@@ -4404,7 +4438,7 @@ function saveGame() {
       babyEaten: baby.eaten, babyTamed: baby.tamed, soldiers: soldiers.length, armyMode, tamedTitans: titans.filter(t => t.tamed).length, aquarium: [...aquarium.caught],
       survivors: survivors.map(sv => sv.state === 'home' || sv.state === 'island' ? sv.state : 'hiding'),
       facts: FACTS.slice(0, factsKnown).map(f => [f.title, f.text]),
-      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
+      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (e) { /* saving isn't allowed here; the game still works */ }
@@ -4432,6 +4466,7 @@ function applySave(d) {
   if (d.fallout > 0) startFallout(true, d.fallout);
   if (d.wasteland) { makeWasteland(); bunkers.forEach(b => { b.g.visible = true; }); }
   if (d.newTitans) raiseNewTitans(true);
+  if (d.babyKiris) hatchBabyKiris(true);
   if (d.ape) { ape.friend = d.ape[0]; if (d.ape[1]) attachPowerhouse(true); }
   if (d.techs) { if (d.techs[0]) grabTech(techItems[0], true); if (d.techs[1]) grabTech(techItems[1], true); }
   if (d.evacuated) { story.evacuated = true; story.eruptT = -1; parkPelican(d.pelicanAt || 'island'); buildIslandCity(); if (d.fell) dropHaven(); }

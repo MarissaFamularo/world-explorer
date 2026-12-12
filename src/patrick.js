@@ -268,4 +268,7 @@ export const NEW_TITANS = {
   size: 1.4,         // they're bigger than the old ones
   health: 260,       // and tougher
   friendName: 'KIRI',  // one new titan is your FRIEND (Patrick named it!)
+  babyKiris: 3,       // KIRI lays eggs and BABY KIRIs hatch (Patrick's idea!)
+  babyKiriSize: 0.5,  // how big the babies are
+  babyKiriHatchAfter: 40, // seconds after KIRI rises
 };
