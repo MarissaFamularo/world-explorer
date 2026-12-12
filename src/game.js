@@ -3,7 +3,7 @@
 // researches them back at camp, and builds better tech.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT } from './patrick.js';
+import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS } from './patrick.js';
 
 // ---------------------------------------------------------------- setup
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -2959,6 +2959,7 @@ function endFallout() {
 }
 function makeWasteland() {
   if (story.wasteland) return; story.wasteland = true;
+  fossilizeTitans();
   const brown = new THREE.Color('#8a7355'), gray = new THREE.Color('#6e6a62'), c = new THREE.Color();
   for (const mesh of [wasteRefs.ground, wasteRefs.island]) {
     if (!mesh) continue;
@@ -2987,13 +2988,52 @@ function makeWasteland() {
   if (!seenDeep.has('waste')) { seenDeep.add('waste'); FACTS.push({ title: '🏜️ The Wasteland', text: 'After the fallout, the plants died and the land turned brown and dusty. But nature is tough! Real life: after a volcano blew up Mount St. Helens in 1980, everything was gray ash... and just a few years later, flowers, frogs and elk came back. Plants that grow first in a wrecked place are called <b>pioneer plants</b>.' }); factsKnown = FACTS.length; }
 }
 const wasteSky = new THREE.Color('#c9a77a');
+// the old titans died in the fallout: only their bones are left
+function fossilizeTitans() {
+  const bone = new THREE.MeshLambertMaterial({ color: '#e6dcc4', flatShading: true });
+  for (const t of titans) {
+    if (t.hollow || t.tamed || t.isNew || t === riding) continue; // tamed titans survived in the bunkers with you
+    t.fossil = true; t.dead = true; t.beam.visible = false;
+    t.group.traverse(o => { if (o.isMesh && o !== t.mouth) o.material = bone; });
+    t.mouth.visible = false;
+    t.group.position.set(t.pos.x, heightAt(t.pos.x, t.pos.z) - 0.8, t.pos.z); t.group.rotation.set(0, t.yaw, Math.PI / 2);
+  }
+}
+// NEW titans rise up out of the wasteland: bigger, dark, with glowing green radiation spots
+function raiseNewTitans(quiet = false) {
+  if (story.newTitans) return; story.newTitans = true;
+  for (let i = 0; i <= NEW_TITANS.howMany; i++) {
+    const friend = i === NEW_TITANS.howMany; // the last one is a FRIEND
+    const t = makeTitan(); t.isNew = true;
+    const seen = new Set();
+    t.group.traverse(o => { if (o.isMesh && o.material && o.material.color && !seen.has(o.material) && o !== t.mouth && o.material !== t.beam.material) { seen.add(o.material); o.material.color.set(friend ? '#d8e4f0' : '#3a3440'); } });
+    const glowC = friend ? '#39e6ff' : '#7dff4a', spotM = new THREE.MeshBasicMaterial({ color: glowC });
+    for (let k = 0; k < 9; k++) { const sp = new THREE.Mesh(new THREE.SphereGeometry(rand(0.8, 1.4), 8, 6), spotM); const z = rand(-8, 8); sp.position.set(rand(-1.5, 1.5), 8 + 4 * Math.sqrt(Math.max(0, 1 - (z / 11) ** 2)) - 0.3, z); t.group.add(sp); }
+    t.mouthMat.color.set(glowC); if (t.beam.material.color) t.beam.material.color.set(glowC);
+    t.group.scale.setScalar(NEW_TITANS.size);
+    spawnTitan(t); t.health = NEW_TITANS.health;
+    if (i === 0) { const a = camYaw + Math.PI + 0.5; const x = jack.pos.x + Math.sin(a) * 70, z = jack.pos.z + Math.cos(a) * 70; t.pos.set(x, heightAt(x, z), z); t.yaw = Math.atan2(jack.pos.x - x, jack.pos.z - z); }
+    t.riseT = quiet ? 0 : 5 + i * 0.4;
+    if (friend) {
+      t.isFriend = true; t.tamed = true; t.state = 'tamed'; t.tamedAt = clock.elapsedTime; t.health = NEW_TITANS.health * 2;
+      const a = camYaw + Math.PI - 0.6, x = jack.pos.x + Math.sin(a) * 40, z = jack.pos.z + Math.cos(a) * 40; t.pos.set(x, heightAt(x, z), z);
+      if (!quiet) setTimeout(() => toast(`💙🦖 One of the new titans is DIFFERENT. It glows BLUE... and it's your FRIEND! <b>${NEW_TITANS.friendName}</b> will follow you and fight the other titans. You can ride it too!`, 9), 8000);
+    }
+    titans.push(t);
+  }
+  if (!quiet) {
+    playRoar(1); roarShake = 4;
+    toast('💀➡️🦖 The old titans died in the fallout... but the ground is SHAKING! <b>NEW TITANS</b> are rising out of the wasteland! They are bigger, tougher, and they glow with radiation! ☢️', 10);
+    if (!seenDeep.has('newtitans')) { seenDeep.add('newtitans'); FACTS.push({ title: '🦖 The New Titans', text: 'After the fallout, the old titans died. Then NEW titans rose up: bigger, tougher, and glowing green with radiation. Real life: about 66 million years ago an asteroid hit Earth and the dinosaurs died out. After that, new animals took over the world: <b>mammals</b>! That’s how there came to be elephants, whales... and people.' }); factsKnown = FACTS.length; }
+  }
+}
 function inBunker() { return bunkers.find(b => b.g.visible && Math.hypot(jack.pos.x - b.x, jack.pos.z - b.z) < FALLOUT.bunkerRadius) || null; }
 function updateFallout(dt, time) {
   if (story.falloutT > 0) { story.falloutT -= dt; if (story.falloutT <= 0) startFallout(); }
   if (cine && cine.kind === 'waste') {
     const T = (cine.t += dt);
     if (T > 3 && !cine.a) { cine.a = true; setCine(true, '...and they see the WASTELAND. 🏜️'); }
-    if (T > 8) { cine = null; setCine(false); toast('🏜️ The world is a <b>WASTELAND</b> now. The plants are dead and everything is dusty and brown... The survivors need YOU to help bring the world back! 📖 (J)', 10); }
+    if (T > 8) { cine = null; setCine(false); setTimeout(raiseNewTitans, 9000); toast('🏜️ The world is a <b>WASTELAND</b> now. The plants are dead and everything is dusty and brown... The survivors need YOU to help bring the world back! 📖 (J)', 10); }
   }
   if (story.wasteland && !jack.inSpace && !jack.inSea && !inHollowAt(jack.pos.x, jack.pos.z)) { scene.background.lerp(wasteSky, 0.4); scene.fog.color.lerp(wasteSky, 0.45); }
   if (!story.fallout) { jack.rad = Math.max(0, jack.rad - dt * 5); return; }
@@ -4020,6 +4060,13 @@ function jackHiddenFrom(t, d) {
   return d > (hidden ? GRASS_TITAN.grassSeeDistance : GRASS_TITAN.seeDistance) * GRASS_TITAN.size;
 }
 function updateTitan(t, dt, time) {
+  if (t.fossil) return; // a dead old titan from before the fallout: just bones now
+  if (t.riseT > 0) { // a NEW titan rising out of the wasteland
+    t.riseT -= dt; t.pos.y = heightAt(t.pos.x, t.pos.z);
+    t.group.position.set(t.pos.x, t.pos.y - 22 * Math.min(1, t.riseT / 5), t.pos.z); t.group.rotation.set(0, t.yaw, 0);
+    t.mouthMat.opacity = 1 - t.riseT / 5;
+    return;
+  }
   if (t.dead) {
     t.deadT += dt;
     t.group.rotation.z = Math.min(Math.PI / 2, t.deadT * 1.2);
@@ -4304,6 +4351,7 @@ const SUMMONS = [
   ['🦍 ATLAS the Giant Ape (with Powerhouse)', () => null, () => { const x = jack.pos.x - Math.sin(camYaw) * 30, z = jack.pos.z - Math.cos(camYaw) * 30; ape.pos.set(x, heightAt(x, z), z); ape.g.visible = true; ape.friend = true; if (!ape.powerhouse) attachPowerhouse(); }],
   ['🧬 TITAN LINK: become Plasmazilla!', () => null, () => startLink()],
   ['⏩ Jump to the FUTURE (Jack is 22)', () => null, () => { if (!story.future) { story.futureT = 0.1; } }],
+  ['🦖 New titans rise!', () => null, () => { if (!story.wasteland) makeWasteland(); story.newTitans = false; raiseNewTitans(); }],
   ['🏜️ End the fallout (WASTELAND)', () => null, () => { if (!story.fallout) { if (!story.future) goFuture(true); startFallout(true); } story.falloutLeft = 0.05; }],
   ['☢️ Supernova FALLOUT!', () => null, () => { if (!story.future) goFuture(true); startFallout(); }],
   ['🦎 Grass Titan', () => titans.find(t => !t.dead) || titans[0], (t, x, z) => { t.dead = false; t.health = GRASS_TITAN.health; t.group.rotation.z = 0; t.pos.set(x, heightAt(x, z), z); t.state = 'wander'; }],
@@ -4356,7 +4404,7 @@ function saveGame() {
       babyEaten: baby.eaten, babyTamed: baby.tamed, soldiers: soldiers.length, armyMode, tamedTitans: titans.filter(t => t.tamed).length, aquarium: [...aquarium.caught],
       survivors: survivors.map(sv => sv.state === 'home' || sv.state === 'island' ? sv.state : 'hiding'),
       facts: FACTS.slice(0, factsKnown).map(f => [f.title, f.text]),
-      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
+      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (e) { /* saving isn't allowed here; the game still works */ }
@@ -4383,6 +4431,7 @@ function applySave(d) {
   if (d.future) goFuture(true);
   if (d.fallout > 0) startFallout(true, d.fallout);
   if (d.wasteland) { makeWasteland(); bunkers.forEach(b => { b.g.visible = true; }); }
+  if (d.newTitans) raiseNewTitans(true);
   if (d.ape) { ape.friend = d.ape[0]; if (d.ape[1]) attachPowerhouse(true); }
   if (d.techs) { if (d.techs[0]) grabTech(techItems[0], true); if (d.techs[1]) grabTech(techItems[1], true); }
   if (d.evacuated) { story.evacuated = true; story.eruptT = -1; parkPelican(d.pelicanAt || 'island'); buildIslandCity(); if (d.fell) dropHaven(); }

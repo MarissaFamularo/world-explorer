@@ -261,3 +261,11 @@ export const FALLOUT = {
   bunkerRadius: 11,     // how close you have to be to be "inside" a bunker
   sickDamage: 4,        // health lost every second when the radiation meter is full
 };
+
+// 💀 After the fallout the old titans are dead... and NEW titans rise (Patrick's idea)
+export const NEW_TITANS = {
+  howMany: 6,        // how many new titans rise out of the wasteland
+  size: 1.4,         // they're bigger than the old ones
+  health: 260,       // and tougher
+  friendName: 'the Friend Titan', // one new titan is your FRIEND (Patrick will name it!)
+};
