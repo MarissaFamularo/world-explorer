@@ -3425,12 +3425,14 @@ function updateCitadel(dt, time) {
     f.door.material.color.setHSL(0.07, 1, 0.45 + Math.sin(time * 4) * 0.15);
     // make a new titan
     f.makeT -= dt;
+    if (citadel.alarm && f === near) f.makeT -= dt * 1.5; // under attack, it CALLS for help: titans come faster
     if (f.makeT <= 0 && !cine) {
       f.makeT = CITADEL.makeTitanEvery;
+      if (citadel.alarm && f === near) { playRoar(0.6); toast('📢🦖 The factory titan ROARS and CALLS more titans to protect it and attack the Citadel!', 4); }
       if (titans.filter(t => t.fromFactory && !t.dead).length < 10) {
         const nt = makeTitan(); nt.fromFactory = true; nt.isNew = true;
         const sn = new Set(); nt.group.traverse(o => { if (o.isMesh && o.material && o.material.color && !sn.has(o.material) && o !== nt.mouth && o.material !== nt.beam.material) { sn.add(o.material); o.material.color.set('#3a3440'); } });
-        const bx = T.pos.x - Math.sin(T.yaw) * 30, bz = T.pos.z - Math.cos(T.yaw) * 30; nt.pos.set(bx, heightAt(bx, bz), bz); nt.yaw = T.yaw; nt.riseT = 0; nt.gone = true; nt.state = 'wander'; titans.push(nt);
+        const bx = T.pos.x - Math.sin(T.yaw) * 30, bz = T.pos.z - Math.cos(T.yaw) * 30; nt.pos.set(bx, heightAt(bx, bz), bz); nt.yaw = T.yaw; nt.riseT = 0; nt.gone = true; nt.state = 'wander'; titans.push(nt); nt.target.set(rand(-20, 20), 0, rand(-20, 20)); nt.stateT = 0;
         if (Math.hypot(jack.pos.x - T.pos.x, jack.pos.z - T.pos.z) < 300) toast('🏭➡️🦖 A factory titan just made a NEW titan!', 3);
       }
     }

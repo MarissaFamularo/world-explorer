@@ -9,3 +9,6 @@ Earlier answers in the same conversation: the factory titans are evil and make m
 
 ## 2026-12-13 (Citadel alarm and elites)
 "The alarm 🚨 spends and the military atakks jets Helios a at once and elites go in and try to kill it"
+
+## 2026-12-13 (Calling Titans)
+"And it’s calling titans" / "Wait no it’s called the update is calling titans" / (do the called titans protect the factory titan or attack the Citadel?) "Both"

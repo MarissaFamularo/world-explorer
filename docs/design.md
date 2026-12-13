@@ -202,3 +202,4 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - The military attacks all at once: 2 fighter jets take off and make bombing runs over the factory titan; the helicopters fly to it and fire. Under attack, the factory titan marches slower.
 - 3 ELITE soldiers (black armor, red visors) go inside with Jack and shoot the three-legged monster too. If Jack waits, the elites can win, but it takes a long time.
 - Numbers in patrick.js CITADEL (alarmDistance, jets, elites, eliteDamage).
+- During the ALARM the factory titan CALLS for help: it roars and makes titans faster. Called titans protect it AND head for the Citadel (Patrick: "Both").
