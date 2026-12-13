@@ -380,3 +380,15 @@ export const COOPER = {
   laserDamage: 9,       // how much its red lasers hurt
   stompDamage: 15,      // its stomp, if Jack is too close
 };
+
+// THE VENTURE STARS, Chapter 48 (Patrick, Dec 13, from KBS): the new star is a fleet. They land with ANTIMATTER.
+// "They're here to destroy everything we know." Use their own antimatter against them: antimatter lasers power down
+// their shields, then destroy the main Venture Star fleet.
+export const VENTURE = {
+  ships: 3,             // Venture Stars that land
+  arrivesAfter: 30,     // seconds after Cooper's mission
+  shieldHits: 4,        // antimatter laser hits to power down one shield
+  hullHealth: 400,      // how tough a ship is once its shield is down
+  shotsPerCell: 6,      // antimatter lasers you get from one antimatter cell
+  beamDamage: 8,        // how much their beams hurt Jack
+};

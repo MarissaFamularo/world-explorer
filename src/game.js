@@ -3,7 +3,7 @@
 // researches them back at camp, and builds better tech.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRI_ZONES as TZ, FIRE_MECHS as FM, WEATHER as WX, WALKING_HIVE as WH, COOPER as CP } from './patrick.js';
+import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRI_ZONES as TZ, FIRE_MECHS as FM, WEATHER as WX, WALKING_HIVE as WH, COOPER as CP, VENTURE as VS } from './patrick.js';
 
 // ---------------------------------------------------------------- setup
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -4284,7 +4284,7 @@ function parkMega() { const x = PAD.x + 60, z = PAD.z + 40; mech.group.position.
 function updateMegaMission(dt, time) {
   // the new star shows up after the Red War Part 2
   const onEarth = !jack.inSpace && !jack.inSea && !inHollowAt(jack.pos.x, jack.pos.z);
-  const showStar = story.healed && onEarth;
+  const showStar = story.healed && onEarth && vs.stage < 2;
   newStar.material.opacity = newStarGlow.material.opacity = 0;
   if (showStar) { newStar.position.set(camera.position.x + 420, camera.position.y + 520, camera.position.z - 380); newStarGlow.position.copy(newStar.position); newStar.material.opacity = 0.95; newStarGlow.material.opacity = 0.25 + Math.sin(time * 3) * 0.15; }
   if (story.healed && !mm.stage && started && !cine) { mm.starT += dt; if (mm.starT > 12) { startMegaMission(); setTimeout(() => toast('⭐ A NEW STAR is in the sky... and it is getting brighter. Something is coming. Find the MEGA MECH!', 8), 10500); } }
@@ -4483,6 +4483,94 @@ function updateCooper(dt, time) {
   if (d < 200 && !jack.dead && (cp.shotT -= dt) <= 0) { cp.shotT = 1.5; const from = new THREE.Vector3(Math.sin(B.yaw) * 6, 26, Math.cos(B.yaw) * 6).add(B.pos); enemyShot(from, new THREE.Vector3(jack.pos.x, jack.pos.y + 1, jack.pos.z), 80, '#ff2a2a', 0.7, CP.laserDamage); }
   if (d < 14 && (cp.stompT -= dt) <= 0) { cp.stompT = 2; hurtJack(CP.stompDamage); roarShake = 0.6; boom(B.pos.clone().setY(B.pos.y + 1), 3); toast('💥 STOMP!', 1.2); }
 }
+
+// ---------------------------------------------------------------- THE VENTURE STARS, Chapter 48 (Patrick, Dec 13, from KBS)
+const vs = { stage: 0, waitT: 0, ships: [], cells: [], ammo: 0, msgT: 0 };
+const antiMat = new THREE.MeshBasicMaterial({ color: '#e8c8ff' }), antiGlow = new THREE.MeshBasicMaterial({ color: '#b060ff', transparent: true, opacity: 0.45, depthWrite: false });
+function makeVentureStar() {
+  // KBS look: long white carrier, pointed nose, wide wings, blue engines, glowing drop bay underneath
+  const g = new THREE.Group(), S = 0.32;
+  const white = new THREE.MeshLambertMaterial({ color: '#dfe6f0', flatShading: true }), dark = new THREE.MeshLambertMaterial({ color: '#39404e', flatShading: true }), blue = new THREE.MeshBasicMaterial({ color: '#5ac8ff' });
+  const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x * S, y * S, z * S); g.add(o); return o; };
+  add(new THREE.BoxGeometry(90 * S, 46 * S, 420 * S), white, 0, 0, 0);
+  const nose = add(new THREE.ConeGeometry(46 * S, 130 * S, 4), white, 0, 0, 270); nose.rotation.x = Math.PI / 2; nose.rotation.z = Math.PI / 4;
+  for (const sx of [-1, 1]) { add(new THREE.BoxGeometry(110 * S, 8 * S, 150 * S), white, sx * 95, -6, -120); const e = add(new THREE.CylinderGeometry(20 * S, 20 * S, 30 * S, 12), blue, sx * 60, 0, -215); e.rotation.x = Math.PI / 2; }
+  add(new THREE.BoxGeometry(70 * S, 26 * S, 60 * S), dark, 0, 30, -60);
+  for (let i = 0; i < 12; i++) for (const sx of [-1, 1]) add(new THREE.BoxGeometry(1, 4 * S, 18 * S), blue, sx * 45.5, 8, -180 + i * 32);
+  const bay = add(new THREE.BoxGeometry(50 * S, 2, 120 * S), new THREE.MeshBasicMaterial({ color: '#ffd23a' }), 0, -24, 40);
+  // ANTIMATTER thrusters for landing (purple-white glow)
+  const anti = []; for (const [x, z] of [[-30, 120], [30, 120], [-30, -120], [30, -120]]) { const a = add(new THREE.SphereGeometry(7 * S * 3, 10, 8), antiGlow, x, -30, z); anti.push(a); }
+  // the SHIELD
+  const shield = new THREE.Mesh(new THREE.IcosahedronGeometry(80, 2), new THREE.MeshBasicMaterial({ color: '#5affc0', wireframe: true, transparent: true, opacity: 0.3 })); g.add(shield);
+  scene.add(g);
+  return { g, shield, anti, bay, pos: new THREE.Vector3(), shieldHits: VS.shieldHits, hp: VS.hullHealth, dead: false, deadT: 0, shotT: rand(1, 3), yaw: 0, land: 0, home: new THREE.Vector3() };
+}
+function spawnCell(x, z) { const c = new THREE.Group(), core = new THREE.Mesh(new THREE.OctahedronGeometry(1.2), antiMat), glow = new THREE.Mesh(new THREE.SphereGeometry(2.4, 10, 8), antiGlow); c.add(core, glow); c.position.set(x, heightAt(x, z) + 2, z); scene.add(c); vs.cells.push(c); }
+function nearCell() { if (vs.stage !== 2 || jack.inSpace || jack.inSea) return null; return vs.cells.find(c => Math.hypot(jack.pos.x - c.position.x, jack.pos.z - c.position.z) < 5) || null; }
+function takeCell(c) { scene.remove(c); vs.cells.splice(vs.cells.indexOf(c), 1); vs.ammo += VS.shotsPerCell; toast(`⚛️ ANTIMATTER CELL! Your next ${vs.ammo} shots are ANTIMATTER LASERS: deadly, and there is FRIENDLY FIRE, so keep them away from your allies!`, 6); }
+function startVenture() {
+  vs.stage = 1; vs.ships.forEach(v => scene.remove(v.g)); vs.ships = []; vs.cells.forEach(c => scene.remove(c)); vs.cells = [];
+  for (let i = 0; i < VS.ships; i++) { const v = makeVentureStar(), a = Math.atan2(jack.pos.x, jack.pos.z) + (i - 1) * 0.8, r = 170 + i * 25; v.home.set(jack.pos.x + Math.sin(a) * r, 0, jack.pos.z + Math.cos(a) * r); v.home.y = Math.max(heightAt(v.home.x, v.home.z), WATER_Y) + 95; v.yaw = a + Math.PI / 2; v.pos.set(v.home.x + 600, v.home.y + 900, v.home.z - 400); v.g.position.copy(v.pos); vs.ships.push(v); }
+  cine = { kind: 'venture', t: 0, step: -1 }; setCine(true, 'CHAPTER 48: THE VENTURE STARS');
+}
+function hitVenture(b) {
+  if (vs.stage !== 2) return false; const p = b.mesh.position;
+  for (const v of vs.ships) { if (v.dead) continue; const d = p.distanceTo(v.pos);
+    if (v.shieldHits > 0 && d < 80) {
+      if (b.anti) { v.shieldHits--; v.shield.material.opacity = 0.1 + v.shieldHits / VS.shieldHits * 0.25; boom(p.clone(), 3); if (v.shieldHits <= 0) { v.shield.visible = false; toast('⚛️ SHIELD DOWN! Now blast the Venture Star!', 4); } else toast(`⚛️ Antimatter laser hit! Shield ${v.shieldHits}/${VS.shieldHits}. Antimatter shots left: ${vs.ammo}`, 2); }
+      else if (vs.msgT <= 0) { vs.msgT = 4; toast('🛡️ Your blasts bounce off the shield! Grab an ANTIMATTER CELL (purple dots) and use their own antimatter against them!', 4); }
+      return true; }
+    if (v.shieldHits <= 0 && d < 45) { v.hp -= b.dmg; if (v.hp <= 0) { v.dead = true; v.deadT = 0; roarShake = 1.5; jack.samples += 10; const left = vs.ships.filter(s => !s.dead).length; toast(left ? `💥 VENTURE STAR DESTROYED! ${left} left.` : '💥 The last Venture Star is going down...', 5); } return true; }
+  }
+  return false;
+}
+function updateVenture(dt, time) {
+  vs.msgT -= dt;
+  if (vs.stage === 0) { if (cp.stage === 3 && started && !cine) { vs.waitT += dt; if (vs.waitT > VS.arrivesAfter) startVenture(); } return; }
+  if (vs.stage === 3) return;
+  vs.cells.forEach((c, i) => { c.rotation.y += dt * 2; c.position.y = heightAt(c.position.x, c.position.z) + 2 + Math.sin(time * 3 + i) * 0.4; });
+  if (vs.stage === 1 && cine && cine.kind === 'venture') {
+    const T = (cine.t += dt), k = Math.min(1, Math.max(0, (T - 3) / 9)), e = k * k * (3 - 2 * k);
+    vs.ships.forEach((v, i) => { v.pos.set(v.home.x + 600 * (1 - e), v.home.y + 900 * (1 - e), v.home.z - 400 * (1 - e)); v.g.position.copy(v.pos); v.g.rotation.set(0, v.yaw, 0); v.anti.forEach((a, j) => a.scale.setScalar(1 + Math.sin(time * 20 + j) * 0.3 + (1 - e) * 1.5)); });
+    if (T > 3 && T < 13 && Math.floor(T * 2) !== Math.floor((T - dt) * 2)) { flash(80); const v = vs.ships[Math.floor(rand(0, vs.ships.length))]; boom(v.pos.clone().add(new THREE.Vector3(0, -12, 0)), 4); }
+    const caps = [[3, 'The new star was never a star... it is a FLEET.'], [7, 'They land with ANTIMATTER.'], [11, 'They are here to destroy everything we know. Not even a fire mech stands a chance.'], [16, 'We use their own ANTIMATTER against them. Got it, crew?']];
+    for (const [at, txt] of caps) if (T >= at && cine.step < at) { cine.step = at; setCine(true, txt); if (at === 7) { playRoar(0.4); roarShake = 1; } }
+    if (T > 20) { cine = null; setCine(false); vs.stage = 2; story.healed = story.healed; mm.starGone = true;
+      vs.ships.forEach(v => { for (let k = 0; k < 2; k++) { const a = rand(0, 6.3); spawnCell(v.home.x + Math.sin(a) * rand(20, 40), v.home.z + Math.cos(a) * rand(20, 40)); } });
+      toast('⚛️ The landings dropped ANTIMATTER CELLS (purple dots). Grab one (E), then shoot the shields with ANTIMATTER LASERS!', 9);
+      if (!seenDeep.has('antimatter')) { seenDeep.add('antimatter'); FACTS.push({ title: '⚛️ Antimatter', text: 'Antimatter is real! Every tiny particle has an opposite twin. When antimatter touches normal matter, both disappear in a flash of pure <b>energy</b>. Scientists at <b>CERN</b> make tiny amounts of it, but all the antimatter ever made would not even light a light bulb for long.' }); factsKnown = FACTS.length; } }
+    return;
+  }
+  if (vs.stage === 2) {
+    let alive = 0;
+    for (const v of vs.ships) {
+      if (v.dead) { v.deadT += dt; v.g.rotation.z = Math.min(0.8, v.deadT * 0.3); v.pos.y -= dt * (6 + v.deadT * 6); v.g.position.copy(v.pos); if (Math.floor(v.deadT * 3) !== Math.floor((v.deadT - dt) * 3) && v.deadT < 6) boom(v.pos.clone().add(new THREE.Vector3(rand(-30, 30), rand(-10, 10), rand(-30, 30))), 8); if (v.deadT > 6 && v.g.visible) { v.g.visible = false; boom(v.pos.clone(), 20); } continue; }
+      alive++;
+      v.pos.set(v.home.x + Math.sin(time * 0.2 + v.yaw) * 20, v.home.y + Math.sin(time * 0.7 + v.yaw) * 3, v.home.z + Math.cos(time * 0.2 + v.yaw) * 20); v.g.position.copy(v.pos);
+      v.shield.rotation.y += dt * 0.3; v.anti.forEach((a, j) => a.scale.setScalar(0.8 + Math.sin(time * 12 + j) * 0.2));
+      const d = Math.hypot(jack.pos.x - v.pos.x, jack.pos.z - v.pos.z);
+      if (d < 260 && !jack.dead && !jack.inSpace && !jack.inSea && (v.shotT -= dt) <= 0) { v.shotT = 2.2; enemyShot(v.pos.clone().add(new THREE.Vector3(0, -10, 0)), new THREE.Vector3(jack.pos.x, jack.pos.y + 1, jack.pos.z), 90, '#ffd23a', 0.9, VS.beamDamage); }
+    }
+    if (vs.ammo <= 0 && vs.cells.length === 0 && alive) { const v = vs.ships.find(s => !s.dead && s.shieldHits > 0); if (v) { for (let k = 0; k < 2; k++) { const a = rand(0, 6.3); spawnCell(jack.pos.x + Math.sin(a) * 25, jack.pos.z + Math.cos(a) * 25); } toast('⚛️ More ANTIMATTER CELLS leaked from the ships (purple dots)!', 4); } }
+    if (!alive && vs.ships.every(v => v.deadT > 7) && !cine) { cine = { kind: 'venturewin', t: 0, step: -1 }; setCine(true, 'The Venture Stars that landed are destroyed...'); }
+  }
+  if (cine && cine.kind === 'venturewin') {
+    const T = (cine.t += dt);
+    if (T >= 4 && cine.step < 4) { cine.step = 4; setCine(true, 'Jack fires the last ANTIMATTER into the sky... at the MAIN Venture Star fleet.'); }
+    if (T >= 7 && cine.step < 7) { cine.step = 7; flash(600); roarShake = 2; playRoar(0.8); }
+    if (T >= 8 && cine.step < 8) { cine.step = 8; setCine(true, 'The new star goes dark. The MAIN FLEET is DESTROYED!'); story.fleetGone = true; }
+    if (T > 13) { cine = null; setCine(false); vs.stage = 3; jack.samples += 30; toast('🏆 CHAPTER 48 COMPLETE! You used their own antimatter to destroy the Venture Star fleet. +30 samples!', 9); }
+  }
+}
+
+// FRIENDLY FIRE (Patrick): antimatter lasers are deadly, so keep them away from your allies!
+function antiFriendlyFire(b) {
+  const p = b.mesh.position;
+  for (let i = soldiers.length - 1; i >= 0; i--) { const sd = soldiers[i]; if (p.distanceTo(tmp.set(sd.pos.x, sd.pos.y + 1.5, sd.pos.z)) < 2.2) { scene.remove(sd.g); soldiers.splice(i, 1); boom(p.clone(), 2); toast('⚠️ FRIENDLY FIRE! Your antimatter laser hit one of your SOLDIERS!', 4); return true; } }
+  for (const t of titans) if (t.tamed && !t.dead && Math.hypot(p.x - t.pos.x, p.z - t.pos.z) < t.radius * 0.7 && p.y < t.pos.y + 16) { t.health -= b.dmg; boom(p.clone(), 3); toast('⚠️ FRIENDLY FIRE! You hit your own tamed titan with ANTIMATTER!', 4); if (t.health <= 0) { t.dead = true; t.deadT = 0; t.tamed = false; t.beam.visible = false; } return true; }
+  if (baby.tamed && p.distanceTo(tmp.set(baby.pos.x, baby.pos.y + 2, baby.pos.z)) < 3.5) { boom(p.clone(), 2); toast('⚠️ FRIENDLY FIRE! You hit Baby Thunderclaw! Careful with the antimatter!', 4); return true; }
+  return false;
+}
 function hollowCamera() {
   const T = cine.t;
   if (cine.kind === 'waste') {
@@ -4497,6 +4585,10 @@ function hollowCamera() {
   } else if (cine.kind === 'fmtalk') {
     const c = fm.camp, a = 0.6 + cine.t * 0.05;
     camera.position.set(c.x + Math.sin(a) * 12, heightAt(c.x, c.z) + 5, c.z + Math.cos(a) * 12); camera.lookAt(c.x, heightAt(c.x, c.z) + 1.8, c.z);
+  } else if (cine.kind === 'venture') {
+    const v = vs.ships[1] || vs.ships[0]; camera.position.set(jack.pos.x - 30, jack.pos.y + 12, jack.pos.z - 30); camera.lookAt(v.pos.x, v.pos.y, v.pos.z);
+  } else if (cine.kind === 'venturewin') {
+    camera.position.set(jack.pos.x - 12, jack.pos.y + 4, jack.pos.z - 12); camera.lookAt(jack.pos.x + 200, jack.pos.y + (cine.t < 8 ? 120 : 300), jack.pos.z + 200);
   } else if (cine.kind === 'coopermsg') {
     const o = cine.t * 0.1; camera.position.set(jack.pos.x + Math.sin(o) * 9, jack.pos.y + 4, jack.pos.z + Math.cos(o) * 9); camera.lookAt(jack.pos.x, jack.pos.y + 2.2, jack.pos.z);
   } else if (cine.kind === 'cooperfind' || cine.kind === 'cooperend') {
@@ -5136,7 +5228,7 @@ function updateTamedTitan(t, dt, time) {
 // ---------------------------------------------------------------- blaster bolts
 const bolts = [];
 const boltGeo = new THREE.SphereGeometry(0.3, 8, 6);
-const boltMat = new THREE.MeshBasicMaterial({ color: '#7fe9ff' });
+const boltMat = new THREE.MeshBasicMaterial({ color: '#7fe9ff' }), antiBoltGeo = new THREE.SphereGeometry(0.6, 8, 6);
 
 // ---------------------------------------------------------------- input
 const keys = {};
@@ -5278,6 +5370,7 @@ function action() {
   { const tp = techs.triTool && nearTriPod(); if (tp) { startTriControl(tp); return; } }
   if (tzCaged) { tzCaged.taps++; if (tzCaged.taps >= TZ.tapsToEscape) tzBreakOut(); else toast(`💪 Breaking the cage... ${tzCaged.taps}/${TZ.tapsToEscape}`, 0.6); return; }
   if (pelFlight || cine) return;
+  { const ac = nearCell(); if (ac) { takeCell(ac); return; } }
   { const mp = nearMegaPart(); if (mp) { takeMegaPart(mp.id); return; } }
   if (nearAegisBay()) { repairMegaMech(); return; }
   if (nearShatterdome()) { useShatterdome(); return; }
@@ -5327,10 +5420,11 @@ function fire() {
   jack.fireCooldown = 0.22;
   const dir = new THREE.Vector3();
   camera.getWorldDirection(dir);
-  const b = new THREE.Mesh(boltGeo, boltMat);
+  const anti = vs.ammo > 0 && vs.stage === 2; if (anti) vs.ammo--;
+  const b = new THREE.Mesh(anti ? antiBoltGeo : boltGeo, anti ? antiMat : boltMat);
   b.position.copy(jack.pos).add(new THREE.Vector3(0, 2, 0));
   scene.add(b);
-  bolts.push({ mesh: b, vel: dir.multiplyScalar(techs.tripod ? 130 : 90), life: 1.6, dmg: POWER_SUIT.blasterDamage * (techs.tripod ? 2.5 : 1) });
+  bolts.push({ mesh: b, vel: dir.multiplyScalar(techs.tripod ? 130 : 90), life: 1.6, dmg: POWER_SUIT.blasterDamage * (techs.tripod ? 2.5 : 1) * (anti ? 3 : 1), anti });
 }
 
 // ---------------------------------------------------------------- lab (research + build)
@@ -5641,6 +5735,7 @@ function updateBolts(dt) {
     b.mesh.position.addScaledVector(b.vel, dt);
     b.life -= dt;
     let hit = false;
+    if (b.anti) hit = antiFriendlyFire(b);
     for (const t of titans) if (!t.dead && !t.tamed && t.state !== 'buck') {
       const p = b.mesh.position;
       if (Math.hypot(p.x - t.pos.x, p.z - t.pos.z) < t.radius * 0.7 && p.y < t.pos.y + 16 * GRASS_TITAN.size) {
@@ -5658,6 +5753,7 @@ function updateBolts(dt) {
     if (!hit) hit = hitTriPod(b);
     if (!hit) hit = hitFire(b);
     if (!hit) hit = hitHive(b);
+    if (!hit) hit = hitVenture(b);
     if (!hit) hit = hitCooper(b);
     if (!hit) for (const t of tripods) if (!t.dead && b.mesh.position.distanceTo(t.headPos) < 7) { hit = true; damageTripod(t, b.dmg); }
     if (!hit) for (const c of crawlers) if (!c.dead && b.mesh.position.distanceTo(tmp.set(c.pos.x, c.pos.y + c.h * 0.5, c.pos.z)) < c.r + 1) { hit = true; damageCrawler(c, b.dmg); break; }
@@ -5749,6 +5845,7 @@ function updateHUD() {
   for (const t of tripods) if (!t.dead && Math.hypot(t.pos.x - jack.pos.x, t.pos.z - jack.pos.z) < 160) dot(t.pos.x, t.pos.z, '#ff2a2a', 6);
   if (hive.state !== 'none' && hive.state !== 'done') { dot(hive.pos.x, hive.pos.z, '#c02060', 9); dot(VOLCANO.x, VOLCANO.z, '#ff8a1a', 6); }
   if (cp.stage >= 1 && cp.stage < 3) dot(cp.x, cp.z, '#ff3a3a', 8);
+  if (vs.stage === 2) { for (const v of vs.ships) if (!v.dead) dot(v.pos.x, v.pos.z, '#ffffff', 8); for (const c of vs.cells) dot(c.position.x, c.position.z, '#d08aff', 4); }
   if (fm.stage === 0) dot(fm.camp.x, fm.camp.z, '#ffdd33', 5);
   for (const p of megaParts) if (p.g.visible) dot(p.x, p.z, '#40e0ff', 6);
   if (mm.stage === 3 && !piloting) dot(mech.group.position.x, mech.group.position.z, '#40e0ff', 7);
@@ -5822,6 +5919,7 @@ function loop() {
     updateMegaMission(dt, time);
     updateHive(dt, time);
     updateCooper(dt, time);
+    updateVenture(dt, time);
     for (const f of foods) { f.mesh.rotation.y += dt; if (!f.alive && time > f.respawnAt) placeFood(f); }
     for (const r of oreRocks) if (!r.alive && time > r.respawnAt) placeRock(r);
     jack.hurtFlash -= dt;
@@ -5866,6 +5964,7 @@ const SUMMONS = [
   ['🐙 THE WALKING HIVE comes out of the sea', () => null, () => { if (hive.state !== 'none' && hive.state !== 'done') return; hive.state = 'none'; summonHive(); }],
   ['📡 COOPER&#39;S MESSAGE (crashed Planet Ship)', () => null, () => { if (!cp.stage) cooperMessage(); }],
   ['📡 Go to the crashed Planet Ship', () => null, () => { if (!cp.stage) { cp.stage = 1; } jack.pos.set(cp.x + 90, heightAt(cp.x + 90, cp.z) + 2, cp.z); }],
+  ['🚀 THE VENTURE STARS land (Chapter 48)', () => null, () => { if (vs.stage === 0 || vs.stage === 3) { vs.stage = 0; startVenture(); } }],
   ['🔺 Get the TRI TOOL', () => null, () => { techs.triTool = true; toast('🔺 You have the TRI TOOL! Press E near a tri zone tripod to control it.', 5); }],
   ['⭐ STARZILLA arrives (from KBS)', () => null, () => { story.starzilla = false; star.friend = false; startStarzilla(); }],
   ['🏰 The CITADEL + factory titans', () => null, () => { if (!story.wasteland) makeWasteland(); if (!story.newTitans) raiseNewTitans(true); story.citadel = false; startCitadel(); }],
@@ -5925,7 +6024,7 @@ function saveGame() {
       babyEaten: baby.eaten, babyTamed: baby.tamed, soldiers: soldiers.length, armyMode, tamedTitans: titans.filter(t => t.tamed).length, aquarium: [...aquarium.caught],
       survivors: survivors.map(sv => sv.state === 'home' || sv.state === 'island' ? sv.state : 'hiding'),
       facts: FACTS.slice(0, factsKnown).map(f => [f.title, f.text]),
-      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, cooper: cp.stage, hiveDone: hive.state === 'done', fireMech: fm.stage, mega: [mm.stage, [...mm.have]], myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
+      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, cooper: cp.stage, venture: vs.stage === 3, hiveDone: hive.state === 'done', fireMech: fm.stage, mega: [mm.stage, [...mm.have]], myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (e) { /* saving isn't allowed here; the game still works */ }
@@ -5959,6 +6058,7 @@ function applySave(d) {
   if (d.fireMech) fmLoad(d.fireMech);
   if (d.hiveDone) hive.state = 'done';
   if (d.cooper) cooperLoad(d.cooper);
+  if (d.venture) vs.stage = 3;
   if (d.mega) megaLoad(d.mega);
   if (d.citadel) startCitadel(true, d.factoriesLeft);
   if (d.starzilla) { story.starzilla = true; star.friend = true; star.g.visible = true; star.pos.set(jack.pos.x - 40, 0, jack.pos.z - 40); }
