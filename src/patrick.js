@@ -281,3 +281,19 @@ export const MARS = {
   laserDamage: 6,      // how much a tower laser hurts Jack
   coreHealth: 1200,    // how tough the Mars Core is
 };
+
+// THE CITADEL + FACTORY TITANS (Patrick's update, Dec 13)
+// After the fallout the Last City is gone. The survivors and what's left of the US military build THE CITADEL.
+// Hollow Earth is collapsing, and EVIL factory titans come with a monster inside them.
+export const CITADEL = {
+  startsAfter: 60,        // seconds after the new titans rise
+  towerRange: 120,        // how far the Citadel guard towers can shoot
+  towerDamage: 20,        // how hard a tower shot hits
+  tanks: 3,               // how many tanks guard the Citadel
+  helicopters: 2,         // how many helicopters fly above it
+  factoryTitans: 2,       // how many evil factory titans come
+  factorySize: 3,         // how giant they are
+  makeTitanEvery: 30,     // seconds between each new titan a factory titan makes
+  monsterHealth: 500,     // the three-legged monster inside
+  monsterLaser: 6,        // how much its laser hurts Jack
+};

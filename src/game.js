@@ -3,7 +3,7 @@
 // researches them back at camp, and builds better tech.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS } from './patrick.js';
+import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL } from './patrick.js';
 
 // ---------------------------------------------------------------- setup
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -77,9 +77,12 @@ function hollowHeight(x, z) {
   return h;
 }
 const inHollowAt = (x, z) => x > 2400 && z > 2000;
+const INSIDE = { x: -3000, z: -3000, R: 40 }; // the room inside a factory titan
+const inFactoryAt = (x, z) => x < -2400 && z < -2400;
 function randHollow(minR = 90, maxR = HOL.R - 150) { const a = Math.random() * Math.PI * 2, r = rand(minR, maxR); return [HOL.x + Math.cos(a) * r, HOL.z + Math.sin(a) * r]; }
 function biomeAt(x, z) {
   if (inHollowAt(x, z)) return 'hollow';
+  if (inFactoryAt(x, z)) return 'plains';
   if (x > 2400) return Math.hypot(x - ISL.x, z - ISL.z) < ISL.R ? 'island' : 'ocean';
   const w = biomeWeights(x, z);
   if (Math.hypot(x, z) > SHORE_R) return 'ocean';
@@ -88,6 +91,7 @@ function biomeAt(x, z) {
 }
 function heightAt(x, z) {
   if (inHollowAt(x, z)) return hollowHeight(x, z);
+  if (inFactoryAt(x, z)) return 2;
   if (x > 2400) return islandHeight(x, z);
   const w = biomeWeights(x, z);
   // Plains: mostly flat, with long gentle rolling hills.
@@ -167,6 +171,7 @@ function randLand(minR = SURV.citySize + 12) {
 
 const clampWorld = v => Math.max(-SHORE_R, Math.min(v > 2000 ? ISL.x + ISL.R + 200 : SHORE_R, v));
 function keepOnLand(p, maxR = SHORE_R - 25) {
+  if (inFactoryAt(p.x, p.z)) { const dx = p.x - INSIDE.x, dz = p.z - INSIDE.z, r = Math.hypot(dx, dz), m = INSIDE.R - 3; if (r > m) { p.x = INSIDE.x + dx * m / r; p.z = INSIDE.z + dz * m / r; } return; }
   if (inHollowAt(p.x, p.z)) { const dx = p.x - HOL.x, dz = p.z - HOL.z, r = Math.hypot(dx, dz), m = HOL.R - 60; if (r > m) { p.x = HOL.x + dx * m / r; p.z = HOL.z + dz * m / r; } return; }
   if (p.x > 2000) { const dx = p.x - ISL.x, dz = p.z - ISL.z, r = Math.hypot(dx, dz), m = ISL.R + 150; if (r > m) { p.x = ISL.x + dx * m / r; p.z = ISL.z + dz * m / r; } return; }
   const r = Math.hypot(p.x, p.z); if (r > maxR) { p.x *= maxR / r; p.z *= maxR / r; } }
@@ -2477,7 +2482,7 @@ function updateHaven(dt, time) {
   updateVault(dt, time);
   updateApe(dt, time);
   updateFuture(dt, time);
-  updateFallout(dt, time); updateKiriEggs(time); updateMars(dt, time);
+  updateFallout(dt, time); updateKiriEggs(time); updateMars(dt, time); updateCitadel(dt, time);
   if (!story.evacuated || havenState.safe) return;
   if (havenState.warn < 0 && !havenState.destroyed && pz.target !== 'haven' && !creative && (pz.state === 'away' || pz.state === 'frozen') && jack.pos.x > 2400 && !pelFlight) {
     havenState.t += dt;
@@ -3177,6 +3182,199 @@ function updateMars(dt, time) {
     t.cool -= dt;
     const dj = Math.hypot(jack.pos.x - t.x, jack.pos.z - t.z);
     if (dj < 110 && t.cool <= 0) { t.cool = 1.8; const from = new THREE.Vector3(t.x, t.y + 24, t.z); enemyShot(from, tmp.set(jack.pos.x, jack.pos.y + 1.5, jack.pos.z).clone(), 60, '#ff2a2a', 0.7, MARS.laserDamage); shots[shots.length - 1].space = true; }
+  }
+}
+// ---------------------------------------------------------------- THE CITADEL + FACTORY TITANS (Patrick, Dec 13)
+// After the fallout, the Last City is gone. Survivors + what's left of the US military build THE CITADEL.
+// Hollow Earth is collapsing. EVIL factory titans march in, making more titans. Jack climbs INSIDE and blows up the monster in there.
+const citadel = { g: new THREE.Group(), towers: [], helis: [], built: false };
+scene.add(citadel.g); citadel.g.visible = false;
+const factories = [];
+let insideFactory = null;
+const CIT_R = CITY_R + 14;
+{
+  const G = citadel.g, wallM = new THREE.MeshLambertMaterial({ color: '#6b6f73', flatShading: true }), darkM = new THREE.MeshLambertMaterial({ color: '#3d4145', flatShading: true });
+  const camo = new THREE.MeshLambertMaterial({ color: '#4b5320', flatShading: true }), camo2 = new THREE.MeshLambertMaterial({ color: '#3b4218', flatShading: true });
+  // thick armored walls in an octagon
+  for (let i = 0; i < 8; i++) {
+    const a = i / 8 * Math.PI * 2, len = 2 * CIT_R * Math.tan(Math.PI / 8) + 2;
+    const w = new THREE.Mesh(new THREE.BoxGeometry(len, 22, 4), wallM); const x = Math.sin(a) * CIT_R, z = Math.cos(a) * CIT_R;
+    w.position.set(x, heightAt(x, z) + 9, z); w.rotation.y = a; G.add(w);
+    const top = new THREE.Mesh(new THREE.BoxGeometry(len, 1.5, 5.5), darkM); top.position.set(x, heightAt(x, z) + 20.5, z); top.rotation.y = a; G.add(top);
+    // guard tower at each corner, with a gun on top
+    const ca = a + Math.PI / 8, cr = CIT_R / Math.cos(Math.PI / 8), tx = Math.sin(ca) * cr, tz = Math.cos(ca) * cr, ty = heightAt(tx, tz);
+    const tw = new THREE.Mesh(new THREE.CylinderGeometry(4, 5, 30, 8), darkM); tw.position.set(tx, ty + 14, tz); G.add(tw);
+    const gun = new THREE.Group(); const gb = new THREE.Mesh(new THREE.BoxGeometry(3, 2, 3), camo); const gbar = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 5, 6), darkM); gbar.rotation.x = Math.PI / 2; gbar.position.z = 3; gun.add(gb, gbar);
+    gun.position.set(tx, ty + 30.5, tz); G.add(gun);
+    citadel.towers.push({ gun, pos: new THREE.Vector3(tx, ty + 30.5, tz), cool: rand(0, 1) });
+  }
+  // sign
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128; const c = cv.getContext('2d');
+  c.fillStyle = '#4b5320'; c.fillRect(0, 0, 512, 128); c.strokeStyle = '#e8e2c0'; c.lineWidth = 10; c.strokeRect(5, 5, 502, 118);
+  c.fillStyle = '#fff'; c.font = 'bold 76px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('THE CITADEL', 256, 68);
+  const sm = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv) });
+  const sign = new THREE.Mesh(new THREE.BoxGeometry(20, 5, 0.5), [darkM, darkM, darkM, darkM, sm, sm]); sign.position.set(0, heightAt(0, CIT_R) + 27, CIT_R + 2.4); G.add(sign);
+  // tanks
+  for (let i = 0; i < CITADEL.tanks; i++) {
+    const a = 2.2 + i * 0.9, r = CIT_R - 12, x = Math.sin(a) * r, z = Math.cos(a) * r, tk = new THREE.Group();
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(5, 1.8, 8), camo); hull.position.y = 1.4;
+    const tr1 = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.4, 8.4), darkM); tr1.position.set(-2.8, 0.8, 0); const tr2 = tr1.clone(); tr2.position.x = 2.8;
+    const tur = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 2.1, 1.4, 10), camo2); tur.position.y = 3;
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 6, 6), darkM); bar.rotation.x = Math.PI / 2; bar.position.set(0, 3, 3.5);
+    tk.add(hull, tr1, tr2, tur, bar); tk.position.set(x, heightAt(x, z), z); tk.rotation.y = a; G.add(tk);
+  }
+  // helicopters
+  for (let i = 0; i < CITADEL.helicopters; i++) {
+    const h = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.SphereGeometry(2, 10, 8), camo); body.scale.set(1, 0.9, 1.6);
+    const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.5, 6, 6), camo); tail.rotation.x = Math.PI / 2; tail.position.z = -5;
+    const rotor = new THREE.Mesh(new THREE.BoxGeometry(12, 0.15, 0.6), darkM); rotor.position.y = 2;
+    const rotor2 = rotor.clone(); rotor2.rotation.y = Math.PI / 2; const rg = new THREE.Group(); rg.add(rotor, rotor2);
+    h.add(body, tail, rg); G.add(h); citadel.helis.push({ g: h, rotor: rg, a: i * Math.PI });
+  }
+}
+// the room INSIDE a factory titan: gears, conveyor belts... and the three-legged monster it swallowed
+let monster = null;
+{
+  const g = new THREE.Group(); g.position.set(INSIDE.x, 0, INSIDE.z); scene.add(g);
+  const wallM = new THREE.MeshLambertMaterial({ color: '#4a2a26', side: THREE.BackSide, flatShading: true });
+  const room = new THREE.Mesh(new THREE.CylinderGeometry(INSIDE.R, INSIDE.R, 34, 24, 1, false), wallM); room.position.y = 2 + 17; g.add(room);
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(INSIDE.R, 24), new THREE.MeshLambertMaterial({ color: '#2e2b2a' })); floor.rotation.x = -Math.PI / 2; floor.position.y = 2.02; g.add(floor);
+  const ribM = new THREE.MeshLambertMaterial({ color: '#7a4a3e', flatShading: true });
+  for (let i = 0; i < 6; i++) { const rib = new THREE.Mesh(new THREE.TorusGeometry(INSIDE.R - 1, 1.2, 6, 30), ribM); rib.position.y = 5 + i * 5.5; rib.rotation.x = Math.PI / 2; g.add(rib); }
+  const beltM = new THREE.MeshLambertMaterial({ color: '#222' }), boxM = new THREE.MeshLambertMaterial({ color: '#8a8f96' });
+  for (let i = 0; i < 3; i++) { const a = i * 2.1 + 0.5, belt = new THREE.Mesh(new THREE.BoxGeometry(4, 1, 26), beltM); belt.position.set(Math.sin(a) * 28, 3, Math.cos(a) * 28); belt.rotation.y = a + Math.PI / 2; g.add(belt);
+    for (let k = 0; k < 3; k++) { const egg = new THREE.Mesh(new THREE.SphereGeometry(1.3, 8, 6), new THREE.MeshBasicMaterial({ color: '#7dff4a' })); egg.position.set(Math.sin(a) * 28 + Math.cos(a) * (k - 1) * 7, 4.6, Math.cos(a) * 28 - Math.sin(a) * (k - 1) * 7); g.add(egg); } }
+  for (let i = 0; i < 4; i++) { const gear = new THREE.Mesh(new THREE.TorusGeometry(3, 0.8, 6, 10), boxM); gear.position.set(Math.sin(i * 1.57 + 0.8) * 36, 14 + i * 3, Math.cos(i * 1.57 + 0.8) * 36); gear.lookAt(INSIDE.x, gear.position.y, INSIDE.z); g.add(gear); }
+  const lamp = new THREE.PointLight('#ffb07a', 2.2, 120, 0); lamp.position.set(0, 28, 0); g.add(lamp);
+  // the swallowed monster: three legs, tangled in cables
+  const mg = new THREE.Group(), mm = new THREE.MeshLambertMaterial({ color: '#5a2f28', flatShading: true }), md = new THREE.MeshLambertMaterial({ color: '#2a1512', flatShading: true });
+  const head = new THREE.Mesh(new THREE.SphereGeometry(5, 14, 10), mm); head.scale.y = 0.65; head.position.y = 20; mg.add(head);
+  const eye = new THREE.Mesh(new THREE.SphereGeometry(1.4, 10, 8), new THREE.MeshBasicMaterial({ color: '#ff2a2a' })); eye.position.set(0, 19.6, 4.7); mg.add(eye);
+  for (let l = 0; l < 3; l++) { const la = l / 3 * Math.PI * 2, leg = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.8, 21, 6), md); leg.position.set(Math.sin(la) * 4.5, 10, Math.cos(la) * 4.5); leg.rotation.set(Math.cos(la) * 0.22, 0, -Math.sin(la) * 0.22); mg.add(leg); }
+  const cableM = new THREE.MeshLambertMaterial({ color: '#7dff4a', emissive: '#1d5a0f' });
+  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, from = new THREE.Vector3(0, 20, 0), to = new THREE.Vector3(Math.sin(a) * (INSIDE.R - 2), 30, Math.cos(a) * (INSIDE.R - 2)), len = from.distanceTo(to);
+    const cb = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, len, 6), cableM); cb.position.copy(from).add(to).multiplyScalar(0.5); cb.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize()); mg.add(cb); }
+  mg.position.y = 2; g.add(mg);
+  monster = { room: g, g: mg, head, eye, hp: CITADEL.monsterHealth, cool: 2 };
+  g.visible = false;
+}
+function makeFactoryTitan(x, z) {
+  const t = makeTitan(); // reuse the titan body, then turn it into a walking factory
+  const idx = titans.indexOf(t); if (idx >= 0) titans.splice(idx, 1);
+  const metalM = new THREE.MeshLambertMaterial({ color: '#4a4f57', flatShading: true }), rustM = new THREE.MeshLambertMaterial({ color: '#6a3a2a', flatShading: true });
+  const seen = new Set(); t.group.traverse(o => { if (o.isMesh && o.material && o.material.color && !seen.has(o.material) && o !== t.mouth && o.material !== t.beam.material) { seen.add(o.material); o.material.color.set('#3c3a40'); } });
+  const stacks = [];
+  for (let i = 0; i < 3; i++) { const st = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.1, 7, 8), i === 1 ? rustM : metalM); st.position.set((i - 1) * 2.2, 14.5, -2 + i * 2.5); t.group.add(st); stacks.push(st); }
+  for (let i = 0; i < 4; i++) { const pl = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.6, 3.5), metalM); pl.position.set(0, 12.2, -6 + i * 4); pl.rotation.x = 0.1; t.group.add(pl); }
+  const door = new THREE.Mesh(new THREE.BoxGeometry(3.4, 3, 0.4), new THREE.MeshBasicMaterial({ color: '#ff8a2a' })); door.position.set(0, 4.3, 0); door.rotation.x = Math.PI / 2; t.group.add(door);
+  t.mouthMat.color.set('#ff8a2a');
+  t.group.scale.setScalar(CITADEL.factorySize / GRASS_TITAN.size);
+  t.pos.set(x, heightAt(x, z), z);
+  const smoke = [];
+  for (let i = 0; i < 12; i++) { const p = new THREE.Mesh(new THREE.SphereGeometry(1.6, 6, 5), new THREE.MeshBasicMaterial({ color: '#555', transparent: true, opacity: 0.5, depthWrite: false })); scene.add(p); smoke.push({ m: p, t: i / 12 * 3 }); }
+  return { t, stacks, smoke, door, dead: false, deadT: 0, makeT: CITADEL.makeTitanEvery * 0.6, hp: 1 };
+}
+function startCitadel(quiet = false, left = -1) {
+  if (story.citadel) return; story.citadel = true;
+  // the Last City is gone. The Citadel stands in its place.
+  cityState.destroyed = true; cityState.hp = 0; if (typeof growCity === 'function') growCity();
+  citadel.g.visible = true;
+  // Hollow Earth is collapsing: its titans die
+  for (const t of titans) if (t.hollow && !t.dead) { t.dead = true; t.deadT = 0; t.gone = true; t.beam.visible = false; }
+  const n = left >= 0 ? left : CITADEL.factoryTitans;
+  for (let i = 0; i < CITADEL.factoryTitans; i++) {
+    const a = 0.6 + i * 2.6, f = makeFactoryTitan(Math.sin(a) * 520, Math.cos(a) * 520); f.t.yaw = Math.atan2(-f.t.pos.x, -f.t.pos.z); factories.push(f);
+    if (i >= n) { f.dead = true; f.t.group.visible = false; f.smoke.forEach(s => s.m.visible = false); }
+  }
+  if (quiet) return;
+  roarShake = 3; playRoar(0.8);
+  toast('🏚️ After the fallout, the Last City is gone. The survivors and what is left of the US MILITARY built <b>THE CITADEL</b>: thick walls, guard towers, tanks and helicopters. 🪖', 10);
+  setTimeout(() => { roarShake = 3; toast('🌀 The ground is shaking... <b>HOLLOW EARTH IS COLLAPSING!</b> The titans down there are dying.', 8); }, 9000);
+  setTimeout(() => { playRoar(1); roarShake = 4; toast(`🏭 ${CITADEL.factoryTitans} EVIL <b>FACTORY TITANS</b> are coming! They make MORE titans. Their guns are too strong to fight from outside... get under one and press E to climb INSIDE.`, 12); }, 18000);
+  if (!seenDeep.has('citadel')) { seenDeep.add('citadel'); FACTS.push({ title: '🏰 Citadels', text: 'A <b>citadel</b> is the strongest part of a city, built on high ground with thick walls, so people can hide there when everything else falls. Real ones were built in stone thousands of years ago. The word comes from an old word for <b>city</b>.' }); factsKnown = FACTS.length; }
+}
+function nearFactoryDoor() {
+  if (!story.citadel || insideFactory || jack.inSpace || jack.inSea || piloting) return null;
+  return factories.find(f => !f.dead && Math.hypot(jack.pos.x - f.t.pos.x, jack.pos.z - f.t.pos.z) < 12) || null;
+}
+function enterFactory(f) {
+  if (riding) dismount();
+  insideFactory = f; f.back = new THREE.Vector3(f.t.pos.x + 18, 0, f.t.pos.z + 18);
+  monster.room.visible = true; monster.hp = CITADEL.monsterHealth; monster.cool = 2.5; monster.g.visible = true;
+  jack.pos.set(INSIDE.x, 3, INSIDE.z + INSIDE.R - 18); jack.vel.set(0, 0, 0); camYaw = 0;
+  toast('🏭 You climbed INSIDE the factory titan! Conveyor belts of glowing titan eggs... and in the middle, a <b>THREE-LEGGED MONSTER</b> it ate. It powers the whole factory. BLOW IT UP! 💥', 9);
+  if (!seenDeep.has('insidefactory')) { seenDeep.add('insidefactory'); FACTS.push({ title: '🏭 Inside the Factory Titan', text: 'A factory turns <b>raw materials</b> into finished things on an <b>assembly line</b>, where each step happens in order. Henry Ford used a moving assembly line in 1913 and cut the time to build a car from 12 hours to about 1.5 hours.' }); factsKnown = FACTS.length; }
+}
+function hitMonster(b) {
+  if (!insideFactory) return false;
+  const hp = new THREE.Vector3(INSIDE.x, 2 + 20, INSIDE.z);
+  if (b.mesh.position.distanceTo(hp) < 7 || (Math.hypot(b.mesh.position.x - INSIDE.x, b.mesh.position.z - INSIDE.z) < 5 && b.mesh.position.y < 24)) {
+    monster.hp -= b.dmg; monster.head.scale.set(1.15, 0.75, 1.15);
+    if (monster.hp <= 0) blowUpFactory();
+    return true;
+  }
+  return false;
+}
+function blowUpFactory() {
+  const f = insideFactory; insideFactory = null;
+  monster.room.visible = false;
+  jack.pos.set(f.back.x, heightAt(f.back.x, f.back.z) + 2, f.back.z); jack.vel.set(0, 0, 0);
+  f.dead = true; f.deadT = 0; jack.samples += 5; roarShake = 3; playRoar(1);
+  const left = factories.filter(x => !x.dead).length;
+  toast(left ? `💥 KABOOM! You blew up the monster and the factory titan EXPLODED! +5 samples. ${left} factory titan left.` : '💥 KABOOM! The LAST factory titan is destroyed! <b>THE CITADEL IS SAFE!</b> 🏰🎉 +5 samples', 9);
+}
+function updateCitadel(dt, time) {
+  if (!story.citadel) { if (story.newTitans && !story.citadelT) story.citadelT = CITADEL.startsAfter; if (story.citadelT > 0) { story.citadelT -= dt; if (story.citadelT <= 0) startCitadel(); } return; }
+  // helicopters circle the Citadel
+  for (const h of citadel.helis) { h.a += dt * 0.25; h.g.position.set(Math.cos(h.a) * (CIT_R + 30), 55 + Math.sin(time + h.a) * 3, Math.sin(h.a) * (CIT_R + 30)); h.g.rotation.y = -h.a; h.rotor.rotation.y += dt * 25; }
+  // guard towers shoot at wild titans
+  for (const tw of citadel.towers) {
+    tw.cool -= dt; if (tw.cool > 0) continue;
+    let best = null, bd = CITADEL.towerRange;
+    for (const t of titans) if (!t.dead && !t.tamed && !t.fossil && !(t.riseT > 0)) { const d = Math.hypot(t.pos.x - tw.pos.x, t.pos.z - tw.pos.z); if (d < bd) { bd = d; best = t; } }
+    if (!best) continue;
+    tw.cool = 0.8; const aim = new THREE.Vector3(best.pos.x, best.pos.y + 8, best.pos.z);
+    tw.gun.lookAt(aim);
+    const b = new THREE.Mesh(boltGeo, boltMat); b.position.copy(tw.pos); scene.add(b);
+    bolts.push({ mesh: b, vel: aim.sub(tw.pos).normalize().multiplyScalar(120), life: 1.6, dmg: CITADEL.towerDamage });
+  }
+  // factory titans march toward the Citadel, puffing smoke and making new titans
+  for (const f of factories) {
+    const T = f.t;
+    for (const s of f.smoke) { if (f.dead && f.deadT > 2) { s.m.visible = false; continue; } s.t += dt; if (s.t > 3) s.t -= 3; const st = f.stacks[Math.floor(s.t * 7) % 3]; st.getWorldPosition(s.m.position); s.m.position.y += 4 + s.t * 8; s.m.position.x += s.t * 3; s.m.scale.setScalar(1 + s.t); s.m.material.opacity = 0.5 * (1 - s.t / 3); }
+    if (f.dead) {
+      f.deadT += dt;
+      T.group.rotation.set(0, T.yaw, Math.min(Math.PI / 2, f.deadT));
+      T.group.position.y = T.pos.y - Math.max(0, f.deadT - 2) * 4;
+      if (f.deadT > 12) T.group.visible = false;
+      continue;
+    }
+    const d = Math.hypot(T.pos.x, T.pos.z), stopAt = CIT_R + 90;
+    if (d > stopAt) { T.yaw = Math.atan2(-T.pos.x, -T.pos.z); T.pos.x += Math.sin(T.yaw) * 4 * dt; T.pos.z += Math.cos(T.yaw) * 4 * dt; T.walkT += dt * 2; }
+    T.pos.y = heightAt(T.pos.x, T.pos.z);
+    T.group.position.set(T.pos.x, T.pos.y + Math.abs(Math.sin(T.walkT)) * 0.8, T.pos.z); T.group.rotation.set(0, T.yaw, 0);
+    T.legs.forEach((l, i) => { l.rotation.x = Math.sin(T.walkT + i * Math.PI) * 0.35; });
+    f.door.material.color.setHSL(0.07, 1, 0.45 + Math.sin(time * 4) * 0.15);
+    // make a new titan
+    f.makeT -= dt;
+    if (f.makeT <= 0 && !cine) {
+      f.makeT = CITADEL.makeTitanEvery;
+      if (titans.filter(t => t.fromFactory && !t.dead).length < 10) {
+        const nt = makeTitan(); nt.fromFactory = true; nt.isNew = true;
+        const sn = new Set(); nt.group.traverse(o => { if (o.isMesh && o.material && o.material.color && !sn.has(o.material) && o !== nt.mouth && o.material !== nt.beam.material) { sn.add(o.material); o.material.color.set('#3a3440'); } });
+        const bx = T.pos.x - Math.sin(T.yaw) * 30, bz = T.pos.z - Math.cos(T.yaw) * 30; nt.pos.set(bx, heightAt(bx, bz), bz); nt.yaw = T.yaw; nt.riseT = 0; nt.gone = true; nt.state = 'wander'; titans.push(nt);
+        if (Math.hypot(jack.pos.x - T.pos.x, jack.pos.z - T.pos.z) < 300) toast('🏭➡️🦖 A factory titan just made a NEW titan!', 3);
+      }
+    }
+  }
+  // inside the factory titan: the monster fights back
+  if (insideFactory) {
+    monster.head.scale.lerp(new THREE.Vector3(1, 0.65, 1), Math.min(1, dt * 5));
+    monster.g.rotation.y = Math.atan2(jack.pos.x - INSIDE.x, jack.pos.z - INSIDE.z);
+    monster.cool -= dt;
+    if (monster.cool <= 0 && !jack.dead) { monster.cool = 1.3; const eyeP = new THREE.Vector3(INSIDE.x, 21.6, INSIDE.z); enemyShot(eyeP, new THREE.Vector3(jack.pos.x, jack.pos.y + 1.5, jack.pos.z), 55, '#ff2a2a', 0.6, CITADEL.monsterLaser); }
+    if (jack.dead) { insideFactory = null; monster.room.visible = false; }
   }
 }
 function inBunker() { return bunkers.find(b => b.g.visible && Math.hypot(jack.pos.x - b.x, jack.pos.z - b.z) < FALLOUT.bunkerRadius) || null; }
@@ -3971,6 +4169,7 @@ function action() {
   if (os && !piloting && !riding && !rodeo) { outpostAction(os); return; }
   if (nearSubBay()) { enterSea(); return; }
   if (pelFlight || cine) return;
+  { const ft = nearFactoryDoor(); if (ft) { enterFactory(ft); return; } }
   if (nearPelican()) { boardPelican(); return; }
   if (rodeo) { rodeo.tame += TAMING.tapPower; return; }
   if (riding) { if (clock.elapsedTime > (riding.tamedAt || 0) + 3) dismount(); return; }
@@ -4226,7 +4425,7 @@ function updateTitan(t, dt, time) {
   if (t.dead) {
     t.deadT += dt;
     t.group.rotation.z = Math.min(Math.PI / 2, t.deadT * 1.2);
-    if (t.deadT > 45) spawnTitan(t);
+    if (t.deadT > 45 && !t.gone) spawnTitan(t);
     return;
   }
   if (t.state === 'buck' || t.tamed) { updateTamedTitan(t, dt, time); return; }
@@ -4338,6 +4537,7 @@ function updateBolts(dt) {
       }
     }
     if (!hit && jack.inSpace) hit = hitMars(b);
+    if (!hit && inFactoryAt(b.mesh.position.x, b.mesh.position.z)) hit = hitMonster(b);
     if (!hit) for (const t of tripods) if (!t.dead && b.mesh.position.distanceTo(t.headPos) < 7) { hit = true; damageTripod(t, b.dmg); }
     if (!hit) for (const c of crawlers) if (!c.dead && b.mesh.position.distanceTo(tmp.set(c.pos.x, c.pos.y + c.h * 0.5, c.pos.z)) < c.r + 1) { hit = true; damageCrawler(c, b.dmg); break; }
     if (!hit && !lav.dead && b.mesh.position.distanceTo(lav.group.position) < 22 * LAVA.size) { hit = true; damageLavanac(b.dmg); }
@@ -4374,6 +4574,7 @@ function updateHUD() {
     if (launching) { $('prompt').textContent = ''; } else {
     if (jack.inSea) p = seaPrompt();
     else if (nearOutpost() && !piloting && !riding && !rodeo) { const o = nearOutpost(); p = o.built ? `🏕️ ${o.name} Outpost · Press E (✋) for FAST TRAVEL 🗺️` : `Press E (✋) to build an OUTPOST here (${OUTP.buildCost} ore) 🏕️`; }
+    else if (nearFactoryDoor()) p = 'Press E (✋) to climb INSIDE the factory titan!';
     else if (pelFlight) p = '🦅 Flying on the PELICAN...';
     else if (nearPelican()) p = story.erupting ? 'Press E (✋) to board the PELICAN and ESCAPE with everyone! 🦅🌋' : `Press E (✋) to fly the PELICAN to ${pelican.at === 'main' ? 'NEW HAVEN 🏝️' : 'the OLD ISLAND 🌋'}`;
     else if (nearSubBay()) p = 'Press E (✋) to board the SUBMARINE and dive to the deep sea! 🚢';
@@ -4509,6 +4710,8 @@ const SUMMONS = [
   ['🧬 TITAN LINK: become Plasmazilla!', () => null, () => startLink()],
   ['⏩ Jump to the FUTURE (Jack is 22)', () => null, () => { if (!story.future) { story.futureT = 0.1; } }],
   ['🦖 New titans rise!', () => null, () => { if (!story.wasteland) makeWasteland(); story.newTitans = false; raiseNewTitans(); }],
+  ['🏰 The CITADEL + factory titans', () => null, () => { if (!story.wasteland) makeWasteland(); if (!story.newTitans) raiseNewTitans(true); story.citadel = false; startCitadel(); }],
+  ['🏭 Go inside a factory titan', () => null, () => { if (!story.citadel) startCitadel(true); const f = factories.find(f => !f.dead); if (f) enterFactory(f); }],
   ['🚀 Go to MARS (revenge!)', () => null, () => { if (!jack.inSpace) { jack.inSpace = true; } jack.pos.set(marsBody.x + 110, SPACE_Y + 20, marsBody.z + 40); jack.vel.set(0, 0, 0); }],
   ['💥 Blow up Mars now', () => null, () => { if (!story.marsDone) { marsState.towers.forEach(t => killTower(t, true)); marsState.coreHp = 1; damageCore(5); } }],
   ['🐣 Baby KIRIs hatch', () => null, () => { if (!story.newTitans) { if (!story.wasteland) makeWasteland(); raiseNewTitans(true); } story.babyKiris = false; hatchBabyKiris(); }],
@@ -4564,7 +4767,7 @@ function saveGame() {
       babyEaten: baby.eaten, babyTamed: baby.tamed, soldiers: soldiers.length, armyMode, tamedTitans: titans.filter(t => t.tamed).length, aquarium: [...aquarium.caught],
       survivors: survivors.map(sv => sv.state === 'home' || sv.state === 'island' ? sv.state : 'hiding'),
       facts: FACTS.slice(0, factsKnown).map(f => [f.title, f.text]),
-      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, marsDone: !!story.marsDone, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
+      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, marsDone: !!story.marsDone, citadel: !!story.citadel, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (e) { /* saving isn't allowed here; the game still works */ }
@@ -4594,6 +4797,7 @@ function applySave(d) {
   if (d.newTitans) raiseNewTitans(true);
   if (d.babyKiris) hatchBabyKiris(true);
   if (d.marsDone) destroyMars(true);
+  if (d.citadel) startCitadel(true, d.factoriesLeft);
   if (d.ape) { ape.friend = d.ape[0]; if (d.ape[1]) attachPowerhouse(true); }
   if (d.techs) { if (d.techs[0]) grabTech(techItems[0], true); if (d.techs[1]) grabTech(techItems[1], true); }
   if (d.evacuated) { story.evacuated = true; story.eruptT = -1; parkPelican(d.pelicanAt || 'island'); buildIslandCity(); if (d.fell) dropHaven(); }

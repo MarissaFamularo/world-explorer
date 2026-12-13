@@ -188,3 +188,11 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - Blast the core: MARS CORE OVERLOAD cut scene, Mars shakes and EXPLODES into chunks that float in space forever.
 - Every tripod on Earth falls over and never comes back. "HUMANITY GOT ITS REVENGE!" You win, and can keep playing.
 - Creative: "Go to MARS" and "Blow up Mars now". Numbers in patrick.js MARS.
+
+## THE CITADEL + FACTORY TITANS (Patrick's description, Dec 13)
+- 60 seconds after the new titans rise: the Last City is gone. Survivors + what is left of the US military build THE CITADEL in its place: armored octagon walls, 8 guard towers with guns (they shoot wild titans), 3 tanks, 2 helicopters circling.
+- Hollow Earth is collapsing: all the Hollow Earth titans die.
+- 2 EVIL FACTORY TITANS march toward the Citadel: huge, dark metal, smokestacks puffing smoke, a glowing orange door on the belly. Every 30 seconds each one makes a NEW titan.
+- Stand under one and press E to climb INSIDE: a room with conveyor belts of glowing titan eggs, and the THREE-LEGGED MONSTER it ate, tangled in green cables, shooting lasers.
+- Blow up the monster: Jack is thrown out and the factory titan EXPLODES and falls. Beat both: THE CITADEL IS SAFE.
+- Numbers in patrick.js CITADEL. Creative: "The CITADEL + factory titans", "Go inside a factory titan".
