@@ -224,3 +224,8 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - New tripod look: dark metal, a SHARP spiky back, THREE searchlights that sweep the ground.
 - If a light finds Jack, the lights turn red and it either shoots lasers at him, or traps him in a cage that hurts him. Tap E (✋) 10 times to break out. Sneaking in tall grass hides you.
 - Blast its head to destroy it. It rises again after 2 minutes. Numbers in patrick.js TRI_ZONES.
+
+## TRI TOOL (Patrick: "Tri tool controls tri pods with stomp and cage lazers")
+- Build it at the Lab (10 ore). Walk up to a tri zone tripod and press E: you take CONTROL. Its lights turn blue.
+- Buttons: STOMP (hurts every wild titan close by), CAGE (traps the closest wild titan for 12 seconds), LASERS (or FIRE). E or "Get out" to climb out; it waits for you.
+- Numbers in patrick.js TRI_ZONES. Creative: "Get the TRI TOOL".

@@ -3729,6 +3729,46 @@ function hitTriPod(b) {
       return true; } }
   return false;
 }
+// TRI TOOL (Patrick): control a tri zone tripod. STOMP, CAGE and LASERS.
+let tzCtrl = null;
+function nearTriPod() { if (tzCaged || piloting || riding) return null; const z = triZones.find(z => (z.pod.state === 'search' || z.pod.state === 'idle') && Math.hypot(jack.pos.x - z.pod.pos.x, jack.pos.z - z.pod.pos.z) < 18); return z ? z.pod : null; }
+function startTriControl(p) {
+  tzCtrl = p; p.state = 'ctrl'; p.spotted = 0; jack.group.visible = false; jack.pos.set(p.pos.x, p.pos.y + 1, p.pos.z);
+  p.lights.forEach(l => l.material.color.set('#3ad0ff'));
+  const b = $('buildBar'); b.style.display = 'block'; bmode.on = false; if (bmode.ghost) { scene.remove(bmode.ghost); bmode.ghost = null; }
+  const st = 'margin:3px;padding:10px 14px;border-radius:10px;border:2px solid #fff6;font-size:17px;color:#fff;';
+  b.innerHTML = `<button id="tStomp" style="${st}background:#8a5a1e">🦶 STOMP</button><button id="tCage" style="${st}background:#c0392b">🔒 CAGE</button><button id="tLaser" style="${st}background:#2e6b8b">🔴 LASERS</button><button id="tOut" style="${st}background:#555">✖ Get out</button>`;
+  const on = (id, f) => $(id).addEventListener('click', e => { e.stopPropagation(); f(); });
+  on('tStomp', triStomp); on('tCage', triCage); on('tLaser', triLaser); on('tOut', endTriControl);
+  toast('🔺 TRI TOOL connected! You control the TRIPOD. Its lights turn BLUE: it is on your side now.', 6);
+}
+function endTriControl() {
+  const p = tzCtrl; if (!p) return; tzCtrl = null; p.state = 'idle'; jack.group.visible = true;
+  jack.pos.set(p.pos.x + 10, heightAt(p.pos.x + 10, p.pos.z) + 1, p.pos.z); $('buildBar').style.display = 'none';
+  toast('You climbed out. The tripod waits for you (press E near it to control it again).', 4);
+}
+function triStomp() {
+  const p = tzCtrl; if (!p || (p.stompCool || 0) > clock.elapsedTime) return; p.stompCool = clock.elapsedTime + 1.5;
+  roarShake = 1.5; boom(new THREE.Vector3(p.pos.x, p.pos.y + 1, p.pos.z), 10); thunder(); let n = 0;
+  for (const t of titans) if (!t.dead && !t.tamed && Math.hypot(t.pos.x - p.pos.x, t.pos.z - p.pos.z) < TZ.stompSize + t.radius) { t.health -= TZ.stompDamage; n++; if (t.health <= 0) { t.dead = true; t.deadT = 0; t.beam.visible = false; } }
+  for (const c of crawlers) if (!c.dead && Math.hypot(c.pos.x - p.pos.x, c.pos.z - p.pos.z) < TZ.stompSize) damageCrawler(c, TZ.stompDamage);
+  toast(n ? `🦶 STOMP! Hit ${n} titan${n > 1 ? 's' : ''}!` : '🦶 STOMP!', 1.5);
+}
+function triCage() {
+  const p = tzCtrl; if (!p) return; let best = null, bd = 60;
+  for (const t of titans) if (!t.dead && !t.tamed && !(t.cagedT > 0)) { const d = Math.hypot(t.pos.x - p.pos.x, t.pos.z - p.pos.z); if (d < bd) { bd = d; best = t; } }
+  if (!best) { toast('🔒 No titan close enough to cage.', 2); return; }
+  if (!best.cageM) { best.cageM = new THREE.Mesh(new THREE.CylinderGeometry(best.radius * 0.9, best.radius * 0.9, 20, 12, 1, true), new THREE.MeshBasicMaterial({ color: '#3ad0ff', wireframe: true })); scene.add(best.cageM); }
+  best.cagedT = TZ.cageSeconds; best.cageM.visible = true; tracer(p.head.getWorldPosition(new THREE.Vector3()), new THREE.Vector3(best.pos.x, best.pos.y + 8, best.pos.z), '#3ad0ff');
+  toast(`🔒 CAGED a titan for ${TZ.cageSeconds} seconds!`, 2.5);
+}
+function triLaser() {
+  const p = tzCtrl; if (!p || (p.lasCool || 0) > clock.elapsedTime) return; p.lasCool = clock.elapsedTime + 0.35;
+  const dir = new THREE.Vector3(); camera.getWorldDirection(dir); dir.y += 0.05;
+  const from = p.head.getWorldPosition(new THREE.Vector3()).addScaledVector(dir, 7);
+  const b = new THREE.Mesh(boltGeo, new THREE.MeshBasicMaterial({ color: '#ff2a2a' })); b.scale.setScalar(2.2); b.position.copy(from); scene.add(b);
+  bolts.push({ mesh: b, vel: dir.normalize().multiplyScalar(140), life: 1.8, dmg: TZ.laserDamage2 });
+}
 function updateTriZones(dt, time) {
   for (let i = tzBolts.length - 1; i >= 0; i--) { const b = tzBolts[i]; b.t += dt; b.m.visible = Math.random() > 0.3; if (b.t > 0.25) { scene.remove(b.m); tzBolts.splice(i, 1); } }
   for (const z of triZones) {
@@ -3749,6 +3789,9 @@ function updateTriZones(dt, time) {
         if (!seenDeep.has('trizone')) { seenDeep.add('trizone'); FACTS.push({ title: '⚡ Tri Zones', text: 'Tripods buried long ago rise out of the ground when lightning strikes. Real lightning is about <b>5 times hotter than the surface of the Sun</b>. It heats the air so fast that the air explodes outward, and that boom is <b>thunder</b>. Light is faster than sound, so you see the flash before you hear the boom.' }); factsKnown = FACTS.length; } }
       continue;
     }
+    if (p.state === 'ctrl' || p.state === 'idle') { p.beams.forEach(bm => bm.visible = false); if (p.state === 'ctrl') { p.pos.set(jack.pos.x, heightAt(jack.pos.x, jack.pos.z), jack.pos.z); p.yaw = camYaw + Math.PI; p.walk = (p.walk || 0) + (Math.abs(jack.vel.x) + Math.abs(jack.vel.z) > 0.5 ? dt * 3 : 0);
+        p.legs.forEach((l, i) => { const a = i / 3 * Math.PI * 2; l.position.set(Math.sin(a) * 2, 26, Math.cos(a) * 2); l.rotation.set(Math.cos(a) * 0.3 + Math.sin(p.walk + i * 2.1) * 0.15, 0, -Math.sin(a) * 0.3); }); }
+      p.g.position.set(p.pos.x, p.pos.y, p.pos.z); p.g.rotation.set(0, p.yaw, 0); continue; }
     if (p.state === 'dead') { p.g.rotation.z = Math.min(1.4, p.t); p.g.position.y = p.pos.y - Math.min(20, p.t * 6); if (p.t > 6) { p.state = 'buried'; p.g.visible = false; p.g.rotation.z = 0; } continue; }
     // SEARCH: walk around the zone, sweeping three searchlights
     p.head.scale.lerp(new THREE.Vector3(1, 1, 1), Math.min(1, dt * 5));
@@ -4587,6 +4630,8 @@ function action() {
   const os = nearOutpost();
   if (os && !piloting && !riding && !rodeo) { outpostAction(os); return; }
   if (nearSubBay()) { enterSea(); return; }
+  if (tzCtrl) { endTriControl(); return; }
+  { const tp = techs.triTool && nearTriPod(); if (tp) { startTriControl(tp); return; } }
   if (tzCaged) { tzCaged.taps++; if (tzCaged.taps >= TZ.tapsToEscape) tzBreakOut(); else toast(`💪 Breaking the cage... ${tzCaged.taps}/${TZ.tapsToEscape}`, 0.6); return; }
   if (pelFlight || cine) return;
   if (nearShatterdome()) { useShatterdome(); return; }
@@ -4626,6 +4671,7 @@ function action() {
   if (r && !mining) { mining = r; mineT = 0; }
 }
 function fire() {
+  if (tzCtrl) { triLaser(); return; }
   if (linked) { linkFire(); return; }
   if (jack.inSea) { torpedo(); return; }
   if (piloting) { mechFire(); return; }
@@ -4671,6 +4717,7 @@ function renderLab() {
   }
   if (havenState.destroyed) html += `<h3>💥 New Haven was destroyed!</h3><button id="rebuildHaven" ${jack.ore < HAVEN.rebuildCost ? 'disabled' : ''}>🏗️ Rebuild New Haven (${HAVEN.rebuildCost} ore)</button>`;
   if (cityState.destroyed) html += `<h3>💥 The Last City was destroyed!</h3><button id="rebuild" ${jack.ore < PZ.rebuildCost ? 'disabled' : ''}>🏗️ Rebuild the Last City (${PZ.rebuildCost} ore)</button>`;
+  html += techs.triTool ? `<p>✅ <b>TRI TOOL</b>: walk up to a tri zone tripod and press E to take control!</p>` : `<h3>🔺 TRI TOOL</h3><button id="triTool" ${jack.ore < TZ.triToolOre ? 'disabled' : ''}>Build the TRI TOOL (${TZ.triToolOre} ore)</button><br><span class="dim">Control a tri zone tripod: STOMP, CAGE and LASERS.</span>`;
   if (story.fell && !ape.powerhouse) html += `<h3>🦾 OPERATION POWERHOUSE</h3><p class="dim">A giant power hand for ${APE.name}, made to beat Plasmazilla, King of the Titans! Needs the Mech Tech from the vault.</p><button id="powerhouse" ${!techs.mech || jack.ore < APE.powerhouseOre ? 'disabled' : ''}>🦾 Build the POWERHOUSE hand (${APE.powerhouseOre} ore)</button>`;
   html += `<h3>🪖 Army of the Last City</h3><p>Soldiers: <b>${soldiers.length}</b> (each one needs a rescued survivor: ${jack.rescued} saved)</p>`;
   html += `<button id="train" ${soldiers.length >= jack.rescued || jack.ore < ARMY.trainCost ? 'disabled' : ''}>Train a soldier (${ARMY.trainCost} ore)</button> `;
@@ -4682,6 +4729,7 @@ function renderLab() {
   $('rebuildHaven')?.addEventListener('click', () => { rebuildHaven(); renderLab(); });
   $('train')?.addEventListener('click', () => { trainSoldier(); renderLab(); });
   $('powerhouse')?.addEventListener('click', () => { if (!techs.mech || jack.ore < APE.powerhouseOre) return; jack.ore -= APE.powerhouseOre; closePanels(); startPowerhouse(); });
+  $('triTool')?.addEventListener('click', () => { if (jack.ore < TZ.triToolOre) return; jack.ore -= TZ.triToolOre; techs.triTool = true; toast('🔺 You built the <b>TRI TOOL</b>! Find a tri zone tripod and press E near it to take control.', 7); renderLab(); });
   $('armyMode')?.addEventListener('click', () => { armyMode = armyMode === 'guard' ? 'follow' : 'guard'; renderLab(); });
   $('closeLab').addEventListener('click', closePanels);
   document.querySelectorAll('[data-build]').forEach(b => b.addEventListener('click', () => build(b.dataset.build)));
@@ -4836,6 +4884,7 @@ function jackHiddenFrom(t, d) {
   return d > (hidden ? GRASS_TITAN.grassSeeDistance : GRASS_TITAN.seeDistance) * GRASS_TITAN.size;
 }
 function updateTitan(t, dt, time) {
+  if (t.cagedT > 0) { t.cagedT -= dt; if (t.cageM) { t.cageM.visible = t.cagedT > 0; t.cageM.position.set(t.pos.x, t.pos.y + 8, t.pos.z); } t.group.position.set(t.pos.x, t.pos.y, t.pos.z); return; }
   if (t.fossil) return; // a dead old titan from before the fallout: just bones now
   if (t.riseT > 0) { // a NEW titan rising out of the wasteland
     t.riseT -= dt; t.pos.y = heightAt(t.pos.x, t.pos.z);
@@ -4997,6 +5046,8 @@ function updateHUD() {
     if (jack.inSea) p = seaPrompt();
     else if (nearOutpost() && !piloting && !riding && !rodeo) { const o = nearOutpost(); p = o.built ? `🏕️ ${o.name} Outpost · Press E (✋) for FAST TRAVEL 🗺️` : `Press E (✋) to build an OUTPOST here (${OUTP.buildCost} ore) 🏕️`; }
     else if (nearFactoryDoor()) p = 'Press E (✋) to climb INSIDE the factory titan!';
+    else if (tzCtrl) p = '🔺 You control the TRIPOD! FIRE = lasers · use STOMP and CAGE buttons · E = get out';
+    else if (techs.triTool && nearTriPod()) p = '🔺 Press E (✋) to take CONTROL of the tripod with the TRI TOOL!';
     else if (nearShatterdome()) p = '🏭 SHATTERDOME · Press E (✋) to fix, build and LAUNCH your mech!';
     else if (pelFlight) p = '🦅 Flying on the PELICAN...';
     else if (nearPelican()) p = story.erupting ? 'Press E (✋) to board the PELICAN and ESCAPE with everyone! 🦅🌋' : `Press E (✋) to fly the PELICAN to ${pelican.at === 'main' ? 'NEW HAVEN 🏝️' : 'the OLD ISLAND 🌋'}`;
@@ -5063,7 +5114,7 @@ function updateHUD() {
 function updateCamera() {
   if (cine) { if (cine.kind) hollowCamera(); else cineCamera(); return; }
   if (roarShake > 0) { roarShake -= 1 / 60; }
-  const dist = linked ? 80 : pelFlight ? 60 : jack.inSea ? 16 : piloting || riding ? 34 : 11, h = linked ? 52 : pelFlight ? 18 : piloting ? 14 : riding ? 12 : 3;
+  const dist = tzCtrl ? 55 : linked ? 80 : pelFlight ? 60 : jack.inSea ? 16 : piloting || riding ? 34 : 11, h = tzCtrl ? 30 : linked ? 52 : pelFlight ? 18 : piloting ? 14 : riding ? 12 : 3;
   const cx = jack.pos.x + Math.sin(camYaw) * Math.cos(camPitch) * dist;
   const cz = jack.pos.z + Math.cos(camYaw) * Math.cos(camPitch) * dist;
   let cy = jack.pos.y + h + Math.sin(camPitch) * dist;
@@ -5135,6 +5186,7 @@ const SUMMONS = [
   ['⏩ Jump to the FUTURE (Jack is 22)', () => null, () => { if (!story.future) { story.futureT = 0.1; } }],
   ['🦖 New titans rise!', () => null, () => { if (!story.wasteland) makeWasteland(); story.newTitans = false; raiseNewTitans(); }],
   ['🎵 Play STARZILLA&#39;s theme song', () => null, () => playStarTheme()],
+  ['🔺 Get the TRI TOOL', () => null, () => { techs.triTool = true; toast('🔺 You have the TRI TOOL! Press E near a tri zone tripod to control it.', 5); }],
   ['⭐ STARZILLA arrives (from KBS)', () => null, () => { story.starzilla = false; star.friend = false; startStarzilla(); }],
   ['🏰 The CITADEL + factory titans', () => null, () => { if (!story.wasteland) makeWasteland(); if (!story.newTitans) raiseNewTitans(true); story.citadel = false; startCitadel(); }],
   ['🏭 Go inside a factory titan', () => null, () => { if (!story.citadel) startCitadel(true); const f = factories.find(f => !f.dead); if (f) enterFactory(f); }],
@@ -5193,7 +5245,7 @@ function saveGame() {
       babyEaten: baby.eaten, babyTamed: baby.tamed, soldiers: soldiers.length, armyMode, tamedTitans: titans.filter(t => t.tamed).length, aquarium: [...aquarium.caught],
       survivors: survivors.map(sv => sv.state === 'home' || sv.state === 'island' ? sv.state : 'hiding'),
       facts: FACTS.slice(0, factsKnown).map(f => [f.title, f.text]),
-      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
+      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (e) { /* saving isn't allowed here; the game still works */ }
@@ -5227,7 +5279,7 @@ function applySave(d) {
   if (d.citadel) startCitadel(true, d.factoriesLeft);
   if (d.starzilla) { story.starzilla = true; star.friend = true; star.g.visible = true; star.pos.set(jack.pos.x - 40, 0, jack.pos.z - 40); }
   if (d.ape) { ape.friend = d.ape[0]; if (d.ape[1]) attachPowerhouse(true); }
-  if (d.techs) { if (d.techs[0]) grabTech(techItems[0], true); if (d.techs[1]) grabTech(techItems[1], true); }
+  if (d.techs) { if (d.techs[0]) grabTech(techItems[0], true); if (d.techs[1]) grabTech(techItems[1], true); if (d.techs[2]) techs.triTool = true; }
   if (d.evacuated) { story.evacuated = true; story.eruptT = -1; parkPelican(d.pelicanAt || 'island'); buildIslandCity(); if (d.fell) dropHaven(); }
   if (d.pzStory) { pzStory.beaten = d.pzStory[0]; pzStory.cloneBeaten = d.pzStory[1]; if (pzStory.beaten && !pzStory.cloneBeaten) setupFrozenClone(); else if (pzStory.cloneBeaten) pzGoAway(1e9); }
   (d.outposts || []).forEach(n => { const o = outposts.find(o => o.name === n); if (o) buildOutpost(o, true); });

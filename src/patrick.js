@@ -326,4 +326,9 @@ export const TRI_ZONES = {
   cageDamage: 4,        // how much the cage hurts Jack every second
   tapsToEscape: 10,     // how many taps of E (✋) to break out of the cage
   comesBackAfter: 120,  // seconds before a beaten tri zone's tripod rises again
+  triToolOre: 10,       // TRI TOOL (Patrick): build it at the Lab for this much ore, then take control of a tri zone tripod
+  stompDamage: 120,     // STOMP: hurts every wild titan close by
+  stompSize: 30,        // how far the stomp reaches
+  laserDamage2: 30,     // your tripod's LASERS (when you control it)
+  cageSeconds: 12,      // CAGE: how long a caged titan is stuck
 };

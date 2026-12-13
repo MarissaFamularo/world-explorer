@@ -27,3 +27,7 @@ Answers: pieces "All and something new a shatersome"; shatterdome does "All" (fi
 ## 2026-12-13 (Tri zones)
 "Tri zones tripods rise and they servh"
 Earlier answers: "Tri zones got this idea throm kbs" / "A tri pod rise is same cut seen as KBs and walking with a sharp back and three surch lites" / "Most tripods were there before mars so it doesn’t count on destroying mars" / "They surch" / when found: "Jack gets  shot ore I. A cage were he is dieing"
+
+## 2026-12-13 (Tri Tool)
+"Tri tool controls tri pods  with stomp and cage lazers"
+Earlier: "And you colde control tri pods with tri tool" / "You make it And you colde make it do apillatis" / "Stomp layers cave"
