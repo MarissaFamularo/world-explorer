@@ -1029,12 +1029,14 @@ function leaveSea(died) {
 function nearChest() { return chests.find(c => c.alive && jack.pos.distanceTo(c.g.position) < 9) || null; }
 function nearExit() { return Math.hypot(jack.pos.x, jack.pos.z) < 12; }
 function seaAction() {
+  if (nearMegaArm()) { takeMegaPart('arm'); return; }
   const c = nearChest();
   if (c) { c.alive = false; c.g.visible = false; c.back = 120; jack.ore += SUB.chestOre; jack.samples += 1; toast(`💰 TREASURE! +${SUB.chestOre} ore and +1 sample!`, 3); return; }
   if (nearExit()) { leaveSea(false); return; }
   toast('Swim to the bubble column ⚪ (white dot on the radar) and press E to go home.', 3);
 }
 function seaPrompt() {
+  if (nearMegaArm()) return 'Press E (✋) to take the MEGA MECH ARM! 🦾';
   if (nearChest()) return 'Press E (✋) to open the TREASURE CHEST! 💰';
   if (nearExit()) return 'Press E (✋) to ride the bubbles back home 🫧';
   return '🚢 Sub: FIRE = torpedo · Space = up · C = down · E at the bubbles = go home';
@@ -1309,6 +1311,8 @@ const spaceBodies = [
   { id: 'mars', name: 'MARS', emoji: '🔴', x: 40, z: -340, R: 150, k: 0.45, g: MARS.gravity, color: '#b5502c',
     fact: '<b>Mars</b> is red because its dirt is full of <b>rust</b>. It has the biggest volcano in the whole solar system, <b>Olympus Mons</b>, almost 3 times taller than Mount Everest! A day on Mars is 24 hours and 37 minutes, almost like Earth.' },
 ];
+spaceBodies.push({ id: 'aegis', name: 'Station Aegis', emoji: '🛰️', x: -340, z: -150, R: 60, k: 0.08, g: 1, color: '#cfd6de',
+  fact: '<b>Station Aegis</b> (from KBS) has a giant spinning <b>ring</b>. Spinning pushes everything inside the ring outward, so it feels like gravity! Scientists call that pretend gravity <b>artificial gravity</b>.' });
 for (const b of spaceBodies) b.cy = SPACE_Y - b.k * b.R; // sphere center, so the top is at SPACE_Y
 function spaceBodyAt(x, z) { return spaceBodies.find(b => Math.hypot(x - b.x, z - b.z) < b.R) || null; }
 function spaceGroundY(b, x, z) { const d = Math.hypot(x - b.x, z - b.z); return b.cy + b.k * Math.sqrt(Math.max(0, b.R * b.R - d * d)); }
@@ -4184,6 +4188,119 @@ function updateWeather(dt, time) {
   const lab = { acid: '☣️ Acid rain', tornado: '🌪️ Tornado', sand: '🏜️ Sandstorm', blood: '🔴 Blood moon' }[k];
   if (lab) $('clock').textContent += ' · ' + lab;
 }
+
+// ---------------------------------------------------------------- MEGA MECH MISSION (Patrick, Dec 13, from KBS)
+// "The Megamech is found in an underwater city. And they found the parts to rebuild it. They bring it back to Station Aegis and repair it."
+const mm = { stage: 0, have: new Set(), mega: false, starT: 0 };
+// the NEW STAR (Patrick: it is really a huge fleet of ships... next mission)
+const newStar = new THREE.Mesh(new THREE.SphereGeometry(5, 10, 8), new THREE.MeshBasicMaterial({ color: '#bfe8ff', fog: false, transparent: true, opacity: 0 })); scene.add(newStar);
+const newStarGlow = new THREE.Mesh(new THREE.SphereGeometry(14, 10, 8), new THREE.MeshBasicMaterial({ color: '#6ab8ff', fog: false, transparent: true, opacity: 0, depthWrite: false })); scene.add(newStarGlow);
+// UNDERWATER CITY in the Deep Sea World
+const UWC = new THREE.Vector3(110, 0, -290);
+const megaArm = (() => {
+  const L = (c, e) => new THREE.MeshLambertMaterial({ color: c, emissive: e || '#000000', flatShading: true });
+  const glass = new THREE.MeshLambertMaterial({ color: '#7fe6ff', transparent: true, opacity: 0.35, emissive: '#0a3a4a' }), wall = L('#4a6070'), win = new THREE.MeshBasicMaterial({ color: '#ffd37a' });
+  const city = new THREE.Group();
+  for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2, x = UWC.x + Math.cos(a) * 45, z = UWC.z + Math.sin(a) * 45, y = deepFloor(x, z), r = rand(10, 16);
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), glass); dome.position.set(x, y, z); city.add(dome);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(r, r + 1, 2, 18), wall); base.position.set(x, y + 1, z); city.add(base);
+    for (let k = 0; k < 3; k++) { const h = rand(5, 12), b = new THREE.Mesh(new THREE.BoxGeometry(3, h, 3), wall); b.position.set(x + rand(-r / 2, r / 2), y + h / 2, z + rand(-r / 2, r / 2)); city.add(b); const w = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.6, 3.1), win); w.position.set(b.position.x, y + h * 0.7, b.position.z); city.add(w); } }
+  for (let i = 0; i < 4; i++) { const h = rand(25, 45), x = UWC.x + rand(-25, 25), z = UWC.z + rand(-25, 25), y = deepFloor(x, z), t = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 4, h, 8), wall); t.position.set(x, y + h / 2, z); t.rotation.z = rand(-0.25, 0.25); city.add(t); for (let k = 0; k < 4; k++) { const w = new THREE.Mesh(new THREE.BoxGeometry(5.5, 0.5, 5.5), win); w.position.set(0, -h / 2 + 6 + k * h / 5, 0); t.add(w); } }
+  scene.add(city);
+  // the MEGA MECH ARM lying in the middle of the city
+  const arm = new THREE.Group(), steel = L('#3a4a6a'), gold = L('#e0b030'), dark = L('#22262c'), glow = new THREE.MeshBasicMaterial({ color: '#40e0ff' });
+  const sh = new THREE.Mesh(new THREE.BoxGeometry(14, 14, 14), steel); arm.add(sh);
+  const up = new THREE.Mesh(new THREE.BoxGeometry(9, 9, 26), dark); up.position.z = 19; arm.add(up);
+  const band = new THREE.Mesh(new THREE.BoxGeometry(11, 11, 4), gold); band.position.z = 32; arm.add(band);
+  const fore = new THREE.Mesh(new THREE.BoxGeometry(10, 10, 22), steel); fore.position.z = 45; arm.add(fore);
+  const fist = new THREE.Mesh(new THREE.BoxGeometry(14, 13, 13), steel); fist.position.z = 62; arm.add(fist);
+  const core = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 1, 14), glow); core.rotation.z = Math.PI / 2; core.position.set(7.2, 0, 0); arm.add(core);
+  arm.position.set(UWC.x - 30, deepFloor(UWC.x, UWC.z) + 6, UWC.z); arm.rotation.set(0.05, 0.6, 0.3); scene.add(arm);
+  return arm;
+})();
+function nearMegaArm() { return jack.inSea && megaArm.visible && mm.stage >= 1 && jack.pos.distanceTo(megaArm.position) < 40; }
+// the other parts on the ISLAND
+const megaParts = [['head', '🤖 MEGA MECH HEAD', 60, 40], ['chest', '🛡️ MEGA MECH CHEST', -50, 90], ['legs', '🦿 MEGA MECH LEGS', 20, -110]].map(([id, label, dx, dz]) => {
+  const x = ISL.x + dx, z = ISL.z + dz, g = new THREE.Group(), steel = new THREE.MeshLambertMaterial({ color: '#3a4a6a', flatShading: true }), gold = new THREE.MeshLambertMaterial({ color: '#e0b030', flatShading: true });
+  if (id === 'head') { g.add(new THREE.Mesh(new THREE.BoxGeometry(12, 10, 12), steel)); const v = new THREE.Mesh(new THREE.BoxGeometry(10, 2.4, 0.5), new THREE.MeshBasicMaterial({ color: '#40e0ff' })); v.position.set(0, 1, 6.2); g.add(v); g.rotation.z = 0.4; }
+  if (id === 'chest') { g.add(new THREE.Mesh(new THREE.BoxGeometry(28, 22, 16), steel)); const c = new THREE.Mesh(new THREE.CylinderGeometry(5, 5, 1, 18), new THREE.MeshBasicMaterial({ color: '#40e0ff' })); c.rotation.x = Math.PI / 2; c.position.z = 8.2; g.add(c); g.rotation.x = -1.2; }
+  if (id === 'legs') { for (const sx of [-6, 6]) { const l = new THREE.Mesh(new THREE.BoxGeometry(9, 40, 10), steel); l.position.x = sx; g.add(l); const k = new THREE.Mesh(new THREE.BoxGeometry(10, 4, 11), gold); k.position.set(sx, 2, 0); g.add(k); } g.rotation.z = Math.PI / 2; }
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(2, 2, 200, 8, 1, true), new THREE.MeshBasicMaterial({ color: '#40e0ff', transparent: true, opacity: 0.25, depthWrite: false })); beam.position.y = 100; beam.rotation.set(-g.rotation.x, 0, -g.rotation.z); g.add(beam);
+  g.position.set(x, heightAt(x, z) + 4, z); g.visible = false; scene.add(g);
+  return { id, label, x, z, g };
+});
+function nearMegaPart() { if (mm.stage < 1 || jack.inSpace || jack.inSea) return null; return megaParts.find(p => p.g.visible && Math.hypot(jack.pos.x - p.x, jack.pos.z - p.z) < 26) || null; }
+// STATION AEGIS (same look as KBS: white hub, spinning ring, solar arms, red AEGIS letters, deployment bay)
+const aegis = (() => {
+  const b = spaceBodies.find(b => b.id === 'aegis'), st = new THREE.Group();
+  const white = new THREE.MeshLambertMaterial({ color: '#cfd6de' }), dark = new THREE.MeshLambertMaterial({ color: '#2a2f36' }), panel = new THREE.MeshLambertMaterial({ color: '#1b3a7a', emissive: '#081a40' }), lights = new THREE.MeshBasicMaterial({ color: '#ffd890' });
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(12, 12, 46, 24), white); hub.position.y = 23; st.add(hub);
+  const ringG = new THREE.Group(); ringG.position.y = 30; const ring = new THREE.Mesh(new THREE.TorusGeometry(80, 6, 12, 64), white); ring.rotation.x = Math.PI / 2; ringG.add(ring);
+  for (let i = 0; i < 4; i++) { const sp = new THREE.Mesh(new THREE.BoxGeometry(80, 2.5, 2.5), dark); sp.position.x = 40; const g = new THREE.Group(); g.rotation.y = i / 4 * Math.PI * 2; g.add(sp); ringG.add(g); }
+  for (let i = 0; i < 40; i++) { const w = new THREE.Mesh(new THREE.BoxGeometry(2, 1.5, 0.5), lights), a = i / 40 * Math.PI * 2; w.position.set(Math.cos(a) * 86.2, 0, Math.sin(a) * 86.2); w.lookAt(0, 0, 0); ringG.add(w); }
+  st.add(ringG);
+  for (const sgn of [-1, 1]) { const arm = new THREE.Mesh(new THREE.BoxGeometry(120, 2, 2), dark); arm.position.set(sgn * 150, 40, 0); st.add(arm); for (let k = 0; k < 4; k++) { const p = new THREE.Mesh(new THREE.BoxGeometry(24, 0.5, 34), panel); p.position.set(sgn * (100 + k * 28), 40, 0); st.add(p); } }
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128; const g2 = cv.getContext('2d'); g2.fillStyle = '#cfd6de'; g2.fillRect(0, 0, 512, 128); g2.font = '900 80px system-ui, sans-serif'; g2.fillStyle = '#b8202a'; g2.textAlign = 'center'; g2.fillText('AEGIS', 256, 98);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; const label = new THREE.Mesh(new THREE.PlaneGeometry(22, 5.5), new THREE.MeshBasicMaterial({ map: tex })); label.position.set(0, 36, 12.1); st.add(label);
+  // the repair bay pad
+  const pad = new THREE.Mesh(new THREE.CylinderGeometry(16, 16, 0.6, 24), dark); pad.position.set(0, 0.4, 32); st.add(pad);
+  const padGlow = new THREE.Mesh(new THREE.TorusGeometry(15, 0.5, 6, 32), new THREE.MeshBasicMaterial({ color: '#ffb030' })); padGlow.rotation.x = Math.PI / 2; padGlow.position.set(0, 0.8, 32); st.add(padGlow);
+  const blinkers = []; for (const [x, y, z] of [[0, 47, 0], [210, 40, 0], [-210, 40, 0], [14, 10, 12], [-14, 10, 12]]) { const bl = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshBasicMaterial({ color: '#ff3030' })); bl.position.set(x, y, z); st.add(bl); blinkers.push(bl); }
+  st.position.set(b.x, SPACE_Y, b.z); scene.add(st);
+  return { st, ringG, blinkers, pad: new THREE.Vector3(b.x, SPACE_Y, b.z + 32) };
+})();
+function nearAegisBay() { return jack.inSpace && mm.stage >= 1 && Math.hypot(jack.pos.x - aegis.pad.x, jack.pos.z - aegis.pad.z) < 20; }
+function startMegaMission() {
+  if (mm.stage) return; mm.stage = 1; megaArm.visible = !mm.have.has('arm'); megaParts.forEach(p => p.g.visible = !mm.have.has(p.id));
+  toast('🦾 THE MEGA MECH from the old war (KBS) is in pieces! Its ARM is in an UNDERWATER CITY (take the sub to the Deep Sea World). More parts are on the NEW ISLAND (blue beams).', 10);
+}
+function takeMegaPart(id) {
+  mm.have.add(id); if (id === 'arm') megaArm.visible = false; else { const p = megaParts.find(p => p.id === id); if (p) p.g.visible = false; }
+  const n = mm.have.size;
+  if (n >= 4) { mm.stage = 2; toast('🦾 You have ALL 4 Mega Mech parts! It is too big to build here. Take the rocket to <b>STATION AEGIS</b> in space and press E on the repair pad.', 9); }
+  else toast(`🦾 Got the MEGA MECH ${id.toUpperCase()}! ${n}/4 parts.${id === 'arm' ? ' The other parts are on the NEW ISLAND.' : ''}`, 5);
+  if (id === 'arm' && !seenDeep.has('uwcity')) { seenDeep.add('uwcity'); FACTS.push({ title: '🏙️ The Underwater City', text: 'Deep in the ocean there is no sunlight, the water is near freezing, and the water pushes on everything very hard. That push is called <b>water pressure</b>. At the bottom of the deepest trench it is like having about <b>8 tons</b> pressing on every square inch, so deep-sea subs need super thick walls.' }); factsKnown = FACTS.length; }
+}
+function repairMegaMech() {
+  if (mm.stage === 3) { toast('🤖 The MEGA MECH is waiting for you on Earth, next to the rocket pad.', 4); return; }
+  if (mm.stage !== 2) { toast(`🛰️ Station Aegis repair bay: bring all 4 Mega Mech parts. You have ${mm.have.size}/4.`, 4); return; }
+  mm.stage = 2.5; mech.group.visible = true; setMega(true); mech.group.position.set(aegis.pad.x, SPACE_Y + 0.7, aegis.pad.z); mech.group.rotation.y = 0; mech.group.scale.setScalar(0.01);
+  cine = { kind: 'megarepair', t: 0, step: -1 }; setCine(true, 'STATION AEGIS. REPAIR BAY 3.');
+}
+const megaColors = { plate: '#3a4a6a', accent: '#e0b030', glow: '#40e0ff' }; let megaMats = null;
+function setMega(on) {
+  if (!megaMats) { megaMats = []; const seen = new Set(); mech.group.traverse(o => { if (o.isMesh && !seen.has(o.material)) { seen.add(o.material); megaMats.push({ m: o.material, orig: o.material.color.clone() }); } }); }
+  mm.mega = on;
+  MECH.size = on ? 5 : 1; MECH.walkSpeed = on ? 30 : 13; MECH.runSpeed = on ? 48 : 22; MECH.cannonDamage = on ? 225 : 45; MECH.armor = on ? 0.05 : 0.25; MECH.name = on ? 'MEGA MECH' : 'Striker Titan';
+  mech.group.scale.setScalar(MECH.size);
+  megaMats.forEach(({ m, orig }) => { const h = orig.getHexString(); if (!on) m.color.copy(orig); else if (h === 'd9dde3') m.color.set(megaColors.plate); else if (h === 'c23b2b') m.color.set(megaColors.accent); else if (m.isMeshBasicMaterial) m.color.set(megaColors.glow); });
+}
+function megaLoad(d) {
+  const [st, have] = d; (have || []).forEach(id => mm.have.add(id)); if (!st) return;
+  mm.stage = 0; startMegaMission(); mm.stage = st >= 3 ? 3 : st === 2.5 ? 2 : st;
+  if (mm.stage === 3) { mech.group.visible = true; setMega(true); parkMega(); }
+}
+function parkMega() { const x = PAD.x + 60, z = PAD.z + 40; mech.group.position.set(x, heightAt(x, z), z); mech.group.rotation.y = -0.6; }
+function updateMegaMission(dt, time) {
+  // the new star shows up after the Red War Part 2
+  const onEarth = !jack.inSpace && !jack.inSea && !inHollowAt(jack.pos.x, jack.pos.z);
+  const showStar = story.healed && onEarth;
+  newStar.material.opacity = newStarGlow.material.opacity = 0;
+  if (showStar) { newStar.position.set(camera.position.x + 420, camera.position.y + 520, camera.position.z - 380); newStarGlow.position.copy(newStar.position); newStar.material.opacity = 0.95; newStarGlow.material.opacity = 0.25 + Math.sin(time * 3) * 0.15; }
+  if (story.healed && !mm.stage && started && !cine) { mm.starT += dt; if (mm.starT > 12) { startMegaMission(); setTimeout(() => toast('⭐ A NEW STAR is in the sky... and it is getting brighter. Something is coming. Find the MEGA MECH!', 8), 10500); } }
+  aegis.ringG.rotation.y += dt * 0.15; aegis.blinkers.forEach((b, i) => b.visible = Math.sin(time * 4 + i) > 0);
+  megaParts.forEach(p => { if (p.g.visible) p.g.children[p.g.children.length - 1].material.opacity = 0.18 + Math.sin(time * 3) * 0.1; });
+  if (cine && cine.kind === 'megarepair') {
+    const T = (cine.t += dt), at = s => T >= s && cine.step < s;
+    const k = Math.min(1, Math.max(0, (T - 3) / 8)); mech.group.scale.setScalar(0.01 + k * 5); mech.group.position.y = SPACE_Y + 0.7;
+    if (T > 3 && T < 11 && Math.floor(T * 3) !== Math.floor((T - dt) * 3)) { const a = rand(0, 6.3); boom(new THREE.Vector3(aegis.pad.x + Math.sin(a) * 12, SPACE_Y + rand(5, 70), aegis.pad.z + Math.cos(a) * 12), 1.2); }
+    if (at(3)) { cine.step = 3; setCine(true, 'The robot arms weld the ARM, the HEAD, the CHEST and the LEGS together...'); }
+    if (at(11)) { cine.step = 11; setCine(true, 'The MEGA MECH is REPAIRED. Five times bigger than the Striker Titan.'); playRoar(0.6); roarShake = 1; flash(200); }
+    if (at(16)) { cine.step = 16; setCine(true, 'A drop drone carries it down to Earth...'); }
+    if (at(20)) { cine.step = 20; cine = null; setCine(false); mm.stage = 3; parkMega(); toast('🤖 The MEGA MECH is on Earth next to the rocket pad! Fly home and press E to pilot it. (Its camera is HIGH up!)', 9);
+      if (!seenDeep.has('megamech')) { seenDeep.add('megamech'); FACTS.push({ title: '🤖 The Mega Mech', text: 'The Mega Mech is 5 times taller than the Striker Titan. But if you make something 5 times taller, it gets 5 x 5 x 5 = <b>125 times heavier</b>! That is called the <b>square-cube law</b>, and it is why real giant animals need super thick legs, like elephants.' }); factsKnown = FACTS.length; } }
+  }
+}
 function hollowCamera() {
   const T = cine.t;
   if (cine.kind === 'waste') {
@@ -4198,6 +4315,9 @@ function hollowCamera() {
   } else if (cine.kind === 'fmtalk') {
     const c = fm.camp, a = 0.6 + cine.t * 0.05;
     camera.position.set(c.x + Math.sin(a) * 12, heightAt(c.x, c.z) + 5, c.z + Math.cos(a) * 12); camera.lookAt(c.x, heightAt(c.x, c.z) + 1.8, c.z);
+  } else if (cine.kind === 'megarepair') {
+    const o = 0.4 + cine.t * 0.12, r = 70 + cine.t * 3;
+    camera.position.set(aegis.pad.x + Math.sin(o) * r, SPACE_Y + 30 + cine.t * 2, aegis.pad.z + Math.cos(o) * r); camera.lookAt(aegis.pad.x, SPACE_Y + 10 + mech.group.scale.x * 8, aegis.pad.z);
   } else if (cine.kind === 'nuke') {
     const a = cine.a, T = cine.t, sh = roarShake > 0 ? rand(-1.2, 1.2) : 0;
     if (T < 28) { const back = 25 + T * 1.2; camera.position.set(jack.pos.x - Math.sin(a) * back + sh, jack.pos.y + 18 + T * 1.5 + sh, jack.pos.z - Math.cos(a) * back); camera.lookAt(jack.pos.x + Math.sin(a) * 300, jack.pos.y + 20 + Math.max(0, T - 8) * 8, jack.pos.z + Math.cos(a) * 300); }
@@ -4967,6 +5087,8 @@ function action() {
   { const tp = techs.triTool && nearTriPod(); if (tp) { startTriControl(tp); return; } }
   if (tzCaged) { tzCaged.taps++; if (tzCaged.taps >= TZ.tapsToEscape) tzBreakOut(); else toast(`💪 Breaking the cage... ${tzCaged.taps}/${TZ.tapsToEscape}`, 0.6); return; }
   if (pelFlight || cine) return;
+  { const mp = nearMegaPart(); if (mp) { takeMegaPart(mp.id); return; } }
+  if (nearAegisBay()) { repairMegaMech(); return; }
   if (nearShatterdome()) { useShatterdome(); return; }
   { const ft = nearFactoryDoor(); if (ft) { enterFactory(ft); return; } }
   if (nearPelican()) { boardPelican(); return; }
@@ -5421,6 +5543,7 @@ function updateHUD() {
   if (jack.inSea) {
     dot(0, 0, '#ffffff', 6);
     if (!angler.dead) dot(angler.g.position.x, angler.g.position.z, '#ff4040', 7);
+    if (megaArm.visible && mm.stage >= 1) dot(megaArm.position.x, megaArm.position.z, '#40e0ff', 7);
     for (const c of chests) if (c.alive && Math.hypot(c.g.position.x - jack.pos.x, c.g.position.z - jack.pos.z) < 160) dot(c.g.position.x, c.g.position.z, '#ffd23f', 4);
   } else if (jack.inSpace) {
     for (const b of spaceBodies) dot(b.x, b.z, b.color, 6);
@@ -5432,6 +5555,8 @@ function updateHUD() {
   dot(baby.pos.x, baby.pos.z, BABY.spikeColor, 5);
   for (const t of tripods) if (!t.dead && Math.hypot(t.pos.x - jack.pos.x, t.pos.z - jack.pos.z) < 160) dot(t.pos.x, t.pos.z, '#ff2a2a', 6);
   if (fm.stage === 0) dot(fm.camp.x, fm.camp.z, '#ffdd33', 5);
+  for (const p of megaParts) if (p.g.visible) dot(p.x, p.z, '#40e0ff', 6);
+  if (mm.stage === 3 && !piloting) dot(mech.group.position.x, mech.group.position.z, '#40e0ff', 7);
   for (const a of fm.animals) if (!a.dead) dot(a.pos.x, a.pos.z, '#ff2a2a', 3);
   for (const m of fm.mechs) if (!m.dead) dot(m.pos.x, m.pos.z, '#ff6a1a', 6);
   if (wx.kind === 'sand' && wx.inSand) { for (let i = 0; i < 90; i++) { radar.fillStyle = `rgba(210,180,120,${Math.random() * 0.8})`; radar.fillRect(Math.random() * W, Math.random() * W, 3, 3); } }
@@ -5453,7 +5578,7 @@ function updateHUD() {
 function updateCamera() {
   if (cine) { if (cine.kind) hollowCamera(); else cineCamera(); return; }
   if (roarShake > 0) { roarShake -= 1 / 60; }
-  const dist = tzCtrl ? 55 : linked ? 80 : pelFlight ? 60 : jack.inSea ? 16 : piloting || riding ? 34 : 11, h = tzCtrl ? 30 : linked ? 52 : pelFlight ? 18 : piloting ? 14 : riding ? 12 : 3;
+  const dist = tzCtrl ? 55 : linked ? 80 : pelFlight ? 60 : jack.inSea ? 16 : piloting || riding ? (piloting && mm.mega ? 150 : 34) : 11, h = tzCtrl ? 30 : linked ? 52 : pelFlight ? 18 : piloting ? (mm.mega ? 95 : 14) : riding ? 12 : 3;
   const cx = jack.pos.x + Math.sin(camYaw) * Math.cos(camPitch) * dist;
   const cz = jack.pos.z + Math.cos(camYaw) * Math.cos(camPitch) * dist;
   let cy = jack.pos.y + h + Math.sin(camPitch) * dist;
@@ -5499,6 +5624,7 @@ function loop() {
     updateShots(dt);
     updateSpace(dt, time);
     updateWeather(dt, time);
+    updateMegaMission(dt, time);
     for (const f of foods) { f.mesh.rotation.y += dt; if (!f.alive && time > f.respawnAt) placeFood(f); }
     for (const r of oreRocks) if (!r.alive && time > r.respawnAt) placeRock(r);
     jack.hurtFlash -= dt;
@@ -5537,6 +5663,9 @@ const SUMMONS = [
   ['🔴 Weather: BLOOD MOON', () => null, () => { dayNight.t = 0.62; startWeather('blood'); }],
   ['☀️ Weather: clear skies', () => null, () => endWeather()],
   ['☢️ RED WAR Part 2 (nukes, 400 years later)', () => null, () => { if (fm.stage < 3) { fm.animals.forEach(a => { a.dead = true; a.deadT = 9; a.g.visible = false; }); fm.mechs.forEach(m => { m.dead = true; m.deadT = 9; m.g.visible = false; }); } startRedWar(); }],
+  ['🦾 Start the MEGA MECH mission', () => null, () => startMegaMission()],
+  ['🦾 Get all MEGA MECH parts', () => null, () => { if (!mm.stage) startMegaMission(); ['arm', 'head', 'chest', 'legs'].forEach(id => mm.have.add(id)); megaParts.forEach(p => p.g.visible = false); megaArm.visible = false; mm.stage = 2; toast('🦾 You have all 4 parts! Fly the rocket to STATION AEGIS.', 5); }],
+  ['🤖 MEGA MECH on/off', () => null, () => { mech.group.visible = true; setMega(!mm.mega); if (!piloting) { mech.group.position.set(jack.pos.x + 30, heightAt(jack.pos.x + 30, jack.pos.z), jack.pos.z); } }],
   ['🔺 Get the TRI TOOL', () => null, () => { techs.triTool = true; toast('🔺 You have the TRI TOOL! Press E near a tri zone tripod to control it.', 5); }],
   ['⭐ STARZILLA arrives (from KBS)', () => null, () => { story.starzilla = false; star.friend = false; startStarzilla(); }],
   ['🏰 The CITADEL + factory titans', () => null, () => { if (!story.wasteland) makeWasteland(); if (!story.newTitans) raiseNewTitans(true); story.citadel = false; startCitadel(); }],
@@ -5596,7 +5725,7 @@ function saveGame() {
       babyEaten: baby.eaten, babyTamed: baby.tamed, soldiers: soldiers.length, armyMode, tamedTitans: titans.filter(t => t.tamed).length, aquarium: [...aquarium.caught],
       survivors: survivors.map(sv => sv.state === 'home' || sv.state === 'island' ? sv.state : 'hiding'),
       facts: FACTS.slice(0, factsKnown).map(f => [f.title, f.text]),
-      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, fireMech: fm.stage, myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
+      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, fireMech: fm.stage, mega: [mm.stage, [...mm.have]], myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (e) { /* saving isn't allowed here; the game still works */ }
@@ -5628,6 +5757,7 @@ function applySave(d) {
   if (d.myCity) d.myCity.forEach(([type, x, z, rot]) => placePiece(type, x, z, rot));
   if (d.marsDone) destroyMars(true);
   if (d.fireMech) fmLoad(d.fireMech);
+  if (d.mega) megaLoad(d.mega);
   if (d.citadel) startCitadel(true, d.factoriesLeft);
   if (d.starzilla) { story.starzilla = true; star.friend = true; star.g.visible = true; star.pos.set(jack.pos.x - 40, 0, jack.pos.z - 40); }
   if (d.ape) { ape.friend = d.ape[0]; if (d.ape[1]) attachPowerhouse(true); }

@@ -42,3 +42,5 @@ Earlier: "And you colde control tri pods with tri tool" / "You make it And you c
 2026-12-13, Red War Part 2: "They use nukes" / "Fire mechs and they get the cords when and blow up everything they khow" / "They lose everything but jack survived and see plants growing over the fire mechs and then they notice they were the problem" / "Jack" / FINAL: "In part 2, the firemen get a nuke and blow everything in no up. Jack wakes up 400 years later and sees that they were the problem why the wasteland wasn't growing."
 
 2026-12-13, Next mission idea: "And a new star that is 10000000000000000 ships comeing" / "In the next missons the ships use antimatter to land"
+
+2026-12-13, Mega Mech mission: "A under whater city were the ,mega mechs arm is there and there is more. Parts of the mega mecg on the Ilene it’s from kbs" / "He rebuilders but he’s gonna need a bigers space" / "Stalin ages from KBs" / "The space station agis" / FINAL: "The Megamech is found in an underwater city. And they found the port to rebuild it. They bring it back to Station Aegis and repair it."
