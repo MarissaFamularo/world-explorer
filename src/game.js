@@ -3806,6 +3806,7 @@ function tzHideIK(p) { if (p.ik) { p.ik.forEach(L => { L.th.visible = L.sh.visib
 function updateTriZones(dt, time) {
   for (let i = tzBolts.length - 1; i >= 0; i--) { const b = tzBolts[i]; b.t += dt; b.m.visible = Math.random() > 0.3; if (b.t > 0.25) { scene.remove(b.m); tzBolts.splice(i, 1); } }
   for (const z of triZones) {
+    if (z.gone) continue;
     const p = z.pod, d = Math.hypot(jack.pos.x - z.x, jack.pos.z - z.z);
     z.ring.material.opacity = 0.3 + Math.sin(time * 3) * 0.2;
     if (p.state === 'buried') { if (z.backT > 0) z.backT -= dt; else if (d < TZ.zoneSize && !jack.dead && !cine && !jack.inSpace && !jack.inSea && started) startTriRise(z); continue; }
@@ -3825,7 +3826,7 @@ function updateTriZones(dt, time) {
     }
     if (p.state === 'ctrl' || p.state === 'idle') { p.beams.forEach(bm => bm.visible = false); if (p.state === 'ctrl') { p.pos.set(jack.pos.x, heightAt(jack.pos.x, jack.pos.z), jack.pos.z); p.yaw = camYaw + Math.PI; }
       p.g.position.set(p.pos.x, p.pos.y, p.pos.z); p.g.rotation.set(0, p.yaw, 0); tzWalk(p, dt); continue; }
-    if (p.state === 'dead') { if (p.ik) tzHideIK(p); p.g.rotation.z = Math.min(1.4, p.t); p.g.position.y = p.pos.y - Math.min(20, p.t * 6); if (p.t > 6) { p.state = 'buried'; p.g.visible = false; p.g.rotation.z = 0; } continue; }
+    if (p.state === 'dead') { if (p.ik) tzHideIK(p); p.g.rotation.z = Math.min(1.4, p.t); p.g.position.y = p.pos.y - Math.min(20, p.t * 6); if (p.t > 6) { p.state = 'buried'; p.g.visible = false; p.g.rotation.z = 0; if (z.summoned) { z.gone = true; scene.remove(z.ring, p.g); p.beams.forEach(bm => scene.remove(bm)); } } continue; }
     // SEARCH: walk around the zone, sweeping three searchlights
     p.head.scale.lerp(new THREE.Vector3(1, 1, 1), Math.min(1, dt * 5));
     const caged = tzCaged && tzCaged.pod === p;
@@ -5128,7 +5129,7 @@ function updateHUD() {
   for (const o of outposts) dot(o.x, o.z, o.built ? '#3cf2ff' : '#8899aa', o.built ? 5 : 3);
   dot(baby.pos.x, baby.pos.z, BABY.spikeColor, 5);
   for (const t of tripods) if (!t.dead && Math.hypot(t.pos.x - jack.pos.x, t.pos.z - jack.pos.z) < 160) dot(t.pos.x, t.pos.z, '#ff2a2a', 6);
-  for (const z of triZones) dot(z.x, z.z, z.pod.state === 'search' ? '#ff2a2a' : '#ffcc33', 5);
+  for (const z of triZones) if (!z.gone) dot(z.x, z.z, z.pod.state === 'search' ? '#ff2a2a' : '#ffcc33', 5);
   for (const c of crawlers) if (!c.dead && c.state === 'chase') dot(c.pos.x, c.pos.z, '#ff8a3a', 3);
   if (!lav.dead) dot(lav.group.position.x, lav.group.position.z, '#ff9a1c', 7);
   if (!pz.dead && pz.state !== 'away' && pz.state !== 'frozen' && pz.state !== 'waking') dot(pz.pos.x, pz.pos.z, pz.clone ? PZ.cloneColor : PZ.plasmaColor, 8);
@@ -5218,6 +5219,9 @@ const SUMMONS = [
   ['⏩ Jump to the FUTURE (Jack is 22)', () => null, () => { if (!story.future) { story.futureT = 0.1; } }],
   ['🦖 New titans rise!', () => null, () => { if (!story.wasteland) makeWasteland(); story.newTitans = false; raiseNewTitans(); }],
   ['🎵 Play STARZILLA&#39;s theme song', () => null, () => playStarTheme()],
+  ['⚡ Summon a TRI POD (rises like in KBS)', () => null, () => { const x = jack.pos.x - Math.sin(camYaw) * 45, z = jack.pos.z - Math.cos(camYaw) * 45;
+    const ring = new THREE.Mesh(new THREE.RingGeometry(10, 12, 32), new THREE.MeshBasicMaterial({ color: '#ffcc33', transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.set(x, heightAt(x, z) + 0.3, z); scene.add(ring);
+    const zone = { x, z, ring, pod: makeTriPod(), backT: 0, seen: false, summoned: true }; zone.pod.pos.set(x, heightAt(x, z), z); triZones.push(zone); startTriRise(zone); }],
   ['🔺 Get the TRI TOOL', () => null, () => { techs.triTool = true; toast('🔺 You have the TRI TOOL! Press E near a tri zone tripod to control it.', 5); }],
   ['⭐ STARZILLA arrives (from KBS)', () => null, () => { story.starzilla = false; star.friend = false; startStarzilla(); }],
   ['🏰 The CITADEL + factory titans', () => null, () => { if (!story.wasteland) makeWasteland(); if (!story.newTitans) raiseNewTitans(true); story.citadel = false; startCitadel(); }],

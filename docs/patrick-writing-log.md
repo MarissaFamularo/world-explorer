@@ -32,3 +32,5 @@ Earlier answers: "Tri zones got this idea throm kbs" / "A tri pod rise is same c
 "Tri tool controls tri pods  with stomp and cage lazers"
 Earlier: "And you colde control tri pods with tri tool" / "You make it And you colde make it do apillatis" / "Stomp layers cave"
 "And walk cut seen" / "It’s from kbs" / "Walking anamatain"
+
+2026-12-13, Summon tri pod: "You can’t sue mun the new tri pods" / "Summon it in creative" / "Anamathin" / ".same thing as kbs" / "All"
