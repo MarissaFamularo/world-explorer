@@ -23,3 +23,7 @@ Earlier answers: "Starzilla a new monster throm KBs defeating Unkhon my old game
 "Wait if you colde give me an editor I bite be able to bake a new city desine"
 Final description: "You colde bilge your own city with parts and A shaterdowm"
 Answers: pieces "All and something new a shatersome"; shatterdome does "All" (fix, build, launch mechs); where "Any were"; cost "Free"; open with "A buutun for iPad b for pc". He said about his description: "A little sloppy".
+
+## 2026-12-13 (Tri zones)
+"Tri zones tripods rise and they servh"
+Earlier answers: "Tri zones got this idea throm kbs" / "A tri pod rise is same cut seen as KBs and walking with a sharp back and three surch lites" / "Most tripods were there before mars so it doesn’t count on destroying mars" / "They surch" / when found: "Jack gets  shot ore I. A cage were he is dieing"

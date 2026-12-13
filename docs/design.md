@@ -217,3 +217,10 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - SHATTERDOME: a giant striped hangar. Stand near it and press E: it fixes you, builds a mech if you don't have one, and LAUNCHES you out in it.
 - Your city is saved.
 - STARZILLA'S THEME (Patrick: "heroic"): an original tune written note by note (not copied from any movie). It plays when Starzilla roars in happiness.
+
+## TRI ZONES (Patrick, Dec 13, idea from KBS)
+- Tripods were buried on Earth long before Mars, so they still work after Mars is gone.
+- 3 tri zones on the map (yellow rings; yellow dots on the radar). Walk into one: lightning strikes the same spot again and again, then the tripod rises KBS-style: legs first, then it pushes itself up. The first time is a cut scene.
+- New tripod look: dark metal, a SHARP spiky back, THREE searchlights that sweep the ground.
+- If a light finds Jack, the lights turn red and it either shoots lasers at him, or traps him in a cage that hurts him. Tap E (✋) 10 times to break out. Sneaking in tall grass hides you.
+- Blast its head to destroy it. It rises again after 2 minutes. Numbers in patrick.js TRI_ZONES.

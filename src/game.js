@@ -3,7 +3,7 @@
 // researches them back at camp, and builds better tech.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR } from './patrick.js';
+import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRI_ZONES as TZ } from './patrick.js';
 
 // ---------------------------------------------------------------- setup
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -2482,7 +2482,7 @@ function updateHaven(dt, time) {
   updateVault(dt, time);
   updateApe(dt, time);
   updateFuture(dt, time);
-  updateFallout(dt, time); updateKiriEggs(time); updateMars(dt, time); updateCitadel(dt, time); updateStarzilla(dt, time); starzillaTimer(dt); updateBuild(dt);
+  updateFallout(dt, time); updateKiriEggs(time); updateMars(dt, time); updateCitadel(dt, time); updateStarzilla(dt, time); starzillaTimer(dt); updateBuild(dt); updateTriZones(dt, time);
   if (!story.evacuated || havenState.safe) return;
   if (havenState.warn < 0 && !havenState.destroyed && pz.target !== 'haven' && !creative && (pz.state === 'away' || pz.state === 'frozen') && jack.pos.x > 2400 && !pelFlight) {
     havenState.t += dt;
@@ -3662,6 +3662,131 @@ function useShatterdome() {
   enterMech(); jack.yaw = a; playRoar(0.4);
   toast(built ? `🏭 The SHATTERDOME fixed your ${MECH.name}... and LAUNCHED it! 🤖💨` : `🏭 The SHATTERDOME BUILT you a ${MECH.name}... and LAUNCHED it! 🤖💨`, 6);
 }
+// ---------------------------------------------------------------- TRI ZONES (Patrick, Dec 13, idea from KBS)
+const triZones = [];
+let tzCaged = null;
+function makeTriPod() {
+  const g = new THREE.Group();
+  const metal = new THREE.MeshLambertMaterial({ color: '#4a4a52', flatShading: true }), dark = new THREE.MeshLambertMaterial({ color: '#25252b', flatShading: true }), spikeM = new THREE.MeshLambertMaterial({ color: '#8a8f99', flatShading: true });
+  const head = new THREE.Group(); head.position.y = 26; g.add(head);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(5.5, 14, 10), metal); dome.scale.y = 0.55; head.add(dome);
+  const rim = new THREE.Mesh(new THREE.CylinderGeometry(6.2, 5.2, 1.4, 14), dark); rim.position.y = -0.8; head.add(rim);
+  // the SHARP BACK: a row of blade spikes
+  for (let i = 0; i < 7; i++) { const sp = new THREE.Mesh(new THREE.ConeGeometry(0.6 + (3 - Math.abs(i - 3)) * 0.15, 3 + (3 - Math.abs(i - 3)) * 0.8, 4), spikeM); sp.position.set(0, 2.4 + (3 - Math.abs(i - 3)) * 0.3, -4 + i * 1.3); sp.rotation.x = -0.35; head.add(sp); }
+  for (const sx of [-2.6, 2.6]) for (let i = 0; i < 4; i++) { const sp = new THREE.Mesh(new THREE.ConeGeometry(0.4, 2, 4), spikeM); sp.position.set(sx, 1.8, -3 + i * 2); sp.rotation.z = sx > 0 ? -0.5 : 0.5; head.add(sp); }
+  // THREE searchlights
+  const lights = [], beams = [];
+  for (let i = 0; i < 3; i++) {
+    const a = i / 3 * Math.PI * 2, lamp = new THREE.Mesh(new THREE.SphereGeometry(0.9, 8, 6), new THREE.MeshBasicMaterial({ color: '#fff3a0' }));
+    lamp.position.set(Math.sin(a) * 4.6, -1.2, Math.cos(a) * 4.6); head.add(lamp); lights.push(lamp);
+    const bm = new THREE.Mesh(new THREE.ConeGeometry(6, 1, 16, 1, true), new THREE.MeshBasicMaterial({ color: '#fff3a0', transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide })); scene.add(bm); beams.push(bm);
+  }
+  const legs = [];
+  for (let i = 0; i < 3; i++) { const leg = new THREE.Group(); const up = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.7, 14, 6), dark); up.position.y = -7; const lo = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, 14, 6), metal); lo.position.y = -20; leg.add(up, lo); leg.position.y = 26; g.add(leg); legs.push(leg); }
+  const cage = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 4, 10, 1, true), new THREE.MeshBasicMaterial({ color: '#ff5a3a', wireframe: true })); cage.position.y = 20; cage.visible = false; g.add(cage);
+  g.visible = false; scene.add(g);
+  return { g, head, lights, beams, legs, cage, state: 'buried', hp: TZ.health, t: 0, yaw: 0, sweep: 0, pos: new THREE.Vector3(), target: new THREE.Vector3(), cool: 0, spotted: 0 };
+}
+for (let i = 0; i < TZ.zones; i++) {
+  const cands = []; for (let a = 0; a < 48; a++) for (const r of [260, 380, 520]) { const x = Math.round(Math.cos(a * 0.13 + r) * r), z = Math.round(Math.sin(a * 0.13 + r) * r); const bm = biomeAt(x, z); if ((bm === 'plains' || bm === 'desert') && !cands.some(c => Math.hypot(c[0] - x, c[1] - z) < 300)) cands.push([x, z]); }
+  const [x, z] = cands[i % Math.max(1, cands.length)] || [300, 300];
+  const ring = new THREE.Mesh(new THREE.RingGeometry(10, 12, 32), new THREE.MeshBasicMaterial({ color: '#ffcc33', transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false }));
+  ring.rotation.x = -Math.PI / 2; ring.position.set(x, heightAt(x, z) + 0.3, z); scene.add(ring);
+  const zone = { x, z, ring, pod: makeTriPod(), backT: 0, seen: false };
+  zone.pod.pos.set(x, heightAt(x, z), z);
+  triZones.push(zone);
+}
+const tzBolts = [];
+function thunder() {
+  const ac = getAudio(); if (!ac) return; const t = ac.currentTime, dur = 1.2;
+  const buf = ac.createBuffer(1, Math.floor(ac.sampleRate * dur), ac.sampleRate), dd = buf.getChannelData(0);
+  for (let i = 0; i < dd.length; i++) dd[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / dd.length, 2);
+  const n = ac.createBufferSource(), g = ac.createGain(), lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; g.gain.value = 0.5; n.buffer = buf; n.connect(lp); lp.connect(g); g.connect(ac.destination); n.start(t);
+}
+function lightningAt(x, z) {
+  const y = heightAt(x, z), m = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ color: '#dff4ff' });
+  let px = x, pz = z;
+  for (let i = 0; i < 8; i++) { const nx = x + rand(-5, 5), nz = z + rand(-5, 5), y0 = y + 160 - i * 20, y1 = y0 - 20; const a = new THREE.Vector3(px, y0, pz), b = new THREE.Vector3(i === 7 ? x : nx, y1, i === 7 ? z : nz), len = a.distanceTo(b);
+    const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, len, 5), mat); seg.position.copy(a).add(b).multiplyScalar(0.5); seg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); m.add(seg); px = nx; pz = nz; }
+  scene.add(m); tzBolts.push({ m, t: 0 }); boom(new THREE.Vector3(x, y + 1, z), 2); thunder(); flash(120);
+}
+function startTriRise(zone) {
+  const p = zone.pod; p.state = 'rising'; p.t = 0; p.hp = TZ.health; p.g.visible = true; p.yaw = Math.atan2(jack.pos.x - zone.x, jack.pos.z - zone.z);
+  p.pos.set(zone.x, heightAt(zone.x, zone.z), zone.z);
+  if (!zone.seen) { zone.seen = true; cine = { kind: 'tririse', t: 0, zone, a: Math.atan2(jack.pos.x - zone.x, jack.pos.z - zone.z) }; setCine(true, '⚡ A TRI ZONE! Lightning strikes the same spot again and again...'); }
+  else toast('⚡ Lightning in the TRI ZONE... a tripod is rising again!', 4);
+}
+function tzBreakOut() {
+  const p = tzCaged.pod; tzCaged = null; p.cage.visible = false; p.cool = 3;
+  jack.pos.set(p.pos.x + 12, heightAt(p.pos.x + 12, p.pos.z) + 1, p.pos.z); jack.vel.set(0, 0, 0);
+  toast('💥 You BROKE OUT of the cage! Now blast its head!', 4);
+}
+function hitTriPod(b) {
+  for (const z of triZones) { const p = z.pod; if (p.state !== 'search') continue;
+    const hp = p.head.getWorldPosition(new THREE.Vector3());
+    if (b.mesh.position.distanceTo(hp) < 7) { p.hp -= b.dmg; p.head.scale.setScalar(1.08); if (p.state === 'search' && !p.spotted) p.spotted = 3;
+      if (p.hp <= 0) { p.state = 'dead'; p.t = 0; jack.samples += 3; z.backT = TZ.comesBackAfter; p.beams.forEach(bm => bm.visible = false); if (tzCaged && tzCaged.pod === p) tzBreakOut(); toast('💥 TRI ZONE tripod DESTROYED! +3 samples. The zone is quiet... for now.', 5); }
+      return true; } }
+  return false;
+}
+function updateTriZones(dt, time) {
+  for (let i = tzBolts.length - 1; i >= 0; i--) { const b = tzBolts[i]; b.t += dt; b.m.visible = Math.random() > 0.3; if (b.t > 0.25) { scene.remove(b.m); tzBolts.splice(i, 1); } }
+  for (const z of triZones) {
+    const p = z.pod, d = Math.hypot(jack.pos.x - z.x, jack.pos.z - z.z);
+    z.ring.material.opacity = 0.3 + Math.sin(time * 3) * 0.2;
+    if (p.state === 'buried') { if (z.backT > 0) z.backT -= dt; else if (d < TZ.zoneSize && !jack.dead && !cine && !jack.inSpace && !jack.inSea && started) startTriRise(z); continue; }
+    p.t += dt;
+    if (p.state === 'rising') {
+      // KBS style: lightning hits the same spot again and again, then legs first, then it pushes itself up
+      const T = p.t; if (cine && cine.kind === 'tririse' && cine.zone === z) cine.t = T;
+      if (T < 4.5 && Math.floor(T * 2.2) !== Math.floor((T - dt) * 2.2)) lightningAt(z.x + rand(-2, 2), z.z + rand(-2, 2));
+      if (T > 4.5 && cine && cine.zone === z && !cine.l) { cine.l = true; setCine(true, 'The ground cracks... the LEGS come out first!'); roarShake = 2; }
+      const legK = Math.min(1, Math.max(0, (T - 4.5) / 2)), bodyK = Math.min(1, Math.max(0, (T - 6.5) / 2.5));
+      p.legs.forEach((l, i) => { const a = i / 3 * Math.PI * 2; l.position.set(Math.sin(a) * 2, 26 - 26 * (1 - legK), Math.cos(a) * 2); l.rotation.set(Math.cos(a) * (0.9 - bodyK * 0.6), 0, -Math.sin(a) * (0.9 - bodyK * 0.6)); });
+      p.head.position.y = -8 + 34 * bodyK; p.g.position.set(p.pos.x, p.pos.y - (1 - legK) * 6, p.pos.z); p.g.rotation.y = p.yaw;
+      if (T > 6.5 && cine && cine.zone === z && !cine.b) { cine.b = true; setCine(true, '...then it PUSHES ITSELF UP! A tripod with a SHARP BACK and THREE SEARCHLIGHTS.'); playRoar(0.5); }
+      if (T > 10) { p.state = 'search'; p.t = 0; p.target.set(z.x + rand(-60, 60), 0, z.z + rand(-60, 60)); if (cine && cine.zone === z) { cine = null; setCine(false); toast('🔦 It is SEARCHING. Stay out of its 3 lights! If one finds you, it shoots you... or traps you in a cage.', 8); }
+        if (!seenDeep.has('trizone')) { seenDeep.add('trizone'); FACTS.push({ title: '⚡ Tri Zones', text: 'Tripods buried long ago rise out of the ground when lightning strikes. Real lightning is about <b>5 times hotter than the surface of the Sun</b>. It heats the air so fast that the air explodes outward, and that boom is <b>thunder</b>. Light is faster than sound, so you see the flash before you hear the boom.' }); factsKnown = FACTS.length; } }
+      continue;
+    }
+    if (p.state === 'dead') { p.g.rotation.z = Math.min(1.4, p.t); p.g.position.y = p.pos.y - Math.min(20, p.t * 6); if (p.t > 6) { p.state = 'buried'; p.g.visible = false; p.g.rotation.z = 0; } continue; }
+    // SEARCH: walk around the zone, sweeping three searchlights
+    p.head.scale.lerp(new THREE.Vector3(1, 1, 1), Math.min(1, dt * 5));
+    const caged = tzCaged && tzCaged.pod === p;
+    let goal = p.target, speed = 5;
+    if (p.spotted > 0 && !caged) { goal = jack.pos; speed = Math.hypot(jack.pos.x - p.pos.x, jack.pos.z - p.pos.z) > 25 ? 7 : 0; p.spotted -= dt; }
+    if (caged) speed = 3;
+    if (Math.hypot(goal.x - p.pos.x, goal.z - p.pos.z) < 6 && !p.spotted) p.target.set(z.x + rand(-80, 80), 0, z.z + rand(-80, 80));
+    const want = Math.atan2(goal.x - p.pos.x, goal.z - p.pos.z); let df = want - p.yaw; df = Math.atan2(Math.sin(df), Math.cos(df)); p.yaw += Math.sign(df) * Math.min(Math.abs(df), dt);
+    if (speed) { p.pos.x += Math.sin(p.yaw) * speed * dt; p.pos.z += Math.cos(p.yaw) * speed * dt; p.walk = (p.walk || 0) + dt * speed * 0.3; }
+    p.pos.y = heightAt(p.pos.x, p.pos.z);
+    p.legs.forEach((l, i) => { const a = i / 3 * Math.PI * 2 + p.yaw; l.position.set(Math.sin(a - p.yaw) * 2, 26, Math.cos(a - p.yaw) * 2); l.rotation.set(Math.cos(a - p.yaw) * 0.3 + Math.sin((p.walk || 0) + i * 2.1) * 0.15 * (speed ? 1 : 0), 0, -Math.sin(a - p.yaw) * 0.3); });
+    p.head.position.y = 26; p.g.position.set(p.pos.x, p.pos.y, p.pos.z); p.g.rotation.set(0, p.yaw, 0);
+    // three searchlights sweep around on the ground
+    p.sweep += dt * 0.7; let found = false;
+    const red = p.spotted > 0 || caged;
+    for (let i = 0; i < 3; i++) {
+      const a = p.sweep + i / 3 * Math.PI * 2, r = 18 + Math.sin(p.sweep * 1.7 + i) * 8;
+      const gx = p.pos.x + Math.sin(a) * r, gz = p.pos.z + Math.cos(a) * r, gy = heightAt(gx, gz);
+      const from = p.lights[i].getWorldPosition(new THREE.Vector3()), to = new THREE.Vector3(gx, gy, gz), len = from.distanceTo(to);
+      const bm = p.beams[i]; bm.visible = true; bm.scale.set(1, len, 1); bm.position.copy(from).add(to).multiplyScalar(0.5); bm.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), to.clone().sub(from).normalize());
+      bm.material.color.set(red ? '#ff3a2a' : '#fff3a0'); p.lights[i].material.color.set(red ? '#ff3a2a' : '#fff3a0');
+      if (!jack.dead && !caged && Math.hypot(jack.pos.x - gx, jack.pos.z - gz) < 6.5 && !(jack.sneaking && inTallGrass(jack.pos.x, jack.pos.z))) found = true;
+    }
+    if (found && p.spotted <= 0 && !tzCaged) {
+      p.spotted = 8; p.cool = 0.6; playRoar(0.35);
+      if (Math.random() < 0.5 && !piloting && !riding) { tzCaged = { pod: p, taps: 0 }; p.cage.visible = true; toast(`🔴 FOUND YOU! The tripod TRAPPED Jack in a CAGE! It hurts! Tap E (✋) ${TZ.tapsToEscape} times to BREAK OUT!`, 6); }
+      else toast('🔴 FOUND YOU! The lights turned RED! It is shooting! Run or fight back!', 5);
+    }
+    if (caged) {
+      jack.pos.set(p.pos.x, p.pos.y + 18, p.pos.z); jack.vel.set(0, 0, 0); hurtJack(TZ.cageDamage * dt);
+      if (jack.dead) { tzCaged = null; p.cage.visible = false; }
+    } else if (p.spotted > 0) {
+      p.cool -= dt;
+      if (p.cool <= 0 && !jack.dead) { p.cool = 1.2; const from = p.head.getWorldPosition(new THREE.Vector3()); from.y -= 2; enemyShot(from, new THREE.Vector3(jack.pos.x, jack.pos.y + 1.5, jack.pos.z), 70, '#ff2a2a', 0.6, TZ.laserDamage); }
+    }
+  }
+}
 function inBunker() { return bunkers.find(b => b.g.visible && Math.hypot(jack.pos.x - b.x, jack.pos.z - b.z) < FALLOUT.bunkerRadius) || null; }
 function updateFallout(dt, time) {
   if (story.falloutT > 0) { story.falloutT -= dt; if (story.falloutT <= 0) startFallout(); }
@@ -3705,6 +3830,10 @@ function hollowCamera() {
     const S = star, T = cine.t, sh = roarShake > 0 ? rand(-1, 1) : 0;
     if (cine.stage === 'jack') { const a = S.yaw + 1.2; camera.position.set(jack.pos.x + Math.sin(a) * 30 + sh, jack.pos.y + 14, jack.pos.z + Math.cos(a) * 30); camera.lookAt((jack.pos.x + S.pos.x) / 2, S.pos.y + 20, (jack.pos.z + S.pos.z) / 2); }
     else { const a = S.yaw + 0.5 + T * 0.04; camera.position.set(S.pos.x + Math.sin(a) * 95 + sh, S.pos.y + 30 + sh, S.pos.z + Math.cos(a) * 95); camera.lookAt(S.pos.x, S.pos.y + 22 * S.k, S.pos.z); }
+  } else if (cine.kind === 'tririse') {
+    const z = cine.zone, a = cine.a, sh = roarShake > 0 ? rand(-0.8, 0.8) : 0;
+    camera.position.set(z.x + Math.sin(a) * 85 + sh, heightAt(z.x, z.z) + 34 + sh, z.z + Math.cos(a) * 85);
+    camera.lookAt(z.x, heightAt(z.x, z.z) + 10 + Math.min(1, Math.max(0, cine.t - 5) / 4) * 14, z.z);
   } else if (cine.kind === 'mars') {
     const M = marsBody, T = cine.t, sh = roarShake > 0 ? rand(-2, 2) : 0;
     camera.position.set(M.x - 60 + T * 4 + sh, SPACE_Y + 160 + sh, M.z + 520 - T * 6);
@@ -4458,6 +4587,7 @@ function action() {
   const os = nearOutpost();
   if (os && !piloting && !riding && !rodeo) { outpostAction(os); return; }
   if (nearSubBay()) { enterSea(); return; }
+  if (tzCaged) { tzCaged.taps++; if (tzCaged.taps >= TZ.tapsToEscape) tzBreakOut(); else toast(`💪 Breaking the cage... ${tzCaged.taps}/${TZ.tapsToEscape}`, 0.6); return; }
   if (pelFlight || cine) return;
   if (nearShatterdome()) { useShatterdome(); return; }
   { const ft = nearFactoryDoor(); if (ft) { enterFactory(ft); return; } }
@@ -4829,6 +4959,7 @@ function updateBolts(dt) {
     }
     if (!hit && jack.inSpace) hit = hitMars(b);
     if (!hit && inFactoryAt(b.mesh.position.x, b.mesh.position.z)) hit = hitMonster(b);
+    if (!hit) hit = hitTriPod(b);
     if (!hit) for (const t of tripods) if (!t.dead && b.mesh.position.distanceTo(t.headPos) < 7) { hit = true; damageTripod(t, b.dmg); }
     if (!hit) for (const c of crawlers) if (!c.dead && b.mesh.position.distanceTo(tmp.set(c.pos.x, c.pos.y + c.h * 0.5, c.pos.z)) < c.r + 1) { hit = true; damageCrawler(c, b.dmg); break; }
     if (!hit && !lav.dead && b.mesh.position.distanceTo(lav.group.position) < 22 * LAVA.size) { hit = true; damageLavanac(b.dmg); }
@@ -4914,6 +5045,7 @@ function updateHUD() {
   for (const o of outposts) dot(o.x, o.z, o.built ? '#3cf2ff' : '#8899aa', o.built ? 5 : 3);
   dot(baby.pos.x, baby.pos.z, BABY.spikeColor, 5);
   for (const t of tripods) if (!t.dead && Math.hypot(t.pos.x - jack.pos.x, t.pos.z - jack.pos.z) < 160) dot(t.pos.x, t.pos.z, '#ff2a2a', 6);
+  for (const z of triZones) dot(z.x, z.z, z.pod.state === 'search' ? '#ff2a2a' : '#ffcc33', 5);
   for (const c of crawlers) if (!c.dead && c.state === 'chase') dot(c.pos.x, c.pos.z, '#ff8a3a', 3);
   if (!lav.dead) dot(lav.group.position.x, lav.group.position.z, '#ff9a1c', 7);
   if (!pz.dead && pz.state !== 'away' && pz.state !== 'frozen' && pz.state !== 'waking') dot(pz.pos.x, pz.pos.z, pz.clone ? PZ.cloneColor : PZ.plasmaColor, 8);

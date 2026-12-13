@@ -314,3 +314,16 @@ export const STARZILLA = {
   breathDamage: 90,         // COSMIC BREATH damage per second
   breathRange: 140,         // how far his breath reaches
 };
+
+// TRI ZONES (Patrick, Dec 13, idea from KBS): tripods that were buried on Earth long before Mars.
+// Walk into a tri zone: lightning strikes the same spot again and again, then a tripod rises (legs first, like KBS).
+// It has a sharp spiky back and THREE searchlights. If a light finds Jack, it shoots him OR traps him in a cage.
+export const TRI_ZONES = {
+  zones: 3,             // how many tri zones are on the map
+  zoneSize: 120,        // how close you get before the tripod rises
+  health: 600,          // how tough a tri zone tripod is
+  laserDamage: 6,       // how much a laser hurts Jack
+  cageDamage: 4,        // how much the cage hurts Jack every second
+  tapsToEscape: 10,     // how many taps of E (✋) to break out of the cage
+  comesBackAfter: 120,  // seconds before a beaten tri zone's tripod rises again
+};
