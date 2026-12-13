@@ -68,3 +68,5 @@ Earlier details: "And then comes baby unkhon" / "It's from kbs" / "Well it's not
 
 ## 2026-12-13 — Planet 4547G
 "Alright crew, we're picking up signals from 4547G. And that's bad news, because 4547G is the deadliest planet in the entire universe. Those scroll stalkers and evil stores else. So, the last planet ship we sent there, it didn't even crash. It was smashed to an oblivion. And no response. All of its gear and armor was destroyed. But for some reason they sent us to go there. But also, this is a risk. So, take this easy, pilots. Don't mess up, and let's go."
+Detail (the mission): "Who sent that? Who sent that? It was just a rock that hit the signal button. And then Jack says, what a waste of time."
+Detail (what it looks like): "It's time cracking. Alright, crew. So that means lava kites you could just, well, climb out of the ground. So we need to kill all of them. All of the evil Storyzillas and kaiju. So get to work before we DEAD."

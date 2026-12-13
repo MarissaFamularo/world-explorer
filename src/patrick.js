@@ -413,3 +413,12 @@ export const BABY_UNKHON = {
   tripodLaser: 12,         // damage per second from each tripod friend
   arrivesAfter: 30,        // seconds after the 4547j Planet Ship
 };
+
+// PLANET 4547G (Patrick, Dec 13): "the deadliest planet in the entire universe". The ground is cracking and lava kaiju climb out.
+export const PLANET_4547G = {
+  skullStalkers: 4, stalkerHealth: 36, stalkerDamage: 4,
+  lavaKaiju: 3, lavaHealth: 90, lavaDamage: 6,
+  evilStarzillas: 2, starHealth: 240, starDamage: 8,
+  arrivesAfter: 30,   // seconds after Baby Unkhon is beaten
+  // they come in WAVES: first Skull Stalkers, then lava kaiju climb out, then evil Starzillas
+};

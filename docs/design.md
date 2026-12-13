@@ -253,3 +253,8 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - 30s after 4547j (back on Earth), BABY UNKHON arrives: a giant pink starfish (5 arms, 8 teeth, white eyes) that spits MOONS and wants to eat the planet. Creative button too.
 - Win: turn on 3 STAR BEACONS (desert, ice, jungle; gold radar dots) that fire star lasers at it, and ask 3 tripods to team up (E). Two team up (blue eyes, red lasers). One refuses and attacks; Jack's blaster gets antimatter to take it down. Jack's blaster barely hurts the starfish.
 - End: it falls into the sea; tripod friends "will be good in the RED WAR". +30 samples. Numbers: BABY_UNKHON in patrick.js.
+
+## Planet 4547G (Dec 13)
+- 30s after Baby Unkhon: signal cine from 4547G, "deadliest planet in the universe", last Planet Ship smashed to oblivion. New dark cracked lava planet in space (red radar dot); Creative button too.
+- Waves: 4 Skull Stalkers, then 3 lava kaiju climb out of the cracks, then 2 evil Starzillas. Numbers: PLANET_4547G in patrick.js.
+- All dead: E at the red signal button. It was just a ROCK on the button. JACK: "What a waste of time." +25 samples.
