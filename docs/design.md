@@ -248,3 +248,8 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - New space planet PLANET 4547B (from KBS): green, blue sea, lots of lava (lava hurts), Fire Mountain. Reach it with the rocket in space; Creative button "Go to PLANET 4547B".
 - Six KBS wrecks with blue beams; E on each tells part of the KBS story and adds a Journal page: SS Manila, Attacker tripods, the Harvester, the Flame Pod, the Ultra Pod Prime (giant), Cooper's mech.
 - All six found: +20 samples, then a KBS PLANET SHIP pops out of nowhere over the planet. "4547j ... TO BE CONTINUED". Saved (k47).
+
+## Baby Unkhon (Dec 13)
+- 30s after 4547j (back on Earth), BABY UNKHON arrives: a giant pink starfish (5 arms, 8 teeth, white eyes) that spits MOONS and wants to eat the planet. Creative button too.
+- Win: turn on 3 STAR BEACONS (desert, ice, jungle; gold radar dots) that fire star lasers at it, and ask 3 tripods to team up (E). Two team up (blue eyes, red lasers). One refuses and attacks; Jack's blaster gets antimatter to take it down. Jack's blaster barely hurts the starfish.
+- End: it falls into the sea; tripod friends "will be good in the RED WAR". +30 samples. Numbers: BABY_UNKHON in patrick.js.

@@ -401,3 +401,15 @@ export const TITANIUM = {
   laserArmor: 0.75,        // lasers still mostly get in: you take 75%
   extraHealth: 40,
 };
+
+// BABY UNKHON (Patrick, Dec 13): "it's not what you think, it's a giant star fish". It spits out moons and wants to eat the whole planet.
+export const BABY_UNKHON = {
+  color: '#ff3a8a',        // pink, like Unkhon's monsters in KBS
+  size: 1,                 // 1 = arms 70 long. Try 1.5 for HUGE
+  health: 4000,
+  moonEvery: 3,            // seconds between moons it spits
+  moonDamage: 12,
+  starLaser: 25,           // damage per second from each Star Beacon you turn on
+  tripodLaser: 12,         // damage per second from each tripod friend
+  arrivesAfter: 30,        // seconds after the 4547j Planet Ship
+};

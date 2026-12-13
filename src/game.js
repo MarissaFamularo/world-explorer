@@ -3,7 +3,7 @@
 // researches them back at camp, and builds better tech.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRI_ZONES as TZ, FIRE_MECHS as FM, WEATHER as WX, WALKING_HIVE as WH, COOPER as CP, VENTURE as VS, TITANIUM as TI } from './patrick.js';
+import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRI_ZONES as TZ, FIRE_MECHS as FM, WEATHER as WX, WALKING_HIVE as WH, COOPER as CP, VENTURE as VS, TITANIUM as TI, BABY_UNKHON as BU } from './patrick.js';
 
 // ---------------------------------------------------------------- setup
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -4487,6 +4487,101 @@ function updateCooper(dt, time) {
   if (d < 14 && (cp.stompT -= dt) <= 0) { cp.stompT = 2; hurtJack(CP.stompDamage); roarShake = 0.6; boom(B.pos.clone().setY(B.pos.y + 1), 3); toast('💥 STOMP!', 1.2); }
 }
 
+// ---------------------------------------------------------------- BABY UNKHON (Patrick, Dec 13)
+// "The giant starfish is coming to eat the entire planet... shoot it with lasers from different stars, and make friends with the tripods.
+//  If they don't team up with us, we'll just fire an antimatter laser at them."
+const bu = { stage: 0, waitT: 0, g: null, hp: BU.health, moonT: 3, msgT: 0, beacons: [], tris: [], t: 0, center: new THREE.Vector3(120, 150, -120) };
+function makeBabyUnkhon() {
+  const g = new THREE.Group(), S = 70 * BU.size, pink = new THREE.MeshLambertMaterial({ color: BU.color, emissive: '#40081e', flatShading: true }), bump = new THREE.MeshLambertMaterial({ color: '#ffd0e0', flatShading: true });
+  const body = new THREE.Mesh(new THREE.SphereGeometry(S * 0.35, 16, 10), pink); body.scale.y = 0.45; g.add(body);
+  g.userData.arms = [];
+  for (let i = 0; i < 5; i++) { const arm = new THREE.Group(); arm.rotation.y = i * Math.PI * 2 / 5;
+    const a = new THREE.Mesh(new THREE.ConeGeometry(S * 0.2, S, 8), pink); a.rotation.z = -Math.PI / 2; a.position.x = S * 0.55; a.scale.z = 0.5; arm.add(a);
+    for (let k = 0; k < 6; k++) { const b = new THREE.Mesh(new THREE.SphereGeometry(S * 0.035, 6, 4), bump); b.position.set(S * (0.25 + k * 0.13), S * 0.07 * (1 - k / 7), 0); arm.add(b); }
+    g.add(arm); g.userData.arms.push(arm); }
+  // mouth underneath with 8 teeth, and two white eyes on top (like Unkhon)
+  const mouth = new THREE.Mesh(new THREE.CircleGeometry(S * 0.12, 16), new THREE.MeshBasicMaterial({ color: '#2a0010', side: THREE.DoubleSide })); mouth.rotation.x = Math.PI / 2; mouth.position.y = -S * 0.155; g.add(mouth);
+  for (let i = 0; i < 8; i++) { const t = new THREE.Mesh(new THREE.ConeGeometry(S * 0.02, S * 0.06, 4), new THREE.MeshBasicMaterial({ color: '#ffffff' })); const a = i * Math.PI / 4; t.position.set(Math.cos(a) * S * 0.1, -S * 0.17, Math.sin(a) * S * 0.1); t.rotation.x = Math.PI; g.add(t); }
+  for (const sx of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(S * 0.045, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffffff' })); e.position.set(sx * S * 0.08, S * 0.15, S * 0.06); g.add(e); }
+  g.scale.setScalar(0.01); scene.add(g); return g;
+}
+const beamBetween = (m, a, b) => { const d = a.distanceTo(b); m.scale.set(1, d, 1); m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); };
+{
+  // three STAR BEACONS in different places: each one pulls a laser down from a star
+  for (const [x, z, name] of [[330, 60, 'DESERT'], [-60, -360, 'ICE'], [-340, 80, 'JUNGLE']]) {
+    const g = new THREE.Group(), y = Math.max(heightAt(x, z), WATER_Y + 1), dk = new THREE.MeshLambertMaterial({ color: '#2a2e3a', flatShading: true });
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(3, 4, 14, 6), dk); base.position.y = 7; g.add(base);
+    const star = new THREE.Mesh(new THREE.OctahedronGeometry(2.6), new THREE.MeshBasicMaterial({ color: '#8a7a40' })); star.position.y = 17; g.add(star);
+    g.position.set(x, y, z); g.visible = false; scene.add(g);
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 1, 8, 1, true), new THREE.MeshBasicMaterial({ color: '#ffe36a', transparent: true, opacity: 0.85, depthWrite: false })); beam.visible = false; scene.add(beam);
+    bu.beacons.push({ g, star, beam, x, z, y, name, on: false }); }
+  // three TRIPODS waiting near the Last City. Will they team up?
+  for (const [x, z, mood] of [[95, 40, 'yes'], [-40, 105, 'yes'], [60, -100, 'no']]) {
+    const g = new THREE.Group(), body = new THREE.MeshLambertMaterial({ color: '#7a3a2a', flatShading: true }), dark = new THREE.MeshLambertMaterial({ color: '#3a1d17', flatShading: true });
+    const head = new THREE.Mesh(new THREE.SphereGeometry(5, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), body); head.position.y = 26; const rim = new THREE.Mesh(new THREE.CylinderGeometry(6, 5, 1.6, 12), dark); rim.position.y = 26;
+    const eyeM = new THREE.MeshBasicMaterial({ color: '#ff3030' }), eye = new THREE.Mesh(new THREE.SphereGeometry(1.2, 8, 6), eyeM); eye.position.set(0, 25.8, 5.6); g.add(head, rim, eye);
+    for (let i = 0; i < 3; i++) { const a = i * 2.1, leg = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.6, 28, 6), i % 2 ? body : dark); leg.position.set(Math.cos(a) * 5, 13, Math.sin(a) * 5); leg.rotation.set(Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35); g.add(leg); }
+    const y = heightAt(x, z); g.position.set(x, y, z); g.visible = false; scene.add(g);
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 1, 6, 1, true), new THREE.MeshBasicMaterial({ color: '#ff3a3a', transparent: true, opacity: 0.9, depthWrite: false })); beam.visible = false; scene.add(beam);
+    bu.tris.push({ g, eyeM, beam, x, z, y, mood, state: 'wait', hp: 300, shotT: 2 }); }
+}
+function startBabyUnkhon() {
+  if (bu.stage === 1 || bu.stage === 2) return; bu.stage = 1; bu.hp = BU.health; bu.t = 0;
+  if (!bu.g) bu.g = makeBabyUnkhon(); bu.g.visible = true; bu.g.scale.setScalar(0.01); bu.g.position.set(bu.center.x, 900, bu.center.z);
+  for (const b of bu.beacons) { b.on = false; b.g.visible = true; b.star.material.color.set('#8a7a40'); b.beam.visible = false; }
+  for (const t of bu.tris) { t.state = 'wait'; t.hp = 300; t.g.visible = true; t.g.rotation.set(0, 0, 0); t.g.position.y = t.y; t.eyeM.color.set('#ff3030'); t.beam.visible = false; }
+  if (jack.inSpace) { jack.inSpace = false; jack.pos.set(10, heightAt(10, 30) + 2, 30); jack.vel.set(0, 0, 0); }
+  cine = { kind: 'bunkhon', t: 0, step: -1 }; setCine(true, 'Alright crew... something is coming toward Earth.');
+}
+function nearBeacon() { if (bu.stage !== 2 || jack.inSpace || jack.inSea) return null; return bu.beacons.find(b => !b.on && Math.hypot(jack.pos.x - b.x, jack.pos.z - b.z) < 7) || null; }
+function nearBUTri() { if (bu.stage !== 2 || jack.inSpace || jack.inSea) return null; return bu.tris.find(t => t.state === 'wait' && Math.hypot(jack.pos.x - t.x, jack.pos.z - t.z) < 14) || null; }
+function lightBeacon(b) { b.on = true; b.star.material.color.set('#ffe36a'); b.beam.visible = true; boom(new THREE.Vector3(b.x, b.y + 17, b.z), 4); const n = bu.beacons.filter(b => b.on).length; toast(`⭐ The ${b.name} STAR BEACON is ON! A laser from the stars hits Baby Unkhon! (${n}/3)`, 5); }
+function askTripod(t) {
+  if (t.mood === 'yes') { t.state = 'friend'; t.eyeM.color.set('#3aa0ff'); toast('🔺 The tripod&#39;s eye turns BLUE. It TEAMS UP with you! It fires its lasers at Baby Unkhon.', 6); }
+  else { t.state = 'enemy'; t.eyeM.color.set('#ff0000'); playSiren && playSiren(); vs.ammo = Math.max(vs.ammo, 8); toast('🔺 This tripod says NO and attacks! Your blaster is loaded with ANTIMATTER: fire an antimatter laser at it!', 7); }
+}
+function hitBU(b) {
+  if (bu.stage !== 2) return false; const p = b.mesh.position;
+  for (const t of bu.tris) if (t.state === 'enemy' && Math.hypot(p.x - t.x, p.z - t.z) < 7 && p.y < t.y + 32) { if (b.anti) { t.hp -= b.dmg * 2; boom(p.clone(), 3); if (t.hp <= 0) { t.state = 'dead'; boom(new THREE.Vector3(t.x, t.y + 26, t.z), 10); roarShake = 1; t.g.rotation.z = 1.3; t.g.position.y = t.y + 2; toast('⚛️ ANTIMATTER! The tripod that refused is DOWN. Who cares? We don&#39;t even need it.', 5); } } else if (bu.msgT <= 0) { bu.msgT = 3; toast('Normal shots bounce off. Use ANTIMATTER on it!', 3); } return true; }
+  if (bu.g && p.distanceTo(bu.g.position) < 75 * BU.size) { bu.hp -= b.dmg * 0.05; if (bu.msgT <= 0) { bu.msgT = 4; toast('Your blaster barely tickles it. Turn on the STAR BEACONS (gold dots) and team up with the tripods!', 4); } return true; }
+  return false;
+}
+function updateBabyUnkhon(dt, time) {
+  bu.msgT -= dt;
+  if (bu.stage === 0 && k47.done && started && !cine && !jack.inSpace) { bu.waitT += dt; if (bu.waitT > BU.arrivesAfter) startBabyUnkhon(); }
+  if (!bu.g || !bu.g.visible) return;
+  const G = bu.g; G.rotation.y += dt * 0.15; G.userData.arms.forEach((a, i) => { a.rotation.z = Math.sin(time * 1.5 + i) * 0.12; });
+  if (cine && cine.kind === 'bunkhon') {
+    const T = (cine.t += dt); G.position.y = Math.max(bu.center.y, 900 - T * 90); G.scale.setScalar(Math.min(1, 0.01 + T / 8));
+    const lines = [[3, 'BABY UNKHON! But it is not what you think...'], [6.5, 'It is a GIANT STARFISH. It spits out MOONS, and it wants to EAT THE ENTIRE PLANET!'], [11, 'Don&#39;t be scared. We have a way to defeat it, but you are not gonna like it.'], [15, 'Turn on the 3 STAR BEACONS to shoot it with lasers from the stars. And make friends with the TRIPODS.'], [19.5, 'If they don&#39;t team up with us... we fire an ANTIMATTER laser at them.']];
+    for (const [at, txt] of lines) if (T >= at && cine.step < at) { cine.step = at; setCine(true, txt.replace(/&#39;/g, '’')); if (at === 3) { playRoar(1.2); roarShake = 1.5; } }
+    if (T > 23) { cine = null; setCine(false); bu.stage = 2; G.position.y = bu.center.y; G.scale.setScalar(1); toast('⭐ Find the 3 STAR BEACONS (gold dots) and press E. Walk up to the TRIPODS and press E to ask them to team up!', 9); }
+    return;
+  }
+  if (cine && cine.kind === 'bunkhonend') {
+    const T = (cine.t += dt); G.position.y = bu.center.y - T * 14; G.rotation.x = T * 0.15; if (Math.random() < dt * 4) boom(G.position.clone().add(new THREE.Vector3(rand(-50, 50), rand(-10, 10), rand(-50, 50))), 12);
+    if (T > 4 && cine.step < 4) { cine.step = 4; setCine(true, 'It falls into the sea... the planet is SAFE.'); }
+    if (T > 8 && cine.step < 8) { cine.step = 8; setCine(true, 'The tripods that teamed up stay with us. They will be good in the RED WAR.'); }
+    if (T > 12) { cine = null; setCine(false); G.visible = false; bu.stage = 3; jack.samples += 30; for (const b of bu.beacons) b.beam.visible = false; for (const t of bu.tris) t.beam.visible = false; toast('⭐ BABY UNKHON IS DEFEATED! +30 samples.', 8); }
+    return;
+  }
+  if (bu.stage !== 2) return;
+  G.position.set(bu.center.x + Math.sin(time * 0.1) * 40, bu.center.y + Math.sin(time * 0.7) * 5, bu.center.z + Math.cos(time * 0.1) * 40);
+  // it spits MOONS at Jack
+  if ((bu.moonT -= dt) <= 0 && !jack.dead && !jack.inSpace && !jack.inSea) { bu.moonT = BU.moonEvery; enemyShot(G.position.clone().add(new THREE.Vector3(0, -12, 0)), jack.pos.clone().add(new THREE.Vector3(rand(-6, 6), 0, rand(-6, 6))), 70, '#c8c8c8', 3.5, BU.moonDamage, 25); }
+  // star lasers and tripod friends
+  let dps = 0; const top = G.position;
+  for (const b of bu.beacons) if (b.on) { beamBetween(b.beam, new THREE.Vector3(b.x, b.y + 17, b.z), top); b.beam.material.opacity = 0.6 + Math.sin(time * 20) * 0.25; dps += BU.starLaser; }
+  for (const t of bu.tris) {
+    if (t.state === 'friend') { t.g.rotation.y = Math.atan2(top.x - t.x, top.z - t.z); const on = (time * 1.3 + t.x) % 2 < 1.2; t.beam.visible = on; if (on) { beamBetween(t.beam, new THREE.Vector3(t.x, t.y + 26, t.z), top); dps += BU.tripodLaser * 1.6; } }
+    else t.beam.visible = false;
+    if (t.state === 'enemy' && !jack.dead) { t.g.rotation.y = Math.atan2(jack.pos.x - t.x, jack.pos.z - t.z); if ((t.shotT -= dt) <= 0 && Math.hypot(jack.pos.x - t.x, jack.pos.z - t.z) < 150) { t.shotT = 1.6; enemyShot(new THREE.Vector3(t.x, t.y + 26, t.z), jack.pos.clone().add(new THREE.Vector3(0, 1.5, 0)), 90, '#ff3030', 0.7, 8); } }
+  }
+  bu.hp -= dps * dt;
+  if (bu.hp <= 0) { bu.hp = 0; cine = { kind: 'bunkhonend', t: 0, step: -1 }; setCine(true, 'The star lasers and the tripods hit it all at once... BABY UNKHON IS GOING DOWN!'); playRoar(1.3); roarShake = 2; }
+  else if (bu.msgT <= -6) { bu.msgT = 0; toast(`⭐ Baby Unkhon health: ${Math.round(bu.hp / BU.health * 100)}%`, 2.5); }
+}
+
 // ---------------------------------------------------------------- 4547j: PLANET 4547B and the whole KBS story (Patrick, Dec 13)
 // "Jack heads to 4547B to find the entire KBS storyline. The Ultrapod Prime, Harvester, Attackers, Flame Pod, everything, including his mech."
 const P47 = spaceBodies.find(b => b.id === 'p4547');
@@ -4722,6 +4817,8 @@ function hollowCamera() {
     camera.position.set(jack.pos.x - 12, jack.pos.y + 4, jack.pos.z - 12); camera.lookAt(jack.pos.x + 200, jack.pos.y + (cine.t < 8 ? 120 : 300), jack.pos.z + 200);
   } else if (cine.kind === 'coopermsg') {
     const o = cine.t * 0.1; camera.position.set(jack.pos.x + Math.sin(o) * 9, jack.pos.y + 4, jack.pos.z + Math.cos(o) * 9); camera.lookAt(jack.pos.x, jack.pos.y + 2.2, jack.pos.z);
+  } else if (cine.kind === 'bunkhon' || cine.kind === 'bunkhonend') {
+    const P = bu.g.position; camera.position.set(jack.pos.x, jack.pos.y + 8, jack.pos.z); camera.lookAt(P.x, P.y, P.z);
   } else if (cine.kind === 'p47ship') {
     const a = 0.9 + cine.t * 0.04; camera.position.set(P47.x + 20 + Math.sin(a) * 240, SPACE_Y + 60, P47.z - 20 + Math.cos(a) * 240); camera.lookAt(P47.x + 20, SPACE_Y + 110, P47.z - 20);
   } else if (cine.kind === 'tisuit') {
@@ -5510,6 +5607,8 @@ function action() {
   if (nearAegisBay()) { repairMegaMech(); return; }
   if (nearTiSuit()) { takeTiSuit(); return; }
   { const w = nearWreck47(); if (w) { readWreck47(w); return; } }
+  { const b = nearBeacon(); if (b) { lightBeacon(b); return; } }
+  { const t = nearBUTri(); if (t) { askTripod(t); return; } }
   if (nearTiBook()) { readTiBook(); return; }
   if (nearShatterdome()) { useShatterdome(); return; }
   { const ft = nearFactoryDoor(); if (ft) { enterFactory(ft); return; } }
@@ -5893,6 +5992,7 @@ function updateBolts(dt) {
     if (!hit) hit = hitFire(b);
     if (!hit) hit = hitHive(b);
     if (!hit) hit = hitVenture(b);
+    if (!hit) hit = hitBU(b);
     if (!hit) hit = hitCooper(b);
     if (!hit) for (const t of tripods) if (!t.dead && b.mesh.position.distanceTo(t.headPos) < 7) { hit = true; damageTripod(t, b.dmg); }
     if (!hit) for (const c of crawlers) if (!c.dead && b.mesh.position.distanceTo(tmp.set(c.pos.x, c.pos.y + c.h * 0.5, c.pos.z)) < c.r + 1) { hit = true; damageCrawler(c, b.dmg); break; }
@@ -5930,6 +6030,8 @@ function updateHUD() {
     if (launching) { $('prompt').textContent = ''; } else {
     if (jack.inSea) p = seaPrompt();
     else if (nearOutpost() && !piloting && !riding && !rodeo) { const o = nearOutpost(); p = o.built ? `🏕️ ${o.name} Outpost · Press E (✋) for FAST TRAVEL 🗺️` : `Press E (✋) to build an OUTPOST here (${OUTP.buildCost} ore) 🏕️`; }
+    else if (nearBeacon()) p = `⭐ Press E (✋) to turn on the ${nearBeacon().name} STAR BEACON`;
+    else if (nearBUTri()) p = '🔺 Press E (✋) to ask the tripod to TEAM UP';
     else if (nearWreck47()) p = `📜 Press E (✋) to look at the wreck of ${nearWreck47().name.replace('&#39;', '’')}`;
     else if (nearTiSuit()) p = '🛡️ Press E (✋) to take the TITANIUM SUIT';
     else if (nearTiBook()) p = '📕 Press E (✋) to read the little book';
@@ -5987,6 +6089,7 @@ function updateHUD() {
   for (const t of tripods) if (!t.dead && Math.hypot(t.pos.x - jack.pos.x, t.pos.z - jack.pos.z) < 160) dot(t.pos.x, t.pos.z, '#ff2a2a', 6);
   if (hive.state !== 'none' && hive.state !== 'done') { dot(hive.pos.x, hive.pos.z, '#c02060', 9); dot(VOLCANO.x, VOLCANO.z, '#ff8a1a', 6); }
   if (cp.stage >= 1 && cp.stage < 3) dot(cp.x, cp.z, '#ff3a3a', 8);
+  if (bu.stage === 2) { dot(bu.g.position.x, bu.g.position.z, BU.color, 10); for (const b of bu.beacons) if (!b.on) dot(b.x, b.z, '#ffd23a', 6); for (const t of bu.tris) if (t.state === 'wait' || t.state === 'enemy') dot(t.x, t.z, t.state === 'enemy' ? '#ff2a2a' : '#ff9a6a', 5); }
   if (vs.stage === 2) { for (const v of vs.ships) if (!v.dead) dot(v.pos.x, v.pos.z, '#ffffff', 8); for (const c of vs.cells) dot(c.position.x, c.position.z, '#d08aff', 4); }
   if (fm.stage === 0) dot(fm.camp.x, fm.camp.z, '#ffdd33', 5);
   for (const p of megaParts) if (p.g.visible) dot(p.x, p.z, '#40e0ff', 6);
@@ -6057,7 +6160,7 @@ function loop() {
     updateRaid(dt, time);
     updateShots(dt);
     updateSpace(dt, time);
-    updateWeather(dt, time); updateTitanium(dt); update47(dt); update47Cine(dt);
+    updateWeather(dt, time); updateTitanium(dt); update47(dt); update47Cine(dt); updateBabyUnkhon(dt, time);
     updateMegaMission(dt, time);
     updateHive(dt, time);
     updateCooper(dt, time);
@@ -6106,6 +6209,7 @@ const SUMMONS = [
   ['🐙 THE WALKING HIVE comes out of the sea', () => null, () => { if (hive.state !== 'none' && hive.state !== 'done') return; hive.state = 'none'; summonHive(); }],
   ['📡 COOPER&#39;S MESSAGE (crashed Planet Ship)', () => null, () => { if (!cp.stage) cooperMessage(); }],
   ['📡 Go to the crashed Planet Ship', () => null, () => { if (!cp.stage) { cp.stage = 1; } jack.pos.set(cp.x + 90, heightAt(cp.x + 90, cp.z) + 2, cp.z); }],
+  ['⭐ BABY UNKHON arrives (giant starfish)', () => null, () => startBabyUnkhon()],
   ['🌋 Go to PLANET 4547B (4547j)', () => null, () => { jack.inSpace = true; jack.pos.set(P47.x - 40, SPACE_Y + 20, P47.z + 40); jack.vel.set(0, 0, 0); }],
   ['🛡️ Get the TITANIUM SUIT', () => null, () => { if (!tis.have) { if (cp.stage < 3) cp.stage = 3; jack.pos.set(tis.stand.position.x + 3, heightAt(tis.stand.position.x + 3, tis.stand.position.z + 3), tis.stand.position.z + 3); takeTiSuit(); } }],
   ['🚀 THE VENTURE STARS land (Chapter 48)', () => null, () => { if (vs.stage === 0 || vs.stage === 3) { vs.stage = 0; startVenture(); } }],
@@ -6168,7 +6272,7 @@ function saveGame() {
       babyEaten: baby.eaten, babyTamed: baby.tamed, soldiers: soldiers.length, armyMode, tamedTitans: titans.filter(t => t.tamed).length, aquarium: [...aquarium.caught],
       survivors: survivors.map(sv => sv.state === 'home' || sv.state === 'island' ? sv.state : 'hiding'),
       facts: FACTS.slice(0, factsKnown).map(f => [f.title, f.text]),
-      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, cooper: cp.stage, titanium: [tis.have, tis.book], k47: [...k47.found], venture: vs.stage === 3, hiveDone: hive.state === 'done', fireMech: fm.stage, mega: [mm.stage, [...mm.have]], myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
+      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, cooper: cp.stage, titanium: [tis.have, tis.book], k47: [...k47.found], babyUnkhon: bu.stage === 3, venture: vs.stage === 3, hiveDone: hive.state === 'done', fireMech: fm.stage, mega: [mm.stage, [...mm.have]], myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (e) { /* saving isn't allowed here; the game still works */ }
@@ -6203,6 +6307,7 @@ function applySave(d) {
   if (d.hiveDone) hive.state = 'done';
   if (d.cooper) cooperLoad(d.cooper);
   if (d.k47) load47(d.k47);
+  if (d.babyUnkhon) { bu.stage = 3; bu.waitT = 0; }
   if (d.titanium) { if (d.titanium[0]) wearTitanium(); if (d.titanium[1]) { tis.book = true; tis.bookOnly.visible = false; } }
   if (d.venture) vs.stage = 3;
   if (d.mega) megaLoad(d.mega);

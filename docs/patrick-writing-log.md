@@ -61,3 +61,10 @@ Earlier detail: "They find it the Shoot. With that, the player has the ability t
 ## 2026-12-13 — 4547j (Planet 4547B)
 "Jack heads to 4547B to find the entire KBS storyline. The Ultrapod Prime, Harvester, Attackers, Flame Pod, everything, including his mech."
 Earlier details: "They are on it they find all of KBs s storyline with the utra pod prime and the ha ester and" / "KBs story" (find the wrecks and learn the story) / "The update is called 4547j"
+
+## 2026-12-13 — Baby Unkhon
+"Alright crew, maybe I'm calling is spitting out moons. Well, wait, moons. They were back in Operation KBS. So, the giant storefish is coming to eat the entire planet. But don't be scared. We have a way to defeat it, but you're not gonna like it. We need to shoot it with lasers from different stores, and we're probably gonna need to make friends with the tripods, and that's gonna be hard. But if they don't team up with us, then we'll just fire an antimatter laser at them. Who cares? We don't even need them. It'll be good in the Red War."
+Earlier details: "And then comes baby unkhon" / "It's from kbs" / "Well it's not what you think it's a gient star fish" / "It spits a awake 🌓" / "Shoots"
+
+## 2026-12-13 — Planet 4547G
+"Alright crew, we're picking up signals from 4547G. And that's bad news, because 4547G is the deadliest planet in the entire universe. Those scroll stalkers and evil stores else. So, the last planet ship we sent there, it didn't even crash. It was smashed to an oblivion. And no response. All of its gear and armor was destroyed. But for some reason they sent us to go there. But also, this is a risk. So, take this easy, pilots. Don't mess up, and let's go."
