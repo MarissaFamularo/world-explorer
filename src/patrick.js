@@ -301,3 +301,16 @@ export const CITADEL = {
   elites: 3,             // elite soldiers who go inside with Jack
   eliteDamage: 4,        // how hard each elite's shot hits the monster
 };
+
+// STARZILLA: a crossover from Patrick's old game KBS (Kaiju Battle Simulator)! (Dec 13)
+// He saw Cooper and the other pilots get destroyed. He wakes up in THIS world, angry... then he sees Jack,
+// who used to be a pilot, and roars in happiness. He turns from a DESTROYER into a PROTECTOR.
+export const STARZILLA = {
+  name: 'STARZILLA',
+  starColor: '#ffe14a',     // starlight in his mouth and eyes (same as KBS)
+  plateColor: '#b07dff',    // his jagged crystal plates (same as KBS)
+  size: 2,                  // same as KBS
+  arrivesAfter: 45,         // seconds after the Citadel is built
+  breathDamage: 90,         // COSMIC BREATH damage per second
+  breathRange: 140,         // how far his breath reaches
+};

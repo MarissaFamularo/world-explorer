@@ -3,7 +3,7 @@
 // researches them back at camp, and builds better tech.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL } from './patrick.js';
+import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR } from './patrick.js';
 
 // ---------------------------------------------------------------- setup
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -2482,7 +2482,7 @@ function updateHaven(dt, time) {
   updateVault(dt, time);
   updateApe(dt, time);
   updateFuture(dt, time);
-  updateFallout(dt, time); updateKiriEggs(time); updateMars(dt, time); updateCitadel(dt, time);
+  updateFallout(dt, time); updateKiriEggs(time); updateMars(dt, time); updateCitadel(dt, time); updateStarzilla(dt, time); starzillaTimer(dt);
   if (!story.evacuated || havenState.safe) return;
   if (havenState.warn < 0 && !havenState.destroyed && pz.target !== 'haven' && !creative && (pz.state === 'away' || pz.state === 'frozen') && jack.pos.x > 2400 && !pelFlight) {
     havenState.t += dt;
@@ -3450,6 +3450,114 @@ function updateCitadel(dt, time) {
     if (jack.dead) { insideFactory = null; monster.room.visible = false; }
   }
 }
+// ---------------------------------------------------------------- STARZILLA (crossover from Patrick's KBS game, Dec 13)
+const star = { g: new THREE.Group(), pos: new THREE.Vector3(), yaw: 0, k: STAR.size, friend: false, walkT: 0, breathT: 0, cool: 3, target: null, plates: [], legs: [] };
+{
+  const g = new THREE.Group(); star.body = g; star.g.add(g);
+  const skin = new THREE.MeshLambertMaterial({ color: '#1a2550', flatShading: true }), belly = new THREE.MeshLambertMaterial({ color: '#2c3a70', flatShading: true });
+  const plateM = new THREE.MeshLambertMaterial({ color: STAR.plateColor, emissive: STAR.plateColor, emissiveIntensity: 0.25, flatShading: true }); star.plateM = plateM;
+  const speckM = new THREE.MeshBasicMaterial({ color: '#ffffff' }), eyeM = new THREE.MeshBasicMaterial({ color: STAR.starColor });
+  const torso = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), skin); torso.scale.set(5, 7.5, 5); torso.position.set(0, 15, 0); torso.rotation.x = 0.25; g.add(torso);
+  const bel = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), belly); bel.scale.set(3.6, 6, 2); bel.position.set(0, 14, 2.6); bel.rotation.x = 0.25; g.add(bel);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 3.2, 6, 10), skin); neck.position.set(0, 23, 2.2); neck.rotation.x = 0.4; g.add(neck);
+  const head = new THREE.Group(); head.position.set(0, 26.5, 4);
+  const skull = new THREE.Mesh(new THREE.BoxGeometry(4.2, 3.6, 5), skin); head.add(skull);
+  const snout = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.2, 4), skin); snout.position.set(0, -0.6, 4); head.add(snout);
+  const mouth = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.5, 3.6), new THREE.MeshBasicMaterial({ color: STAR.starColor })); mouth.position.set(0, -1.6, 4.2); head.add(mouth); star.mouth = mouth;
+  for (const sx of [-1.4, 1.4]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.55, 8, 6), eyeM); e.position.set(sx, 0.7, 2.4); head.add(e); }
+  g.add(head); star.head = head;
+  for (const sx of [-1, 1]) {
+    const leg = new THREE.Group(); leg.position.set(sx * 3.2, 10, -0.5);
+    const th = new THREE.Mesh(new THREE.CylinderGeometry(2, 1.6, 8, 8), skin); th.position.y = -3.5; leg.add(th);
+    const ft = new THREE.Mesh(new THREE.BoxGeometry(3, 1.4, 4.4), skin); ft.position.set(0, -8.6, 1); leg.add(ft);
+    g.add(leg); star.legs.push(leg);
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.6, 5, 6), skin); arm.position.set(sx * 4.2, 17, 3); arm.rotation.x = -0.8; g.add(arm);
+  }
+  // tail
+  for (let i = 0; i < 7; i++) { const r = 3 - i * 0.38, seg = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), skin); seg.scale.z = 1.6; seg.position.set(0, 8 - i * 0.9, -5 - i * 3.4); g.add(seg);
+    const pl = new THREE.Mesh(new THREE.ConeGeometry(0.9 * r / 2.2 + 0.4, 2.4 * r / 2.2 + 0.8, 4), plateM); pl.position.set(0, 8 - i * 0.9 + r + 0.6, -5 - i * 3.4); pl.rotation.y = 0.8; g.add(pl); star.plates.push(pl); }
+  // jagged crystal plates down his back (3 rows, "custom, not normal")
+  for (let i = 0; i < 7; i++) for (const sx of [-1.1, 0, 1.1]) { const h = (sx === 0 ? 4.4 : 2.8) * (1 - Math.abs(i - 2.5) * 0.12);
+    const pl = new THREE.Mesh(new THREE.ConeGeometry(sx === 0 ? 1.2 : 0.8, h, 4), plateM); pl.position.set(sx, 21 - i * 2, -3.2 - i * 0.55 + (sx === 0 ? 0 : 0.6)); pl.rotation.set(-0.35, 0.8, sx * 0.25); g.add(pl); star.plates.push(pl); }
+  // little white stars on his skin
+  for (let i = 0; i < 60; i++) { const sp = new THREE.Mesh(new THREE.SphereGeometry(rand(0.12, 0.25), 5, 4), speckM); const a = rand(0, Math.PI * 2), y = rand(8, 22); sp.position.set(Math.sin(a) * 4.9 * Math.sqrt(Math.max(0.1, 1 - ((y - 15) / 7.5) ** 2)), y, Math.cos(a) * 4.9 * Math.sqrt(Math.max(0.1, 1 - ((y - 15) / 7.5) ** 2))); g.add(sp); }
+  // cosmic breath beam
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 2.2, 1, 10, 1, true), new THREE.MeshBasicMaterial({ color: STAR.starColor, transparent: true, opacity: 0.85, depthWrite: false })); beam.visible = false; scene.add(beam); star.beam = beam;
+  star.g.scale.setScalar(STAR.size * 0.9); star.g.visible = false; scene.add(star.g);
+}
+// the memory: Cooper and the pilots, in another reality
+const memoryG = new THREE.Group(); memoryG.visible = false; scene.add(memoryG);
+{
+  const mm = new THREE.MeshLambertMaterial({ color: '#5a6470', flatShading: true }), mf = new THREE.MeshBasicMaterial({ color: '#ff6a2a' });
+  for (let i = 0; i < 3; i++) { const w = new THREE.Group(); const b = new THREE.Mesh(new THREE.BoxGeometry(6, 8, 4), mm); b.position.y = 3; b.rotation.z = 1.2; w.add(b); const h = new THREE.Mesh(new THREE.BoxGeometry(3, 3, 3), mm); h.position.set(6, 2, 0); w.add(h); const f = new THREE.Mesh(new THREE.SphereGeometry(1.8, 8, 6), mf); f.position.set(1, 6, 0); w.add(f); w.position.set(-25 + i * 25, 0, 30 + (i % 2) * 12); w.rotation.y = i; memoryG.add(w); }
+}
+function startStarzilla() {
+  if (story.starzilla) return; story.starzilla = true;
+  if (piloting) exitMech(); if (riding) dismount();
+  const a = camYaw + Math.PI, x = jack.pos.x + Math.sin(a) * 90, z = jack.pos.z + Math.cos(a) * 90;
+  star.pos.set(x, heightAt(x, z), z); star.yaw = Math.atan2(jack.pos.x - x, jack.pos.z - z); star.g.visible = true;
+  memoryG.position.set(x, star.pos.y, z); memoryG.rotation.y = star.yaw;
+  cine = { kind: 'starzilla', t: 0, stage: 'memory' }; star.lying = 1;
+  fader.style.background = '#0a0f30'; fader.style.opacity = 0.55; memoryG.visible = true;
+  setCine(true, 'In another reality... STARZILLA watched COOPER and the other pilots get destroyed.');
+}
+function starBreath(target, dt) {
+  const from = star.mouth.getWorldPosition(new THREE.Vector3()), to = target.clone(), len = from.distanceTo(to);
+  star.beam.visible = true; star.beam.scale.set(1, len, 1); star.beam.position.copy(from).add(to).multiplyScalar(0.5);
+  star.beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize());
+}
+function updateStarzilla(dt, time) {
+  if (!star.g.visible) return;
+  star.beam.visible = false;
+  const S = star;
+  // the cut scene
+  if (cine && cine.kind === 'starzilla') {
+    const T = (cine.t += dt);
+    if (T < 5) { star.body.rotation.z = 1.4; star.body.position.y = -5; }
+    if (T > 5 && cine.stage === 'memory') { cine.stage = 'wake'; memoryG.visible = false; fader.style.opacity = 0; setCine(true, 'The thing that did it is long gone. Starzilla WAKES UP in a new world... and he is NOT happy.'); }
+    if (cine.stage === 'wake') { const k = Math.min(1, (T - 5) / 3); star.body.rotation.z = 1.4 * (1 - k); star.body.position.y = -5 * (1 - k); }
+    if (T > 8.5 && !cine.r1) { cine.r1 = true; playRoar(1); roarShake = 3; star.plateM.emissiveIntensity = 1.2; }
+    if (T > 11.5 && cine.stage === 'wake') { cine.stage = 'jack'; S.yaw = Math.atan2(jack.pos.x - S.pos.x, jack.pos.z - S.pos.z); setCine(true, 'Then he sees JACK... Jack used to be a PILOT! Starzilla remembers him.'); }
+    if (T > 15.5 && !cine.r2) { cine.r2 = true; playRoar(0.8); setCine(true, 'Starzilla ROARS IN HAPPINESS! From a DESTROYER... into a PROTECTOR. ⭐'); }
+    if (cine.r2 && T < 19) { star.head.rotation.x = -0.6; starBreath(new THREE.Vector3(S.pos.x + Math.sin(S.yaw) * 10, S.pos.y + 200, S.pos.z + Math.cos(S.yaw) * 10), dt); }
+    if (T > 20) {
+      cine = null; setCine(false); fader.style.background = '#e8c8ff'; star.head.rotation.x = 0; star.friend = true; star.plateM.emissiveIntensity = 0.25;
+      toast(`⭐🦎 <b>${STAR.name}</b> from KBS is on YOUR side now! He follows you and blasts wild titans with his <b>COSMIC BREATH</b>.`, 9);
+      if (!seenDeep.has('starzilla')) { seenDeep.add('starzilla'); FACTS.push({ title: '⭐ Starzilla (from KBS)', text: 'Starzilla came from Patrick&#39;s other game, Kaiju Battle Simulator. When a character from one game shows up in another, it is called a <b>crossover</b>. His breath is made of starlight. Real starlight can be very old: light from some stars left them thousands of years ago, so you see the star as it was back then.' }); factsKnown = FACTS.length; }
+    }
+    S.g.position.copy(S.pos); S.g.rotation.y = S.yaw;
+    return;
+  }
+  if (!S.friend) return;
+  // follow Jack
+  const dj = Math.hypot(jack.pos.x - S.pos.x, jack.pos.z - S.pos.z);
+  const away = jack.inSpace || jack.inSea || inFactoryAt(jack.pos.x, jack.pos.z);
+  if (!away && dj > 400) { S.pos.set(jack.pos.x - 45, 0, jack.pos.z - 45); toast(`⭐ ${STAR.name} came with you!`, 2); }
+  let goal = null, speed = 0;
+  if (!away && dj > 50) { goal = jack.pos; speed = dj > 120 ? 30 : 16; }
+  // protect: find a wild titan nearby
+  S.cool -= dt;
+  if (!S.target || S.target.dead || S.target.tamed || Math.hypot(S.target.pos.x - S.pos.x, S.target.pos.z - S.pos.z) > STAR.breathRange * 1.3) {
+    S.target = null; let bd = STAR.breathRange;
+    for (const t of titans) if (!t.dead && !t.tamed && !t.fossil && !(t.riseT > 0)) { const d = Math.hypot(t.pos.x - S.pos.x, t.pos.z - S.pos.z); if (d < bd) { bd = d; S.target = t; } }
+  }
+  if (S.target) {
+    const t = S.target, d = Math.hypot(t.pos.x - S.pos.x, t.pos.z - S.pos.z);
+    goal = t.pos; speed = d > 70 ? 20 : 0;
+    if (S.cool <= 0 && d < STAR.breathRange) { S.breathT += dt; star.plateM.emissiveIntensity = Math.min(1.5, 0.25 + S.breathT * 1.2);
+      if (S.breathT > 1) { starBreath(new THREE.Vector3(t.pos.x, t.pos.y + 8, t.pos.z), dt); t.health -= STAR.breathDamage * dt; if (t.state === 'wander') { t.state = 'chase'; t.stateT = 0; }
+        if (t.health <= 0 && !t.dead) { t.dead = true; t.deadT = 0; t.beam.visible = false; toast(`⭐ ${STAR.name} beat a titan with his COSMIC BREATH!`, 3); }
+        if (S.breathT > 3.5) { S.breathT = 0; S.cool = 3; star.plateM.emissiveIntensity = 0.25; } }
+    }
+  } else { S.breathT = 0; star.plateM.emissiveIntensity = Math.max(0.25, star.plateM.emissiveIntensity - dt); }
+  if (goal) { const want = Math.atan2(goal.x - S.pos.x, goal.z - S.pos.z); let df = want - S.yaw; df = Math.atan2(Math.sin(df), Math.cos(df)); S.yaw += Math.sign(df) * Math.min(Math.abs(df), dt * 1.5); }
+  if (speed > 0) { S.pos.x += Math.sin(S.yaw) * speed * dt; S.pos.z += Math.cos(S.yaw) * speed * dt; S.walkT += dt * speed * 0.12; keepOnLand(S.pos, 1000); }
+  S.pos.y = heightAt(S.pos.x, S.pos.z);
+  S.legs.forEach((l, i) => { l.rotation.x = speed > 0 ? Math.sin(S.walkT + i * Math.PI) * 0.4 : 0; });
+  S.g.position.set(S.pos.x, S.pos.y + (speed > 0 ? Math.abs(Math.sin(S.walkT)) * 0.6 : 0), S.pos.z); S.g.rotation.y = S.yaw;
+}
+// he arrives during the Calling Titans update
+function starzillaTimer(dt) { if (story.citadel && !story.starzilla) { story.starT = (story.starT ?? STAR.arrivesAfter) - dt; if (story.starT <= 0 && !cine && !insideFactory && !jack.inSpace && !jack.inSea) startStarzilla(); } }
 function inBunker() { return bunkers.find(b => b.g.visible && Math.hypot(jack.pos.x - b.x, jack.pos.z - b.z) < FALLOUT.bunkerRadius) || null; }
 function updateFallout(dt, time) {
   if (story.falloutT > 0) { story.falloutT -= dt; if (story.falloutT <= 0) startFallout(); }
@@ -3489,6 +3597,10 @@ function hollowCamera() {
     const dx = Math.sin(b.g.rotation.y), dz = Math.cos(b.g.rotation.y), push = 6 + T * 5;
     camera.position.set(b.x + dx * push, heightAt(b.x, b.z) + 3 + T * 1.5, b.z + dz * push);
     camera.lookAt(b.x + dx * (push + 60), heightAt(b.x, b.z) + 4, b.z + dz * (push + 60));
+  } else if (cine.kind === 'starzilla') {
+    const S = star, T = cine.t, sh = roarShake > 0 ? rand(-1, 1) : 0;
+    if (cine.stage === 'jack') { const a = S.yaw + 1.2; camera.position.set(jack.pos.x + Math.sin(a) * 30 + sh, jack.pos.y + 14, jack.pos.z + Math.cos(a) * 30); camera.lookAt((jack.pos.x + S.pos.x) / 2, S.pos.y + 20, (jack.pos.z + S.pos.z) / 2); }
+    else { const a = S.yaw + 0.5 + T * 0.04; camera.position.set(S.pos.x + Math.sin(a) * 95 + sh, S.pos.y + 30 + sh, S.pos.z + Math.cos(a) * 95); camera.lookAt(S.pos.x, S.pos.y + 22 * S.k, S.pos.z); }
   } else if (cine.kind === 'mars') {
     const M = marsBody, T = cine.t, sh = roarShake > 0 ? rand(-2, 2) : 0;
     camera.position.set(M.x - 60 + T * 4 + sh, SPACE_Y + 160 + sh, M.z + 520 - T * 6);
@@ -4783,6 +4895,7 @@ const SUMMONS = [
   ['🧬 TITAN LINK: become Plasmazilla!', () => null, () => startLink()],
   ['⏩ Jump to the FUTURE (Jack is 22)', () => null, () => { if (!story.future) { story.futureT = 0.1; } }],
   ['🦖 New titans rise!', () => null, () => { if (!story.wasteland) makeWasteland(); story.newTitans = false; raiseNewTitans(); }],
+  ['⭐ STARZILLA arrives (from KBS)', () => null, () => { story.starzilla = false; star.friend = false; startStarzilla(); }],
   ['🏰 The CITADEL + factory titans', () => null, () => { if (!story.wasteland) makeWasteland(); if (!story.newTitans) raiseNewTitans(true); story.citadel = false; startCitadel(); }],
   ['🏭 Go inside a factory titan', () => null, () => { if (!story.citadel) startCitadel(true); const f = factories.find(f => !f.dead); if (f) enterFactory(f); }],
   ['🚀 Go to MARS (revenge!)', () => null, () => { if (!jack.inSpace) { jack.inSpace = true; } jack.pos.set(marsBody.x + 110, SPACE_Y + 20, marsBody.z + 40); jack.vel.set(0, 0, 0); }],
@@ -4840,7 +4953,7 @@ function saveGame() {
       babyEaten: baby.eaten, babyTamed: baby.tamed, soldiers: soldiers.length, armyMode, tamedTitans: titans.filter(t => t.tamed).length, aquarium: [...aquarium.caught],
       survivors: survivors.map(sv => sv.state === 'home' || sv.state === 'island' ? sv.state : 'hiding'),
       facts: FACTS.slice(0, factsKnown).map(f => [f.title, f.text]),
-      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, marsDone: !!story.marsDone, citadel: !!story.citadel, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
+      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (e) { /* saving isn't allowed here; the game still works */ }
@@ -4871,6 +4984,7 @@ function applySave(d) {
   if (d.babyKiris) hatchBabyKiris(true);
   if (d.marsDone) destroyMars(true);
   if (d.citadel) startCitadel(true, d.factoriesLeft);
+  if (d.starzilla) { story.starzilla = true; star.friend = true; star.g.visible = true; star.pos.set(jack.pos.x - 40, 0, jack.pos.z - 40); }
   if (d.ape) { ape.friend = d.ape[0]; if (d.ape[1]) attachPowerhouse(true); }
   if (d.techs) { if (d.techs[0]) grabTech(techItems[0], true); if (d.techs[1]) grabTech(techItems[1], true); }
   if (d.evacuated) { story.evacuated = true; story.eruptT = -1; parkPelican(d.pelicanAt || 'island'); buildIslandCity(); if (d.fell) dropHaven(); }

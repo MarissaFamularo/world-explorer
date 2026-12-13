@@ -203,3 +203,10 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - 3 ELITE soldiers (black armor, red visors) go inside with Jack and shoot the three-legged monster too. If Jack waits, the elites can win, but it takes a long time.
 - Numbers in patrick.js CITADEL (alarmDistance, jets, elites, eliteDamage).
 - During the ALARM the factory titan CALLS for help: it roars and makes titans faster. Called titans protect it AND head for the Citadel (Patrick: "Both").
+
+## STARZILLA (crossover from Patrick's KBS game, Dec 13)
+- 45 seconds after the Citadel is built, a cut scene: in another reality, Starzilla watches Cooper and the other pilots get destroyed (dark blue memory, burning mech wrecks). The thing that did it is long gone.
+- He wakes up in this world, angry: his purple crystal plates glow and he ROARS. Then he sees Jack, who used to be a pilot, and roars in happiness, breathing starlight into the sky.
+- From destroyer to protector: he follows Jack and blasts wild titans with COSMIC BREATH (his plates light up first, same as KBS).
+- Look matches KBS: dark cosmic blue with little white stars, jagged purple crystal plates, gold starlight mouth and eyes, size 2.
+- Numbers in patrick.js STARZILLA. Creative: "STARZILLA arrives (from KBS)".

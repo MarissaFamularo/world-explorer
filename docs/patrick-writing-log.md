@@ -12,3 +12,9 @@ Earlier answers in the same conversation: the factory titans are evil and make m
 
 ## 2026-12-13 (Calling Titans)
 "And it’s calling titans" / "Wait no it’s called the update is calling titans" / (do the called titans protect the factory titan or attack the Citadel?) "Both"
+
+## 2026-12-13 (Starzilla crossover from KBS)
+"Starzilla sees the pilots die and then Starzilla wakes up and jack was a pilot and Starzilla roars in happiness"
+
+Earlier answers: "Starzilla a new monster throm KBs defeating Unkhon my old game he is risking in this game and he is not happy" / "He saw cooper and the Ofer pilots get detroyded but the fing that killed them is long gone" / "Jack used to be an old pilot and Starzilla roars in happiness"
+"He turns throm a destroyers into pertecters"
