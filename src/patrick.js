@@ -332,3 +332,18 @@ export const TRI_ZONES = {
   laserDamage2: 30,     // your tripod's LASERS (when you control it)
   cageSeconds: 12,      // CAGE: how long a caged titan is stuck
 };
+
+// FIRE MECHS (Patrick, Dec 13): a pilot was killed in the fallout inside a FIRE MECH. Its pilot is a SKELETON now.
+// The RED INFECTION is still on Earth. It corrupts animals. Talk to the FIRST SURVIVORS to start the campaign.
+// There is more than one fire mech, and it ends with them starting a WAR... TO BE CONTINUED.
+export const FIRE_MECHS = {
+  infectedAnimals: 6,   // how many red infected animals to beat first
+  animalHealth: 80,     // how tough an infected animal is
+  animalDamage: 5,      // how much an infected animal's bite hurts Jack
+  mechs: 3,             // how many fire mechs you fight
+  mechHealth: 500,      // how tough a fire mech is
+  fireDamage: 8,        // how much a fireball hurts Jack
+  infectEvery: 20,      // seconds between a fire mech turning another animal red
+  warMechs: 10,         // how many fire mechs march out at the end
+  warTitle: 'THE RED WAR', // the big words at the end
+};

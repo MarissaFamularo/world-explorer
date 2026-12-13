@@ -3,7 +3,7 @@
 // researches them back at camp, and builds better tech.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRI_ZONES as TZ } from './patrick.js';
+import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRI_ZONES as TZ, FIRE_MECHS as FM } from './patrick.js';
 
 // ---------------------------------------------------------------- setup
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -2482,7 +2482,7 @@ function updateHaven(dt, time) {
   updateVault(dt, time);
   updateApe(dt, time);
   updateFuture(dt, time);
-  updateFallout(dt, time); updateKiriEggs(time); updateMars(dt, time); updateCitadel(dt, time); updateStarzilla(dt, time); starzillaTimer(dt); updateBuild(dt); updateTriZones(dt, time);
+  updateFallout(dt, time); updateKiriEggs(time); updateMars(dt, time); updateCitadel(dt, time); updateStarzilla(dt, time); starzillaTimer(dt); updateBuild(dt); updateTriZones(dt, time); updateFireMechs(dt, time);
   if (!story.evacuated || havenState.safe) return;
   if (havenState.warn < 0 && !havenState.destroyed && pz.target !== 'haven' && !creative && (pz.state === 'away' || pz.state === 'frozen') && jack.pos.x > 2400 && !pelFlight) {
     havenState.t += dt;
@@ -3895,6 +3895,134 @@ function updateFallout(dt, time) {
   const col = jack.rad > 80 ? '#ff4040' : jack.rad > 50 ? '#ffb000' : '#9dff6a';
   radBar.innerHTML = `☢️ RADIATION <span style="display:inline-block;width:150px;height:12px;background:#0008;border-radius:6px;vertical-align:middle;overflow:hidden"><span style="display:block;height:100%;width:${jack.rad}%;background:${col}"></span></span> ${bunker ? '🛡️ SAFE in the ' + bunker.name + ' bunker' : jack.rad >= 100 ? '🤢 GET TO A BUNKER!' : ''} <span style="opacity:.7">(fallout ends in ${Math.ceil(story.falloutLeft)}s)</span>`;
 }
+
+// ---------------------------------------------------------------- FIRE MECHS (Patrick, Dec 13)
+// A pilot died in the fallout inside a FIRE MECH. The pilot is a skeleton now, and the RED INFECTION corrupts animals.
+const fm = { stage: 0, camp: null, animals: [], mechs: [], war: [], infectT: 0, left: 0 };
+{
+  let cx = 120, cz = -90;
+  for (let a = 0; a < 40; a++) { const x = Math.round(Math.cos(a * 0.6) * 130), z = Math.round(Math.sin(a * 0.6) * 130); if (biomeAt(x, z) === 'plains') { cx = x; cz = z; break; } }
+  const g = new THREE.Group(), L = c => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
+  const tent = new THREE.Mesh(new THREE.ConeGeometry(4, 4, 4), L('#7a6a4a')); tent.position.set(-4, 2, -3); tent.rotation.y = Math.PI / 4; g.add(tent);
+  const logs = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 0.5, 8), L('#4a3020')); logs.position.y = 0.25; g.add(logs);
+  const fire = new THREE.Mesh(new THREE.ConeGeometry(0.9, 2, 6), new THREE.MeshBasicMaterial({ color: '#ff8a20' })); fire.position.y = 1.3; g.add(fire);
+  const people = [];
+  for (let i = 0; i < 3; i++) { const a = i * 2.1 + 0.5, pp = new THREE.Group(); const b = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.6, 1.8, 8), L(['#3a6ea5', '#8a4a3a', '#5a7a3a'][i])); b.position.y = 0.9; const h = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 6), L('#e0b48a')); h.position.y = 2.2; pp.add(b, h); pp.position.set(Math.sin(a) * 3.5, 0, Math.cos(a) * 3.5); pp.rotation.y = a + Math.PI; g.add(pp); people.push(pp); }
+  const mark = new THREE.Mesh(new THREE.OctahedronGeometry(0.8), new THREE.MeshBasicMaterial({ color: '#ffdd33' })); mark.position.y = 6; g.add(mark);
+  g.position.set(cx, heightAt(cx, cz), cz); scene.add(g);
+  fm.camp = { g, x: cx, z: cz, fire, mark, people };
+}
+function nearFirstCamp() { return !jack.inSpace && !jack.inSea && Math.hypot(jack.pos.x - fm.camp.x, jack.pos.z - fm.camp.z) < 10; }
+const FM_TALK = ['FIRST SURVIVORS: We were the first people to survive the fallout.', 'During the fallout, a pilot was killed inside a FIRE MECH.', 'Now its pilot is a SKELETON... and the RED INFECTION is still on Earth.', 'It corrupts the animals and turns them red. And there is more than ONE fire mech.', 'Please, Jack. Stop the infected animals first, then find the fire mechs.'];
+function talkFirstSurvivors() {
+  if (fm.stage === 0) { cine = { kind: 'fmtalk', t: 0, line: -1 }; setCine(true, FM_TALK[0]); return; }
+  if (fm.stage === 1) toast(`🧑 "The red animals are still out there. ${fm.animals.filter(a => !a.dead).length} left!" (red dots on the radar)`, 4);
+  else if (fm.stage === 2) toast(`🧑 "The FIRE MECHS are coming! ${fm.mechs.filter(m => !m.dead).length} left!"`, 4);
+  else toast('🧑 "The fire mechs started a war... we need to get ready. To be continued."', 4);
+}
+function makeInfected(x, z) {
+  const g = new THREE.Group(), L = (c, e) => new THREE.MeshLambertMaterial({ color: c, emissive: e || '#000000', flatShading: true });
+  const red = L('#7a1a1a', '#5a0000'), glow = new THREE.MeshBasicMaterial({ color: '#ff2a2a' });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2, 4.5), red); body.position.y = 2.6; g.add(body);
+  const head = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.6, 2), red); head.position.set(0, 3.4, 2.9); g.add(head);
+  for (const sx of [-0.45, 0.45]) { const e = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.3, 0.2), glow); e.position.set(sx, 3.7, 3.95); g.add(e); }
+  for (let i = 0; i < 5; i++) { const sp = new THREE.Mesh(new THREE.ConeGeometry(0.3, 1.2, 4), glow); sp.position.set(0, 3.8, -1.6 + i * 0.8); g.add(sp); }
+  const legs = []; for (const [lx, lz] of [[-0.8, 1.6], [0.8, 1.6], [-0.8, -1.6], [0.8, -1.6]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.6, 2, 0.6), red); l.geometry.translate(0, -1, 0); l.position.set(lx, 1.8, lz); g.add(l); legs.push(l); }
+  scene.add(g);
+  const a = { g, legs, pos: new THREE.Vector3(x, heightAt(x, z), z), hp: FM.animalHealth, dead: false, deadT: 0, cool: 0, yaw: 0, walk: 0 };
+  fm.animals.push(a); return a;
+}
+function makeFireMech(x, z) {
+  const g = new THREE.Group(), L = (c, e) => new THREE.MeshLambertMaterial({ color: c, emissive: e || '#000000', flatShading: true });
+  const char = L('#2a2522'), burnt = L('#4a2a1a'), crack = new THREE.MeshBasicMaterial({ color: '#ff3a1a' }), bone = L('#e8e2d0');
+  const hips = new THREE.Mesh(new THREE.BoxGeometry(6, 2.5, 4), char); hips.position.y = 11; g.add(hips);
+  const legs = []; for (const sx of [-2.2, 2.2]) { const leg = new THREE.Group(); const th = new THREE.Mesh(new THREE.BoxGeometry(2.2, 6, 2.4), burnt); th.position.y = -3; const sh = new THREE.Mesh(new THREE.BoxGeometry(1.8, 6, 2), char); sh.position.y = -8; const ft = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1, 3.6), char); ft.position.set(0, -10.8, 0.5); leg.add(th, sh, ft); leg.position.set(sx, 11, 0); g.add(leg); legs.push(leg); }
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(8, 7, 5.5), burnt); torso.position.y = 16; g.add(torso);
+  for (let i = 0; i < 6; i++) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.25, rand(1.5, 3.5), 0.1), crack); c.position.set(rand(-3.5, 3.5), rand(13.5, 18.5), 2.8); c.rotation.z = rand(-0.6, 0.6); g.add(c); }
+  // open cockpit with the SKELETON PILOT
+  const pit = new THREE.Mesh(new THREE.BoxGeometry(4, 3.4, 3), new THREE.MeshLambertMaterial({ color: '#120c0a', side: THREE.DoubleSide })); pit.position.set(0, 21, 0.8); g.add(pit);
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.9, 10, 8), bone); skull.position.set(0, 21.6, 2.1); g.add(skull);
+  for (const sx of [-0.32, 0.32]) { const eye = new THREE.Mesh(new THREE.SphereGeometry(0.22, 6, 5), crack); eye.position.set(sx, 21.7, 2.9); g.add(eye); }
+  const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.35, 0.6), bone); jaw.position.set(0, 20.8, 2.5); g.add(jaw);
+  for (let i = 0; i < 3; i++) { const rib = new THREE.Mesh(new THREE.TorusGeometry(0.75 - i * 0.1, 0.08, 4, 10, Math.PI), bone); rib.position.set(0, 20.1 - i * 0.45, 2.2); rib.rotation.x = Math.PI / 2; g.add(rib); }
+  const arms = []; for (const sx of [-5, 5]) { const arm = new THREE.Group(); const up = new THREE.Mesh(new THREE.BoxGeometry(2, 5, 2), char); up.position.y = -2.5; const gun = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 1, 4, 8), burnt); gun.rotation.x = Math.PI / 2; gun.position.set(0, -5.5, 1.5); const fl = new THREE.Mesh(new THREE.ConeGeometry(0.8, 2.5, 6), new THREE.MeshBasicMaterial({ color: '#ff7a1a', transparent: true, opacity: 0.85 })); fl.rotation.x = Math.PI / 2; fl.position.set(0, -5.5, 4.4); arm.add(up, gun, fl); arm.position.set(sx, 18.5, 0); g.add(arm); arms.push({ arm, fl }); }
+  const flames = []; for (const sx of [-3.2, 3.2]) { const f = new THREE.Mesh(new THREE.ConeGeometry(1, 3, 6), new THREE.MeshBasicMaterial({ color: '#ff5a1a', transparent: true, opacity: 0.8 })); f.position.set(sx, 21, -1.5); g.add(f); flames.push(f); }
+  scene.add(g);
+  return { g, legs, arms, flames, pos: new THREE.Vector3(x, heightAt(x, z), z), hp: FM.mechHealth, dead: false, deadT: 0, cool: rand(1, 3), yaw: 0, walk: 0, march: false };
+}
+function fmStartAnimals() {
+  fm.stage = 1; const base = Math.atan2(fm.camp.x, fm.camp.z);
+  for (let i = 0; i < FM.infectedAnimals; i++) { const a = base + rand(-0.8, 0.8), r = Math.hypot(fm.camp.x, fm.camp.z) + rand(70, 140); makeInfected(Math.sin(a) * r, Math.cos(a) * r); }
+  toast(`🔴 Find and beat the ${FM.infectedAnimals} RED INFECTED ANIMALS (red dots on the radar).`, 7);
+  if (!seenDeep.has('infection')) { seenDeep.add('infection'); FACTS.push({ title: '🔴 The Red Infection', text: 'In real life, many sicknesses spread from animal to animal, carried by tiny <b>germs</b> too small to see. Scientists who study how sicknesses spread are called <b>epidemiologists</b>. Washing your hands is one of the best ways to stop germs from spreading.' }); factsKnown = FACTS.length; }
+}
+function fmStartMechs() {
+  fm.stage = 2; const a0 = Math.atan2(jack.pos.x, jack.pos.z) + Math.PI * 0.5;
+  for (let i = 0; i < FM.mechs; i++) { const a = a0 + (i - 1) * 0.35, x = jack.pos.x + Math.sin(a) * 160, z = jack.pos.z + Math.cos(a) * 160; fm.mechs.push(makeFireMech(x, z)); }
+  roarShake = 1.5; playRoar(0.5);
+  toast(`🔥 The FIRE MECHS are coming! ${FM.mechs} of them, with SKELETON pilots. Blast them!`, 7);
+  if (!seenDeep.has('firemech')) { seenDeep.add('firemech'); FACTS.push({ title: '🔥 Fire Mechs', text: 'Fire needs three things: <b>heat</b>, <b>fuel</b>, and <b>oxygen</b>. Scientists call it the <b>fire triangle</b>. Take away any one and the fire goes out. Firefighters use water to take away the heat. And a skeleton fact: an adult human has <b>206 bones</b>, but a baby is born with about 300. Some of them grow together as you get older.' }); factsKnown = FACTS.length; }
+}
+function fmStartWar() {
+  fm.stage = 3; fm.war = [];
+  const a0 = Math.atan2(jack.pos.x, jack.pos.z) + Math.PI;
+  for (let i = 0; i < FM.warMechs; i++) { const a = a0 + (i - FM.warMechs / 2) * 0.09, r = 230 + (i % 3) * 25, x = jack.pos.x + Math.sin(a) * r, z = jack.pos.z + Math.cos(a) * r; const m = makeFireMech(x, z); m.march = true; m.yaw = a + Math.PI; fm.war.push(m); }
+  cine = { kind: 'firewar', t: 0, a: a0, step: 0 }; setCine(true, 'But the fire mechs were never alone...');
+}
+function hitFire(b) {
+  const p = b.mesh.position;
+  for (const a of fm.animals) if (!a.dead && Math.hypot(p.x - a.pos.x, p.z - a.pos.z) < 3 && p.y < a.pos.y + 5) { a.hp -= b.dmg; if (a.hp <= 0) { a.dead = true; jack.samples += 1; const left = fm.animals.filter(x => !x.dead).length; toast(left ? `🔴 Infected animal beaten! ${left} left.` : '🔴 All the infected animals are beaten...', 3); } return true; }
+  for (const m of fm.mechs) if (!m.dead && Math.hypot(p.x - m.pos.x, p.z - m.pos.z) < 6 && p.y < m.pos.y + 24) { m.hp -= b.dmg; if (m.hp <= 0) { m.dead = true; jack.samples += 5; boom(m.pos.clone().setY(m.pos.y + 14), 10); roarShake = 1; const left = fm.mechs.filter(x => !x.dead).length; toast(left ? `💥 FIRE MECH destroyed! ${left} left.` : '💥 All the fire mechs are destroyed...?', 4); } return true; }
+  return false;
+}
+function fmAnimal(a, dt, time) {
+  if (a.dead) { a.deadT += dt; a.g.rotation.z = Math.min(Math.PI / 2, a.deadT * 2); a.g.position.y = a.pos.y - Math.max(0, a.deadT - 3); if (a.deadT > 6) a.g.visible = false; return; }
+  const dx = jack.pos.x - a.pos.x, dz = jack.pos.z - a.pos.z, d = Math.hypot(dx, dz);
+  let sp = 0;
+  if (d < 70 && !jack.dead && !jack.inSpace && !jack.inSea && !cine) { a.yaw = Math.atan2(dx, dz); if (d > 3) sp = 14; else if ((a.cool -= dt) <= 0) { a.cool = 1; hurtJack(FM.animalDamage); } }
+  else { a.yaw += Math.sin(time * 0.5 + a.pos.x) * dt; sp = 3; }
+  a.pos.x += Math.sin(a.yaw) * sp * dt; a.pos.z += Math.cos(a.yaw) * sp * dt; a.pos.y = heightAt(a.pos.x, a.pos.z);
+  a.walk += sp * dt * 0.8; a.legs.forEach((l, i) => l.rotation.x = Math.sin(a.walk + (i % 2 ? Math.PI : 0) + (i > 1 ? Math.PI : 0)) * 0.6);
+  a.g.position.copy(a.pos); a.g.rotation.y = a.yaw;
+}
+function fmMech(m, dt, time) {
+  m.flames.forEach((f, i) => { f.scale.y = 1 + Math.sin(time * 14 + i) * 0.3; });
+  m.arms.forEach((A, i) => { A.fl.scale.setScalar(0.8 + Math.sin(time * 18 + i) * 0.25); });
+  if (m.dead) { m.deadT += dt; m.g.rotation.x = Math.min(1.4, m.deadT * 0.8); m.g.position.y = m.pos.y - Math.max(0, m.deadT - 2) * 3; if (m.deadT > 8) m.g.visible = false; return; }
+  let sp = 0;
+  if (m.march) sp = 7;
+  else {
+    const dx = jack.pos.x - m.pos.x, dz = jack.pos.z - m.pos.z, d = Math.hypot(dx, dz); m.yaw = Math.atan2(dx, dz);
+    if (d > 45) sp = 8;
+    if (d < 170 && !jack.dead && !cine && !jack.inSpace && !jack.inSea && (m.cool -= dt) <= 0) { m.cool = 2.4; const from = m.pos.clone().add(new THREE.Vector3(Math.sin(m.yaw) * 5, 13, Math.cos(m.yaw) * 5)); enemyShot(from, new THREE.Vector3(jack.pos.x, jack.pos.y + 1, jack.pos.z), 55, '#ff5a1a', 1.2, FM.fireDamage, 10); }
+  }
+  m.pos.x += Math.sin(m.yaw) * sp * dt; m.pos.z += Math.cos(m.yaw) * sp * dt; m.pos.y = heightAt(m.pos.x, m.pos.z);
+  m.walk += sp * dt * 0.35; m.legs.forEach((l, i) => l.rotation.x = Math.sin(m.walk + i * Math.PI) * 0.45);
+  m.g.position.set(m.pos.x, m.pos.y + Math.abs(Math.sin(m.walk)) * 0.6, m.pos.z); m.g.rotation.y = m.yaw;
+}
+function updateFireMechs(dt, time) {
+  const c = fm.camp; c.fire.scale.y = 1 + Math.sin(time * 12) * 0.25; c.mark.visible = fm.stage === 0; c.mark.rotation.y += dt * 2; c.mark.position.y = 6 + Math.sin(time * 3) * 0.4;
+  if (cine && cine.kind === 'fmtalk') {
+    const T = (cine.t += dt), line = Math.floor(T / 3.6);
+    if (line !== cine.line) { cine.line = line; if (line < FM_TALK.length) setCine(true, FM_TALK[line]); else { cine = null; setCine(false); fmStartAnimals(); } }
+  }
+  if (fm.stage === 1 && fm.animals.length && fm.animals.every(a => a.dead && a.deadT > 2)) fmStartMechs();
+  if (fm.stage === 2) {
+    if ((fm.infectT += dt) > FM.infectEvery) { fm.infectT = 0; const m = fm.mechs.find(m => !m.dead); if (m) { makeInfected(m.pos.x + rand(-15, 15), m.pos.z + rand(-15, 15)); toast('🔴 A fire mech turned another animal RED!', 3); } }
+    if (fm.mechs.every(m => m.dead && m.deadT > 3) && !cine) fmStartWar();
+  }
+  fm.animals.forEach(a => fmAnimal(a, dt, time));
+  fm.mechs.forEach(m => fmMech(m, dt, time));
+  fm.war.forEach(m => fmMech(m, dt, time));
+  if (cine && cine.kind === 'firewar') {
+    const T = (cine.t += dt);
+    if (Math.floor(T * 1.5) !== Math.floor((T - dt) * 1.5)) { const m = fm.war[Math.floor(rand(0, fm.war.length))]; if (m) boom(m.pos.clone().setY(m.pos.y + rand(2, 20)).add(new THREE.Vector3(rand(-10, 10), 0, rand(-10, 10))), 6); roarShake = 0.4; }
+    const caps = [[0, 'But the fire mechs were never alone...'], [4, 'More FIRE MECHS march out of the red infection.'], [8, 'They are starting a WAR.'], [12, '🔥 ' + FM.warTitle + ' 🔥'], [16, 'TO BE CONTINUED...']];
+    for (const [at, txt] of caps) if (T >= at && cine.step <= at) { cine.step = at + 0.01; setCine(true, txt); if (at === 12) { playRoar(0.7); flash(300); } }
+    if (T > 21) { cine = null; setCine(false); fm.war.forEach(m => { scene.remove(m.g); }); fm.war = []; toast('🔥 TO BE CONTINUED... The fire mech war is coming.', 6); }
+  }
+}
+function fmLoad(stage) { if (stage === 1) fmStartAnimals(); else if (stage === 2) fmStartMechs(); else if (stage === 3) fm.stage = 3; }
 function hollowCamera() {
   const T = cine.t;
   if (cine.kind === 'waste') {
@@ -3906,6 +4034,13 @@ function hollowCamera() {
     const S = star, T = cine.t, sh = roarShake > 0 ? rand(-1, 1) : 0;
     if (cine.stage === 'jack') { const a = S.yaw + 1.2; camera.position.set(jack.pos.x + Math.sin(a) * 30 + sh, jack.pos.y + 14, jack.pos.z + Math.cos(a) * 30); camera.lookAt((jack.pos.x + S.pos.x) / 2, S.pos.y + 20, (jack.pos.z + S.pos.z) / 2); }
     else { const a = S.yaw + 0.5 + T * 0.04; camera.position.set(S.pos.x + Math.sin(a) * 95 + sh, S.pos.y + 30 + sh, S.pos.z + Math.cos(a) * 95); camera.lookAt(S.pos.x, S.pos.y + 22 * S.k, S.pos.z); }
+  } else if (cine.kind === 'fmtalk') {
+    const c = fm.camp, a = 0.6 + cine.t * 0.05;
+    camera.position.set(c.x + Math.sin(a) * 12, heightAt(c.x, c.z) + 5, c.z + Math.cos(a) * 12); camera.lookAt(c.x, heightAt(c.x, c.z) + 1.8, c.z);
+  } else if (cine.kind === 'firewar') {
+    const a = cine.a, sh = roarShake > 0 ? rand(-0.6, 0.6) : 0, back = 20 + cine.t * 1.5;
+    camera.position.set(jack.pos.x - Math.sin(a) * back + sh, jack.pos.y + 16 + cine.t * 0.6 + sh, jack.pos.z - Math.cos(a) * back);
+    camera.lookAt(jack.pos.x + Math.sin(a) * 200, jack.pos.y + 14, jack.pos.z + Math.cos(a) * 200);
   } else if (cine.kind === 'tririse') {
     const z = cine.zone, a = cine.a, sh = roarShake > 0 ? rand(-0.8, 0.8) : 0;
     camera.position.set(z.x + Math.sin(a) * 85 + sh, heightAt(z.x, z.z) + 34 + sh, z.z + Math.cos(a) * 85);
@@ -4673,6 +4808,7 @@ function action() {
   if (rodeo) { rodeo.tame += TAMING.tapPower; return; }
   if (riding) { if (clock.elapsedTime > (riding.tamedAt || 0) + 3) dismount(); return; }
   if (piloting) { exitMech(); return; }
+  if (!riding && !piloting && nearFirstCamp()) { talkFirstSurvivors(); return; }
   if (!riding && !piloting) { const sv = nearSurvivor(); if (sv) { sv.state = 'follow'; toast(`🧑 "${sv.line}" A survivor is following you! Bring them to the <b>Last City</b>.`, 4); return; } }
   const tk = nearTech(); if (tk) { grabTech(tk); return; }
   if (nearMech()) { enterMech(); return; }
@@ -5042,6 +5178,7 @@ function updateBolts(dt) {
     if (!hit && jack.inSpace) hit = hitMars(b);
     if (!hit && inFactoryAt(b.mesh.position.x, b.mesh.position.z)) hit = hitMonster(b);
     if (!hit) hit = hitTriPod(b);
+    if (!hit) hit = hitFire(b);
     if (!hit) for (const t of tripods) if (!t.dead && b.mesh.position.distanceTo(t.headPos) < 7) { hit = true; damageTripod(t, b.dmg); }
     if (!hit) for (const c of crawlers) if (!c.dead && b.mesh.position.distanceTo(tmp.set(c.pos.x, c.pos.y + c.h * 0.5, c.pos.z)) < c.r + 1) { hit = true; damageCrawler(c, b.dmg); break; }
     if (!hit && !lav.dead && b.mesh.position.distanceTo(lav.group.position) < 22 * LAVA.size) { hit = true; damageLavanac(b.dmg); }
@@ -5129,6 +5266,9 @@ function updateHUD() {
   for (const o of outposts) dot(o.x, o.z, o.built ? '#3cf2ff' : '#8899aa', o.built ? 5 : 3);
   dot(baby.pos.x, baby.pos.z, BABY.spikeColor, 5);
   for (const t of tripods) if (!t.dead && Math.hypot(t.pos.x - jack.pos.x, t.pos.z - jack.pos.z) < 160) dot(t.pos.x, t.pos.z, '#ff2a2a', 6);
+  if (fm.stage === 0) dot(fm.camp.x, fm.camp.z, '#ffdd33', 5);
+  for (const a of fm.animals) if (!a.dead) dot(a.pos.x, a.pos.z, '#ff2a2a', 3);
+  for (const m of fm.mechs) if (!m.dead) dot(m.pos.x, m.pos.z, '#ff6a1a', 6);
   for (const z of triZones) if (!z.gone) dot(z.x, z.z, z.pod.state === 'search' ? '#ff2a2a' : '#ffcc33', 5);
   for (const c of crawlers) if (!c.dead && c.state === 'chase') dot(c.pos.x, c.pos.z, '#ff8a3a', 3);
   if (!lav.dead) dot(lav.group.position.x, lav.group.position.z, '#ff9a1c', 7);
@@ -5222,6 +5362,8 @@ const SUMMONS = [
   ['⚡ Summon a TRI POD (rises like in KBS)', () => null, () => { const x = jack.pos.x - Math.sin(camYaw) * 45, z = jack.pos.z - Math.cos(camYaw) * 45;
     const ring = new THREE.Mesh(new THREE.RingGeometry(10, 12, 32), new THREE.MeshBasicMaterial({ color: '#ffcc33', transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.set(x, heightAt(x, z) + 0.3, z); scene.add(ring);
     const zone = { x, z, ring, pod: makeTriPod(), backT: 0, seen: false, summoned: true }; zone.pod.pos.set(x, heightAt(x, z), z); triZones.push(zone); startTriRise(zone); }],
+  ['🔥 Start the FIRE MECH campaign', () => null, () => { jack.pos.set(fm.camp.x + 6, heightAt(fm.camp.x + 6, fm.camp.z) + 1, fm.camp.z); talkFirstSurvivors(); }],
+  ['🔥 Skip to the FIRE MECHS', () => null, () => { fm.animals.forEach(a => { a.dead = true; a.deadT = 9; a.g.visible = false; }); fmStartMechs(); }],
   ['🔺 Get the TRI TOOL', () => null, () => { techs.triTool = true; toast('🔺 You have the TRI TOOL! Press E near a tri zone tripod to control it.', 5); }],
   ['⭐ STARZILLA arrives (from KBS)', () => null, () => { story.starzilla = false; star.friend = false; startStarzilla(); }],
   ['🏰 The CITADEL + factory titans', () => null, () => { if (!story.wasteland) makeWasteland(); if (!story.newTitans) raiseNewTitans(true); story.citadel = false; startCitadel(); }],
@@ -5281,7 +5423,7 @@ function saveGame() {
       babyEaten: baby.eaten, babyTamed: baby.tamed, soldiers: soldiers.length, armyMode, tamedTitans: titans.filter(t => t.tamed).length, aquarium: [...aquarium.caught],
       survivors: survivors.map(sv => sv.state === 'home' || sv.state === 'island' ? sv.state : 'hiding'),
       facts: FACTS.slice(0, factsKnown).map(f => [f.title, f.text]),
-      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
+      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, fireMech: fm.stage, myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (e) { /* saving isn't allowed here; the game still works */ }
@@ -5312,6 +5454,7 @@ function applySave(d) {
   if (d.babyKiris) hatchBabyKiris(true);
   if (d.myCity) d.myCity.forEach(([type, x, z, rot]) => placePiece(type, x, z, rot));
   if (d.marsDone) destroyMars(true);
+  if (d.fireMech) fmLoad(d.fireMech);
   if (d.citadel) startCitadel(true, d.factoriesLeft);
   if (d.starzilla) { story.starzilla = true; star.friend = true; star.g.visible = true; star.pos.set(jack.pos.x - 40, 0, jack.pos.z - 40); }
   if (d.ape) { ape.friend = d.ape[0]; if (d.ape[1]) attachPowerhouse(true); }

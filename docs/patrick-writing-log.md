@@ -34,3 +34,5 @@ Earlier: "And you colde control tri pods with tri tool" / "You make it And you c
 "And walk cut seen" / "It’s from kbs" / "Walking anamatain"
 
 2026-12-13, Summon tri pod: "You can’t sue mun the new tri pods" / "Summon it in creative" / "Anamathin" / ".same thing as kbs" / "All"
+
+2026-12-13, Fire mech campaign: "Wheather and fire mechs that have a sckeletin" / "A pilot was killed during fallout in a fire mechs and then the infection is still on earth" / "It is red" / "It’s pilot is a skeleton 💀 and it curups and spreads to anamols and you colde start a canpain by talking to the first survivers" / "The fire mechs have been infected and is turning th anmools to and canpain starts when you talk to the first survivors" / "Wait there is more than one fire mechs and it ends with they starting a war and to be continued"
