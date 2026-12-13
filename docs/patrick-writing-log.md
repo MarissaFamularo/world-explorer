@@ -44,3 +44,5 @@ Earlier: "And you colde control tri pods with tri tool" / "You make it And you c
 2026-12-13, Next mission idea: "And a new star that is 10000000000000000 ships comeing" / "In the next missons the ships use antimatter to land"
 
 2026-12-13, Mega Mech mission: "A under whater city were the ,mega mechs arm is there and there is more. Parts of the mega mecg on the Ilene it’s from kbs" / "He rebuilders but he’s gonna need a bigers space" / "Stalin ages from KBs" / "The space station agis" / FINAL: "The Megamech is found in an underwater city. And they found the port to rebuild it. They bring it back to Station Aegis and repair it."
+
+2026-12-13, The Walking Hive: "A walking sea monster biolonta. It sends out infecting and when it summons the whater turns red and then it comes out" / name: "The walking hive" / "4 legs some holes that spit Ifecin and out of the eye 👁️ size5" / FINAL: "A new enemy, the walking hive. The water turns red. Then the walking hive comes out. Has holes that spit infection. And it spits infection out of the eye. Infect stuff around it." / "Lure it to the valcano"

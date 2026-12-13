@@ -358,3 +358,16 @@ export const WEATHER = {
   bloodMoonEvery: 3,     // every this many nights is a BLOOD MOON
   bloodMoonMechs: 2,     // fire mechs that come out during a blood moon
 };
+
+// THE WALKING HIVE (Patrick, Dec 13): a walking sea monster. The water turns red, then it comes out.
+// 4 legs, holes that spit infection, and it spits infection out of its giant EYE. It infects stuff around it.
+// Shooting barely hurts it. Lure it to the VOLCANO to beat it!
+export const WALKING_HIVE = {
+  size: 5,              // Patrick: size 5
+  speed: 7,             // how fast it walks (Jack walks 9 and runs 16)
+  spitDamage: 6,        // infection spit from the holes
+  eyeDamage: 10,        // infection spit from the eye
+  infectEvery: 12,      // seconds between turning another animal red
+  arrivesAfter: 60,     // seconds after the Mega Mech is repaired
+  volcanoReach: 75,     // how close to the volcano it must get
+};

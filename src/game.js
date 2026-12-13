@@ -3,7 +3,7 @@
 // researches them back at camp, and builds better tech.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRI_ZONES as TZ, FIRE_MECHS as FM, WEATHER as WX } from './patrick.js';
+import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRI_ZONES as TZ, FIRE_MECHS as FM, WEATHER as WX, WALKING_HIVE as WH } from './patrick.js';
 
 // ---------------------------------------------------------------- setup
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -141,7 +141,7 @@ const BIOME_COLORS = { plains: '#6f9a3a', desert: '#e2c27a', ice: '#e9f1f7', vol
   ground.receiveShadow = true; wasteRefs.ground = ground;
   scene.add(ground);
   const ocean = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshLambertMaterial({ color: '#2a7fb8', transparent: true, opacity: 0.85 }));
-  ocean.rotation.x = -Math.PI / 2; ocean.position.y = WATER_Y;
+  ocean.rotation.x = -Math.PI / 2; ocean.position.y = WATER_Y; wasteRefs.ocean = ocean;
   scene.add(ocean);
   // lava glow in the crater
   const lava = new THREE.PointLight('#ff6a2a', 4000, 160);
@@ -4301,6 +4301,91 @@ function updateMegaMission(dt, time) {
       if (!seenDeep.has('megamech')) { seenDeep.add('megamech'); FACTS.push({ title: '🤖 The Mega Mech', text: 'The Mega Mech is 5 times taller than the Striker Titan. But if you make something 5 times taller, it gets 5 x 5 x 5 = <b>125 times heavier</b>! That is called the <b>square-cube law</b>, and it is why real giant animals need super thick legs, like elephants.' }); factsKnown = FACTS.length; } }
   }
 }
+
+// ---------------------------------------------------------------- THE WALKING HIVE (Patrick, Dec 13)
+const hive = { state: 'none', t: 0, pos: new THREE.Vector3(), yaw: 0, walk: 0, spitT: 3, eyeT: 5, infectT: 0, hurtMsgT: 0, waitT: 0, pool: null, g: null };
+function makeHive() {
+  const S = WH.size, g = new THREE.Group(), L = (c, e) => new THREE.MeshLambertMaterial({ color: c, emissive: e || '#000000', flatShading: true });
+  const skin = L('#3a2a3a'), skin2 = L('#5a3a4a'), redGlow = new THREE.MeshBasicMaterial({ color: '#ff2a3a' }), hole = new THREE.MeshBasicMaterial({ color: '#1a0508' });
+  const body = new THREE.Mesh(new THREE.SphereGeometry(9, 18, 12), skin); body.scale.set(1.2, 0.8, 1.4); body.position.y = 13; g.add(body);
+  const hump = new THREE.Mesh(new THREE.SphereGeometry(6, 14, 10), skin2); hump.position.set(0, 19, -2); g.add(hump);
+  const holes = [];
+  for (let i = 0; i < 9; i++) { const a = rand(-1.3, 1.3), b = rand(0.25, 1.1), r = 9.6, x = Math.sin(a) * Math.cos(b) * r * 1.1, y = 13 + Math.sin(b) * r * 0.8, z = Math.cos(a) * Math.cos(b) * r * 1.2 - 3;
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.35, 6, 12), redGlow), h = new THREE.Mesh(new THREE.CircleGeometry(1, 12), hole); rim.position.set(x, y, z); h.position.set(x, y, z); rim.lookAt(x * 2, y * 2 - 13, z * 2); h.lookAt(x * 2, y * 2 - 13, z * 2); g.add(rim, h); holes.push(rim); }
+  // the giant EYE
+  const eye = new THREE.Mesh(new THREE.SphereGeometry(3.4, 16, 12), L('#f0e8d8')); eye.position.set(0, 14, 11.5); g.add(eye);
+  const iris = new THREE.Mesh(new THREE.SphereGeometry(1.8, 12, 8), redGlow); iris.position.set(0, 14, 14.2); g.add(iris);
+  const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.8, 8, 6), hole); pupil.position.set(0, 14, 15.6); g.add(pupil);
+  for (const sx of [-1, 1]) { const lid = new THREE.Mesh(new THREE.BoxGeometry(5, 1, 3), skin2); lid.position.set(sx * 0.3, 17.4, 12); lid.rotation.z = sx * 0.2; g.add(lid); }
+  // dripping tendrils
+  for (let i = 0; i < 10; i++) { const t = new THREE.Mesh(new THREE.ConeGeometry(0.5, rand(3, 6), 5), skin2); t.rotation.x = Math.PI; t.position.set(rand(-8, 8), 7, rand(-9, 9)); g.add(t); }
+  // 4 legs
+  const legs = [];
+  for (const [lx, lz] of [[-8, 8], [8, 8], [-8, -8], [8, -8]]) { const leg = new THREE.Group(); const up = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.4, 9, 8), skin); up.position.y = -4.5; const lo = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 2.2, 6, 8), skin2); lo.position.y = -10; const foot = new THREE.Mesh(new THREE.SphereGeometry(2.4, 8, 6), skin); foot.scale.y = 0.5; foot.position.y = -13; leg.add(up, lo, foot); leg.position.set(lx, 13, lz); g.add(leg); legs.push(leg); }
+  g.scale.setScalar(S * 0.8); g.visible = false; scene.add(g);
+  return { g, legs, holes, iris, eye };
+}
+function summonHive() {
+  if (!hive.g) Object.assign(hive, makeHive());
+  // pick a spot in the sea, close to Jack
+  let best = null;
+  for (let a = 0; a < 72; a++) for (const r of [500, 600, 700, 850]) { const x = Math.sin(a / 72 * Math.PI * 2) * r, z = Math.cos(a / 72 * Math.PI * 2) * r; if (heightAt(x, z) < WATER_Y - 6 && Math.hypot(x - VOLCANO.x, z - VOLCANO.z) > 450) { const d = Math.hypot(x - jack.pos.x, z - jack.pos.z); if (!best || d < best.d) best = { x, z, d }; } }
+  if (!best) best = { x: jack.pos.x + 300, z: jack.pos.z };
+  hive.pos.set(best.x, WATER_Y - 70, best.z); hive.yaw = Math.atan2(jack.pos.x - best.x, jack.pos.z - best.z); hive.state = 'red'; hive.t = 0;
+  if (!hive.pool) { hive.pool = new THREE.Mesh(new THREE.CircleGeometry(1, 40), new THREE.MeshBasicMaterial({ color: '#a0101a', transparent: true, opacity: 0.8, depthWrite: false })); hive.pool.rotation.x = -Math.PI / 2; scene.add(hive.pool); }
+  hive.pool.position.set(best.x, WATER_Y + 0.3, best.z); hive.pool.scale.setScalar(1); hive.pool.visible = true;
+  cine = { kind: 'hive', t: 0, x: best.x, z: best.z }; setCine(true, 'Something is wrong with the sea...');
+}
+function hitHive(b) {
+  if (hive.state !== 'walk') return false;
+  const p = b.mesh.position; if (Math.hypot(p.x - hive.pos.x, p.z - hive.pos.z) > 11 * WH.size * 0.8 || p.y > hive.pos.y + 22 * WH.size * 0.8) return false;
+  if (hive.hurtMsgT <= 0) { hive.hurtMsgT = 6; toast('🐙 Your blasts barely hurt THE WALKING HIVE! LURE it to the VOLCANO 🌋 (orange dot on the radar)!', 4); }
+  return true;
+}
+function updateHive(dt, time) {
+  if (hive.state === 'none') { if (mm.stage === 3 && started && !cine) { hive.waitT += dt; if (hive.waitT > WH.arrivesAfter) summonHive(); } return; }
+  if (hive.state === 'done' || !hive.g) return;
+  const S = WH.size * 0.8, ocean = wasteRefs.ocean;
+  hive.hurtMsgT -= dt; hive.t += dt;
+  if (hive.state === 'red' || hive.state === 'rise') {
+    const T = hive.t; if (cine && cine.kind === 'hive') cine.t = T;
+    hive.pool.scale.setScalar(Math.min(260, 10 + T * 40)); if (ocean) ocean.material.color.set('#2a7fb8').lerp(new THREE.Color('#7a1a2a'), Math.min(0.7, T / 6));
+    if (T > 3 && cine && !cine.s1) { cine.s1 = true; setCine(true, 'The WATER is turning RED...'); }
+    if (T > 6 && hive.state === 'red') { hive.state = 'rise'; hive.g.visible = true; setCine(true, '...and THE WALKING HIVE comes out of the sea!'); playRoar(0.8); roarShake = 2; }
+    if (hive.state === 'rise') { const k = Math.min(1, (T - 6) / 5); hive.pos.y = WATER_Y - 70 + k * 70; hive.g.position.copy(hive.pos); hive.g.rotation.y = hive.yaw; hive.legs.forEach((l, i) => l.rotation.x = Math.sin(T * 3 + i) * 0.3);
+      if (T > 12) { hive.state = 'walk'; cine = null; setCine(false); toast('🐙 THE WALKING HIVE! It spits INFECTION from its holes and its EYE. Shooting barely hurts it... LURE it to the VOLCANO 🌋!', 9);
+        if (!seenDeep.has('hive')) { seenDeep.add('hive'); FACTS.push({ title: '🐙 The Walking Hive', text: 'Real <b>red tides</b> happen when tiny ocean plants called <b>algae</b> grow so fast that the water turns red or brown. Some of them make poisons that can hurt fish. And volcano fact: lava can be over <b>1,100 degrees Celsius</b>, about 5 times hotter than a pizza oven.' }); factsKnown = FACTS.length; } } }
+    return;
+  }
+  if (ocean) ocean.material.color.set('#7a1a2a').lerp(new THREE.Color('#2a7fb8'), 0);
+  if (hive.state === 'burn') {
+    const T = (cine.t += dt); hive.pos.y -= dt * 4; hive.g.position.copy(hive.pos); hive.g.rotation.z = Math.sin(T * 6) * 0.08;
+    if (Math.floor(T * 4) !== Math.floor((T - dt) * 4)) boom(hive.pos.clone().add(new THREE.Vector3(rand(-15, 15), rand(5, 25), rand(-15, 15))), 8);
+    if (T > 2 && !cine.s1) { cine.s1 = true; setCine(true, 'THE WALKING HIVE falls into the LAVA!'); playRoar(1); roarShake = 2.5; }
+    if (T > 7 && !cine.s2) { cine.s2 = true; setCine(true, 'The heat burns away the infection. The sea turns blue again.'); }
+    if (T > 11) { hive.state = 'done'; hive.g.visible = false; hive.pool.visible = false; if (ocean) ocean.material.color.set('#2a7fb8'); cine = null; setCine(false); jack.samples += 20; toast('🌋 You beat THE WALKING HIVE! +20 samples.', 7); }
+    return;
+  }
+  // WALK toward Jack, spit infection, infect things around it
+  hive.pool.scale.setScalar(Math.max(1, hive.pool.scale.x - dt * 30)); if (hive.pool.scale.x <= 1.5) hive.pool.visible = false;
+  if (ocean) ocean.material.color.set('#5a1a2a');
+  const dx = jack.pos.x - hive.pos.x, dz = jack.pos.z - hive.pos.z, d = Math.hypot(dx, dz), want = Math.atan2(dx, dz);
+  const canHunt = !jack.inSpace && !jack.inSea && !jack.dead;
+  if (canHunt) hive.yaw += (((want - hive.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * 1.5);
+  const sp = canHunt && d > 25 ? WH.speed : 0;
+  hive.pos.x += Math.sin(hive.yaw) * sp * dt; hive.pos.z += Math.cos(hive.yaw) * sp * dt; hive.pos.y = Math.max(heightAt(hive.pos.x, hive.pos.z), WATER_Y - 12);
+  hive.walk += sp * dt * 0.25; hive.legs.forEach((l, i) => l.rotation.x = Math.sin(hive.walk + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.4);
+  hive.g.position.set(hive.pos.x, hive.pos.y + Math.abs(Math.sin(hive.walk)) * 1.2, hive.pos.z); hive.g.rotation.y = hive.yaw;
+  hive.holes.forEach((h, i) => h.scale.setScalar(1 + Math.sin(time * 5 + i) * 0.25)); hive.iris.scale.setScalar(1 + Math.sin(time * 3) * 0.1);
+  if (canHunt && d < 200) {
+    if ((hive.spitT -= dt) <= 0) { hive.spitT = 2.2; const h = hive.holes[Math.floor(rand(0, hive.holes.length))]; enemyShot(h.getWorldPosition(new THREE.Vector3()), new THREE.Vector3(jack.pos.x + rand(-4, 4), jack.pos.y, jack.pos.z + rand(-4, 4)), 40, '#c02060', 1.3, WH.spitDamage, 25); }
+    if ((hive.eyeT -= dt) <= 0) { hive.eyeT = 4; enemyShot(hive.iris.getWorldPosition(new THREE.Vector3()), new THREE.Vector3(jack.pos.x, jack.pos.y + 1, jack.pos.z), 70, '#ff2a3a', 1.8, WH.eyeDamage); }
+  }
+  if ((hive.infectT += dt) > WH.infectEvery) { hive.infectT = 0; const a = rand(0, 6.3); makeInfected(hive.pos.x + Math.sin(a) * 35, hive.pos.z + Math.cos(a) * 35); toast('🔴 The Walking Hive INFECTED an animal!', 2.5); }
+  if (d > 220 && canHunt && Math.random() < dt * 0.1) toast('🐙 The Walking Hive is following you... lead it to the VOLCANO 🌋!', 3);
+  // the VOLCANO
+  if (Math.hypot(hive.pos.x - VOLCANO.x, hive.pos.z - VOLCANO.z) < WH.volcanoReach) { hive.state = 'burn'; cine = { kind: 'hiveburn', t: 0 }; setCine(true, 'The Walking Hive steps onto the VOLCANO...'); }
+}
 function hollowCamera() {
   const T = cine.t;
   if (cine.kind === 'waste') {
@@ -4315,6 +4400,11 @@ function hollowCamera() {
   } else if (cine.kind === 'fmtalk') {
     const c = fm.camp, a = 0.6 + cine.t * 0.05;
     camera.position.set(c.x + Math.sin(a) * 12, heightAt(c.x, c.z) + 5, c.z + Math.cos(a) * 12); camera.lookAt(c.x, heightAt(c.x, c.z) + 1.8, c.z);
+  } else if (cine.kind === 'hive') {
+    const sh = roarShake > 0 ? rand(-1, 1) : 0, a = Math.atan2(jack.pos.x - cine.x, jack.pos.z - cine.z) + 0.4;
+    camera.position.set(cine.x + Math.sin(a) * 190 + sh, WATER_Y + 45 + sh, cine.z + Math.cos(a) * 190); camera.lookAt(cine.x, WATER_Y + 30 * Math.min(1, Math.max(0, cine.t - 6) / 5), cine.z);
+  } else if (cine.kind === 'hiveburn') {
+    const a = hive.yaw + 1.3; camera.position.set(hive.pos.x + Math.sin(a) * 160, hive.pos.y + 70, hive.pos.z + Math.cos(a) * 160); camera.lookAt(hive.pos.x, hive.pos.y + 15, hive.pos.z);
   } else if (cine.kind === 'megarepair') {
     const o = 0.4 + cine.t * 0.12, r = 70 + cine.t * 3;
     camera.position.set(aegis.pad.x + Math.sin(o) * r, SPACE_Y + 30 + cine.t * 2, aegis.pad.z + Math.cos(o) * r); camera.lookAt(aegis.pad.x, SPACE_Y + 10 + mech.group.scale.x * 8, aegis.pad.z);
@@ -5466,6 +5556,7 @@ function updateBolts(dt) {
     if (!hit && inFactoryAt(b.mesh.position.x, b.mesh.position.z)) hit = hitMonster(b);
     if (!hit) hit = hitTriPod(b);
     if (!hit) hit = hitFire(b);
+    if (!hit) hit = hitHive(b);
     if (!hit) for (const t of tripods) if (!t.dead && b.mesh.position.distanceTo(t.headPos) < 7) { hit = true; damageTripod(t, b.dmg); }
     if (!hit) for (const c of crawlers) if (!c.dead && b.mesh.position.distanceTo(tmp.set(c.pos.x, c.pos.y + c.h * 0.5, c.pos.z)) < c.r + 1) { hit = true; damageCrawler(c, b.dmg); break; }
     if (!hit && !lav.dead && b.mesh.position.distanceTo(lav.group.position) < 22 * LAVA.size) { hit = true; damageLavanac(b.dmg); }
@@ -5554,6 +5645,7 @@ function updateHUD() {
   for (const o of outposts) dot(o.x, o.z, o.built ? '#3cf2ff' : '#8899aa', o.built ? 5 : 3);
   dot(baby.pos.x, baby.pos.z, BABY.spikeColor, 5);
   for (const t of tripods) if (!t.dead && Math.hypot(t.pos.x - jack.pos.x, t.pos.z - jack.pos.z) < 160) dot(t.pos.x, t.pos.z, '#ff2a2a', 6);
+  if (hive.state !== 'none' && hive.state !== 'done') { dot(hive.pos.x, hive.pos.z, '#c02060', 9); dot(VOLCANO.x, VOLCANO.z, '#ff8a1a', 6); }
   if (fm.stage === 0) dot(fm.camp.x, fm.camp.z, '#ffdd33', 5);
   for (const p of megaParts) if (p.g.visible) dot(p.x, p.z, '#40e0ff', 6);
   if (mm.stage === 3 && !piloting) dot(mech.group.position.x, mech.group.position.z, '#40e0ff', 7);
@@ -5625,6 +5717,7 @@ function loop() {
     updateSpace(dt, time);
     updateWeather(dt, time);
     updateMegaMission(dt, time);
+    updateHive(dt, time);
     for (const f of foods) { f.mesh.rotation.y += dt; if (!f.alive && time > f.respawnAt) placeFood(f); }
     for (const r of oreRocks) if (!r.alive && time > r.respawnAt) placeRock(r);
     jack.hurtFlash -= dt;
@@ -5666,6 +5759,7 @@ const SUMMONS = [
   ['🦾 Start the MEGA MECH mission', () => null, () => startMegaMission()],
   ['🦾 Get all MEGA MECH parts', () => null, () => { if (!mm.stage) startMegaMission(); ['arm', 'head', 'chest', 'legs'].forEach(id => mm.have.add(id)); megaParts.forEach(p => p.g.visible = false); megaArm.visible = false; mm.stage = 2; toast('🦾 You have all 4 parts! Fly the rocket to STATION AEGIS.', 5); }],
   ['🤖 MEGA MECH on/off', () => null, () => { mech.group.visible = true; setMega(!mm.mega); if (!piloting) { mech.group.position.set(jack.pos.x + 30, heightAt(jack.pos.x + 30, jack.pos.z), jack.pos.z); } }],
+  ['🐙 THE WALKING HIVE comes out of the sea', () => null, () => { if (hive.state !== 'none' && hive.state !== 'done') return; hive.state = 'none'; summonHive(); }],
   ['🔺 Get the TRI TOOL', () => null, () => { techs.triTool = true; toast('🔺 You have the TRI TOOL! Press E near a tri zone tripod to control it.', 5); }],
   ['⭐ STARZILLA arrives (from KBS)', () => null, () => { story.starzilla = false; star.friend = false; startStarzilla(); }],
   ['🏰 The CITADEL + factory titans', () => null, () => { if (!story.wasteland) makeWasteland(); if (!story.newTitans) raiseNewTitans(true); story.citadel = false; startCitadel(); }],
@@ -5725,7 +5819,7 @@ function saveGame() {
       babyEaten: baby.eaten, babyTamed: baby.tamed, soldiers: soldiers.length, armyMode, tamedTitans: titans.filter(t => t.tamed).length, aquarium: [...aquarium.caught],
       survivors: survivors.map(sv => sv.state === 'home' || sv.state === 'island' ? sv.state : 'hiding'),
       facts: FACTS.slice(0, factsKnown).map(f => [f.title, f.text]),
-      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, fireMech: fm.stage, mega: [mm.stage, [...mm.have]], myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
+      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, hiveDone: hive.state === 'done', fireMech: fm.stage, mega: [mm.stage, [...mm.have]], myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (e) { /* saving isn't allowed here; the game still works */ }
@@ -5757,6 +5851,7 @@ function applySave(d) {
   if (d.myCity) d.myCity.forEach(([type, x, z, rot]) => placePiece(type, x, z, rot));
   if (d.marsDone) destroyMars(true);
   if (d.fireMech) fmLoad(d.fireMech);
+  if (d.hiveDone) hive.state = 'done';
   if (d.mega) megaLoad(d.mega);
   if (d.citadel) startCitadel(true, d.factoriesLeft);
   if (d.starzilla) { story.starzilla = true; star.friend = true; star.g.visible = true; star.pos.set(jack.pos.x - 40, 0, jack.pos.z - 40); }
