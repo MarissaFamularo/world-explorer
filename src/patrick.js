@@ -371,3 +371,12 @@ export const WALKING_HIVE = {
   arrivesAfter: 60,     // seconds after the Mega Mech is repaired
   volcanoReach: 75,     // how close to the volcano it must get
 };
+
+// COOPER'S MESSAGE (Patrick, Dec 13): Jack decodes a message: pilot Cooper is still alive, just hurt.
+// The coordinates lead to a hidden city where a PLANET SHIP (from KBS) crashed. Inside: a mech and Cooper... but he's INFECTED.
+export const COOPER = {
+  messageAfter: 25,     // seconds after the Walking Hive is beaten
+  mechHealth: 900,      // how tough Cooper's infected mech is
+  laserDamage: 9,       // how much its red lasers hurt
+  stompDamage: 15,      // its stomp, if Jack is too close
+};

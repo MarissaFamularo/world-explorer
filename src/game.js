@@ -3,7 +3,7 @@
 // researches them back at camp, and builds better tech.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRI_ZONES as TZ, FIRE_MECHS as FM, WEATHER as WX, WALKING_HIVE as WH } from './patrick.js';
+import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRI_ZONES as TZ, FIRE_MECHS as FM, WEATHER as WX, WALKING_HIVE as WH, COOPER as CP } from './patrick.js';
 
 // ---------------------------------------------------------------- setup
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -4386,6 +4386,103 @@ function updateHive(dt, time) {
   // the VOLCANO
   if (Math.hypot(hive.pos.x - VOLCANO.x, hive.pos.z - VOLCANO.z) < WH.volcanoReach) { hive.state = 'burn'; cine = { kind: 'hiveburn', t: 0 }; setCine(true, 'The Walking Hive steps onto the VOLCANO...'); }
 }
+
+// ---------------------------------------------------------------- COOPER'S MESSAGE (Patrick, Dec 13)
+// "Jack decodes a message to find that Cooper is still alive. In a city where a planet ship has crashed. Nobody knows what lies inside it."
+const cp = { stage: 0, waitT: 0, x: 0, z: 0, boss: null, shotT: 2, stompT: 0, hurtMsg: 0 };
+{
+  let spot = null;
+  for (let a = 0; a < 90 && !spot; a++) for (const r of [430, 380, 480, 330]) { const ang = a * 0.7, x = Math.round(Math.cos(ang) * r), z = Math.round(Math.sin(ang) * r), bm = biomeAt(x, z);
+    if ((bm === 'plains' || bm === 'desert') && Math.hypot(x - VOLCANO.x, z - VOLCANO.z) > 260 && Math.hypot(x - fm.camp.x, z - fm.camp.z) > 150 && !triZones.some(t => Math.hypot(t.x - x, t.z - z) < 160) && heightAt(x, z) > WATER_Y + 2) { spot = [x, z]; break; } }
+  [cp.x, cp.z] = spot || [-420, 200];
+  const city = new THREE.Group(), y0 = heightAt(cp.x, cp.z);
+  const conc = new THREE.MeshLambertMaterial({ color: '#5a5a60', flatShading: true }), burnt = new THREE.MeshLambertMaterial({ color: '#2e2a28', flatShading: true }), win = new THREE.MeshBasicMaterial({ color: '#1a1a1a' });
+  for (let i = 0; i < 26; i++) { const a = rand(0, 6.3), r = rand(70, 150), x = cp.x + Math.sin(a) * r, z = cp.z + Math.cos(a) * r, h = rand(10, 45), w = rand(8, 16);
+    const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), i % 3 ? conc : burnt); b.position.set(x, heightAt(x, z) + h / 2 - 2, z); b.rotation.set(rand(-0.12, 0.12), rand(0, 3), rand(-0.12, 0.12)); city.add(b);
+    for (let k = 0; k < 3; k++) { const wn = new THREE.Mesh(new THREE.BoxGeometry(w + 0.2, 1.2, w * 0.6), win); wn.position.set(0, -h / 2 + 4 + k * h / 4, 0); b.add(wn); }
+    if (i % 2) for (let k = 0; k < 5; k++) { const r2 = new THREE.Mesh(new THREE.DodecahedronGeometry(rand(1, 3)), conc); r2.position.set(x + rand(-10, 10), heightAt(x, z) + 0.6, z + rand(-10, 10)); city.add(r2); } }
+  scene.add(city);
+  // the CRASHED PLANET SHIP (KBS look: hull, deck, belly, command tower, armor plates, guns, blue engines, rows of blue windows) broken in two
+  const hull = new THREE.MeshLambertMaterial({ color: '#4a5260', flatShading: true }), dark = new THREE.MeshLambertMaterial({ color: '#2c3038', flatShading: true }), blue = new THREE.MeshBasicMaterial({ color: '#3a7a9a' }), lightM = new THREE.MeshBasicMaterial({ color: '#7a6a4a' });
+  const half = (len, tilt, dx, front) => { const g = new THREE.Group(), box = (w, h, d, m, px, py, pz) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(px, py, pz); g.add(o); return o; };
+    box(135, 30, len, hull, 0, 0, 0); box(129, 1, len - 6, dark, 0, 15.5, 0); box(75, 24, len * 0.45, hull, 0, -25, 0);
+    if (front) { const tw = box(36, 39, 60, hull, 33, 34, len * 0.2); tw.rotation.z = 0.25; for (let i = 0; i < 4; i++) { const gun = box(4.5, 4.5, 40, dark, (i % 2 ? 1 : -1) * 45, 19, -len / 2 + 25 + i * 30); gun.rotation.set(0.3, 0.2, 0.4); } }
+    for (let i = 0; i < 4; i++) box(105, 9, 18, dark, 0, -6, -len / 2 + 15 + i * (len / 4));
+    for (let i = 0; i < Math.floor(len / 12); i++) for (const sx of [-1, 1]) box(0.4, 1.2, 7.5, blue, sx * 67.8, 6 - (i % 3) * 6, -len / 2 + 6 + i * 11);
+    for (let i = 0; i < Math.floor(len / 22); i++) for (const sx of [-1, 1]) box(2.4, 1, 2.4, lightM, sx * 63, 16, -len / 2 + 8 + i * 22);
+    for (const sx of [-1, 1]) { const e = new THREE.Mesh(new THREE.CylinderGeometry(10, 13, 6, 14), blue); e.position.set(sx * 50, -18, front ? -len * 0.3 : len * 0.3); g.add(e); }
+    // jagged broken edge
+    for (let i = 0; i < 12; i++) { const j = box(rand(6, 18), rand(6, 26), rand(4, 12), dark, rand(-60, 60), rand(-14, 14), (front ? 1 : -1) * len / 2); j.rotation.set(rand(-0.5, 0.5), rand(-0.5, 0.5), rand(-0.5, 0.5)); }
+    g.rotation.set(tilt, 0, front ? 0.12 : -0.18); g.position.set(cp.x + dx, y0 + (front ? 14 : 8), cp.z + (front ? -70 : 80)); scene.add(g); return g; };
+  cp.front = half(150, -0.16, 0, true); cp.back = half(110, 0.2, 10, false);
+  // smoke columns
+  cp.smoke = []; for (let i = 0; i < 5; i++) { const sm = new THREE.Mesh(new THREE.SphereGeometry(6, 8, 6), new THREE.MeshLambertMaterial({ color: '#3a3a3a', transparent: true, opacity: 0.55 })); sm.userData = { bx: cp.x + rand(-50, 50), bz: cp.z + rand(-110, 110), k: rand(0, 1) }; scene.add(sm); cp.smoke.push(sm); }
+  // the dark opening between the two halves (where the mech and Cooper are)
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(28, 24), new THREE.MeshBasicMaterial({ color: '#2a1a1a', transparent: true, opacity: 0.7, depthWrite: false })); floor.rotation.x = -Math.PI / 2; floor.position.set(cp.x, y0 + 0.3, cp.z + 5); scene.add(floor);
+  cp.inside = new THREE.Vector3(cp.x, y0, cp.z + 5);
+  cp.glow = new THREE.PointLight('#ff3030', 0, 60, 2); cp.glow.position.set(cp.x, y0 + 8, cp.z + 5); scene.add(cp.glow);
+}
+function makeCooperMech() {
+  const g = new THREE.Group(), L = (c, e) => new THREE.MeshLambertMaterial({ color: c, emissive: e || '#000000', flatShading: true });
+  const plate = L('#6a7a8a'), dark = L('#2a2e36'), inf = L('#a01020', '#600008'), red = new THREE.MeshBasicMaterial({ color: '#ff2a2a' });
+  const box = (w, h, d, m, x, y, z, p = g) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); p.add(b); return b; };
+  box(6, 2.5, 4, dark, 0, 11, 0); box(9, 8, 6, plate, 0, 16.5, 0); box(4, 3, 3.5, plate, 0, 22, 0); box(3.4, 0.7, 0.3, red, 0, 22.3, 1.8);
+  const legs = [], arms = [];
+  for (const sx of [-1, 1]) { const leg = new THREE.Group(); leg.position.set(sx * 2.4, 11, 0); box(2.6, 5.5, 2.8, plate, 0, -2.7, 0, leg); box(2.2, 5.5, 2.4, dark, 0, -7.5, 0, leg); box(3.4, 1.2, 4.6, plate, 0, -10.4, 0.6, leg); g.add(leg); legs.push(leg);
+    const arm = new THREE.Group(); arm.position.set(sx * 6, 19.5, 0); box(2.4, 7, 2.4, dark, 0, -3.5, 0, arm); box(3, 3, 3, plate, 0, -7.6, 0.3, arm); g.add(arm); arms.push(arm); }
+  // the red INFECTION growing on it
+  for (let i = 0; i < 16; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(rand(0.8, 1.8), 7, 5), inf); b.position.set(rand(-4.5, 4.5), rand(4, 21), rand(-3, 3.2)); g.add(b); }
+  for (let i = 0; i < 8; i++) { const v = new THREE.Mesh(new THREE.BoxGeometry(0.3, rand(3, 7), 0.3), red); v.position.set(rand(-4.4, 4.4), rand(12, 20), 3.05); v.rotation.z = rand(-0.6, 0.6); g.add(v); }
+  g.scale.setScalar(1.4); scene.add(g);
+  return { g, legs, arms, hp: CP.mechHealth, yaw: 0, walk: 0, dead: false, deadT: 0, pos: new THREE.Vector3() };
+}
+function cooperMessage() {
+  cp.stage = 1; cine = { kind: 'coopermsg', t: 0, step: -1 }; setCine(true, '📡 Jack picks up a strange signal... DECODING...');
+}
+function cooperLoad(st) { cp.stage = st >= 2 ? (st >= 3 ? 3 : 1) : st; if (cp.stage === 3) { cp.boss = makeCooperMech(); cp.boss.dead = true; cp.boss.deadT = 99; cp.boss.pos.copy(cp.inside); cp.boss.g.position.copy(cp.inside); cp.boss.g.rotation.x = 0.5; } }
+function hitCooper(b) {
+  const B = cp.boss; if (!B || B.dead || cp.stage !== 2) return false; const p = b.mesh.position;
+  if (Math.hypot(p.x - B.pos.x, p.z - B.pos.z) < 8 && p.y < B.pos.y + 33) { B.hp -= b.dmg; if (B.hp <= 0) { B.dead = true; B.deadT = 0; cine = { kind: 'cooperend', t: 0, step: -1 }; setCine(true, 'The infected mech falls to its knees...'); roarShake = 1.5; } return true; }
+  return false;
+}
+function updateCooper(dt, time) {
+  if (!cp.stage) { if (hive.state === 'done' && started && !cine) { cp.waitT += dt; if (cp.waitT > CP.messageAfter) cooperMessage(); } }
+  cp.smoke.forEach(sm => { const u = sm.userData; u.k = (u.k + dt * 0.12) % 1; sm.position.set(u.bx + u.k * 10, heightAt(u.bx, u.bz) + 20 + u.k * 90, u.bz); sm.scale.setScalar(1 + u.k * 3); sm.material.opacity = 0.55 * (1 - u.k); });
+  if (cine && cine.kind === 'coopermsg') {
+    const T = (cine.t += dt), lines = [[3, '📡 "If anyone is seeing this... I am pilot COOPER."'], [7, '📡 "I am still alive... just hurt."'], [11, '📡 COORDINATES RECEIVED. A hidden city... where a PLANET SHIP crashed.'], [15, 'Nobody knows what lies inside it...']];
+    for (const [at, txt] of lines) if (T >= at && cine.step < at) { cine.step = at; setCine(true, txt); }
+    if (T > 19) { cine = null; setCine(false); toast('📡 Find Cooper! Go to the crashed PLANET SHIP (red dot on the radar).', 8);
+      if (!seenDeep.has('signal')) { seenDeep.add('signal'); FACTS.push({ title: '📡 Secret Codes', text: 'People have sent secret messages in code for thousands of years. In <b>Morse code</b>, every letter is a pattern of short and long beeps: <b>S O S</b> is · · · — — — · · ·, the most famous call for help in the world.' }); factsKnown = FACTS.length; } }
+    return;
+  }
+  if (cp.stage === 1 && !jack.inSpace && !jack.inSea && Math.hypot(jack.pos.x - cp.inside.x, jack.pos.z - cp.inside.z) < 45 && !cine) {
+    cp.stage = 2; cp.boss = makeCooperMech(); cp.boss.pos.copy(cp.inside); cp.boss.yaw = Math.atan2(jack.pos.x - cp.inside.x, jack.pos.z - cp.inside.z); cp.boss.g.position.copy(cp.inside); cp.boss.g.rotation.y = cp.boss.yaw;
+    cine = { kind: 'cooperfind', t: 0, step: -1 }; setCine(true, 'Inside the crashed Planet Ship... there is a MECH.');
+  }
+  cp.glow.intensity = cp.stage === 2 ? 2 + Math.sin(time * 4) : 0;
+  const B = cp.boss; if (!B) return;
+  if (cine && cine.kind === 'cooperfind') {
+    const T = (cine.t += dt);
+    if (T >= 4 && cine.step < 4) { cine.step = 4; setCine(true, 'It is COOPER! He is alive...'); }
+    if (T >= 8 && cine.step < 8) { cine.step = 8; setCine(true, '...but he is INFECTED. The red infection controls his mech!'); playRoar(0.6); roarShake = 1; }
+    if (T > 12) { cine = null; setCine(false); toast('🔴 Cooper&#39;s mech is INFECTED and attacking! Blast the mech (not Cooper) to stop it!', 7); }
+    return;
+  }
+  if (cine && cine.kind === 'cooperend') {
+    const T = (cine.t += dt); B.g.rotation.x = Math.min(0.5, T * 0.3); B.g.position.y = B.pos.y - Math.min(4, T * 2);
+    if (T >= 4 && cine.step < 4) { cine.step = 4; setCine(true, 'The mech goes quiet. Cooper is safe inside... but he is still INFECTED.'); }
+    if (T >= 9 && cine.step < 9) { cine.step = 9; setCine(true, 'TO BE CONTINUED...'); }
+    if (T > 13) { cine = null; setCine(false); cp.stage = 3; jack.samples += 10; toast('📡 You found Cooper and stopped his infected mech! +10 samples. Cooper is still infected... TO BE CONTINUED.', 8); }
+    return;
+  }
+  if (cp.stage !== 2 || B.dead) return;
+  const dx = jack.pos.x - B.pos.x, dz = jack.pos.z - B.pos.z, d = Math.hypot(dx, dz); B.yaw = Math.atan2(dx, dz);
+  const sp = d > 22 && d < 220 ? 8 : 0; B.pos.x += Math.sin(B.yaw) * sp * dt; B.pos.z += Math.cos(B.yaw) * sp * dt; B.pos.y = heightAt(B.pos.x, B.pos.z);
+  B.walk += sp * dt * 0.35; B.legs.forEach((l, i) => l.rotation.x = Math.sin(B.walk + i * Math.PI) * 0.45); B.arms.forEach((a, i) => a.rotation.x = -0.9 + Math.sin(time * 2 + i) * 0.1);
+  B.g.position.copy(B.pos); B.g.rotation.y = B.yaw;
+  if (d < 200 && !jack.dead && (cp.shotT -= dt) <= 0) { cp.shotT = 1.5; const from = new THREE.Vector3(Math.sin(B.yaw) * 6, 26, Math.cos(B.yaw) * 6).add(B.pos); enemyShot(from, new THREE.Vector3(jack.pos.x, jack.pos.y + 1, jack.pos.z), 80, '#ff2a2a', 0.7, CP.laserDamage); }
+  if (d < 14 && (cp.stompT -= dt) <= 0) { cp.stompT = 2; hurtJack(CP.stompDamage); roarShake = 0.6; boom(B.pos.clone().setY(B.pos.y + 1), 3); toast('💥 STOMP!', 1.2); }
+}
 function hollowCamera() {
   const T = cine.t;
   if (cine.kind === 'waste') {
@@ -4400,6 +4497,10 @@ function hollowCamera() {
   } else if (cine.kind === 'fmtalk') {
     const c = fm.camp, a = 0.6 + cine.t * 0.05;
     camera.position.set(c.x + Math.sin(a) * 12, heightAt(c.x, c.z) + 5, c.z + Math.cos(a) * 12); camera.lookAt(c.x, heightAt(c.x, c.z) + 1.8, c.z);
+  } else if (cine.kind === 'coopermsg') {
+    const o = cine.t * 0.1; camera.position.set(jack.pos.x + Math.sin(o) * 9, jack.pos.y + 4, jack.pos.z + Math.cos(o) * 9); camera.lookAt(jack.pos.x, jack.pos.y + 2.2, jack.pos.z);
+  } else if (cine.kind === 'cooperfind' || cine.kind === 'cooperend') {
+    const B = cp.boss, a = B.yaw + 0.5, r = cine.kind === 'cooperfind' ? 70 - Math.min(cine.t, 10) * 3.5 : 50; camera.position.set(B.pos.x + Math.sin(a) * r, B.pos.y + 22, B.pos.z + Math.cos(a) * r); camera.lookAt(B.pos.x, B.pos.y + 20, B.pos.z);
   } else if (cine.kind === 'hive') {
     const sh = roarShake > 0 ? rand(-1, 1) : 0, a = Math.atan2(jack.pos.x - cine.x, jack.pos.z - cine.z) + 0.4;
     camera.position.set(cine.x + Math.sin(a) * 190 + sh, WATER_Y + 45 + sh, cine.z + Math.cos(a) * 190); camera.lookAt(cine.x, WATER_Y + 30 * Math.min(1, Math.max(0, cine.t - 6) / 5), cine.z);
@@ -5557,6 +5658,7 @@ function updateBolts(dt) {
     if (!hit) hit = hitTriPod(b);
     if (!hit) hit = hitFire(b);
     if (!hit) hit = hitHive(b);
+    if (!hit) hit = hitCooper(b);
     if (!hit) for (const t of tripods) if (!t.dead && b.mesh.position.distanceTo(t.headPos) < 7) { hit = true; damageTripod(t, b.dmg); }
     if (!hit) for (const c of crawlers) if (!c.dead && b.mesh.position.distanceTo(tmp.set(c.pos.x, c.pos.y + c.h * 0.5, c.pos.z)) < c.r + 1) { hit = true; damageCrawler(c, b.dmg); break; }
     if (!hit && !lav.dead && b.mesh.position.distanceTo(lav.group.position) < 22 * LAVA.size) { hit = true; damageLavanac(b.dmg); }
@@ -5646,6 +5748,7 @@ function updateHUD() {
   dot(baby.pos.x, baby.pos.z, BABY.spikeColor, 5);
   for (const t of tripods) if (!t.dead && Math.hypot(t.pos.x - jack.pos.x, t.pos.z - jack.pos.z) < 160) dot(t.pos.x, t.pos.z, '#ff2a2a', 6);
   if (hive.state !== 'none' && hive.state !== 'done') { dot(hive.pos.x, hive.pos.z, '#c02060', 9); dot(VOLCANO.x, VOLCANO.z, '#ff8a1a', 6); }
+  if (cp.stage >= 1 && cp.stage < 3) dot(cp.x, cp.z, '#ff3a3a', 8);
   if (fm.stage === 0) dot(fm.camp.x, fm.camp.z, '#ffdd33', 5);
   for (const p of megaParts) if (p.g.visible) dot(p.x, p.z, '#40e0ff', 6);
   if (mm.stage === 3 && !piloting) dot(mech.group.position.x, mech.group.position.z, '#40e0ff', 7);
@@ -5718,6 +5821,7 @@ function loop() {
     updateWeather(dt, time);
     updateMegaMission(dt, time);
     updateHive(dt, time);
+    updateCooper(dt, time);
     for (const f of foods) { f.mesh.rotation.y += dt; if (!f.alive && time > f.respawnAt) placeFood(f); }
     for (const r of oreRocks) if (!r.alive && time > r.respawnAt) placeRock(r);
     jack.hurtFlash -= dt;
@@ -5760,6 +5864,8 @@ const SUMMONS = [
   ['🦾 Get all MEGA MECH parts', () => null, () => { if (!mm.stage) startMegaMission(); ['arm', 'head', 'chest', 'legs'].forEach(id => mm.have.add(id)); megaParts.forEach(p => p.g.visible = false); megaArm.visible = false; mm.stage = 2; toast('🦾 You have all 4 parts! Fly the rocket to STATION AEGIS.', 5); }],
   ['🤖 MEGA MECH on/off', () => null, () => { mech.group.visible = true; setMega(!mm.mega); if (!piloting) { mech.group.position.set(jack.pos.x + 30, heightAt(jack.pos.x + 30, jack.pos.z), jack.pos.z); } }],
   ['🐙 THE WALKING HIVE comes out of the sea', () => null, () => { if (hive.state !== 'none' && hive.state !== 'done') return; hive.state = 'none'; summonHive(); }],
+  ['📡 COOPER&#39;S MESSAGE (crashed Planet Ship)', () => null, () => { if (!cp.stage) cooperMessage(); }],
+  ['📡 Go to the crashed Planet Ship', () => null, () => { if (!cp.stage) { cp.stage = 1; } jack.pos.set(cp.x + 90, heightAt(cp.x + 90, cp.z) + 2, cp.z); }],
   ['🔺 Get the TRI TOOL', () => null, () => { techs.triTool = true; toast('🔺 You have the TRI TOOL! Press E near a tri zone tripod to control it.', 5); }],
   ['⭐ STARZILLA arrives (from KBS)', () => null, () => { story.starzilla = false; star.friend = false; startStarzilla(); }],
   ['🏰 The CITADEL + factory titans', () => null, () => { if (!story.wasteland) makeWasteland(); if (!story.newTitans) raiseNewTitans(true); story.citadel = false; startCitadel(); }],
@@ -5819,7 +5925,7 @@ function saveGame() {
       babyEaten: baby.eaten, babyTamed: baby.tamed, soldiers: soldiers.length, armyMode, tamedTitans: titans.filter(t => t.tamed).length, aquarium: [...aquarium.caught],
       survivors: survivors.map(sv => sv.state === 'home' || sv.state === 'island' ? sv.state : 'hiding'),
       facts: FACTS.slice(0, factsKnown).map(f => [f.title, f.text]),
-      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, hiveDone: hive.state === 'done', fireMech: fm.stage, mega: [mm.stage, [...mm.have]], myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
+      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, cooper: cp.stage, hiveDone: hive.state === 'done', fireMech: fm.stage, mega: [mm.stage, [...mm.have]], myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (e) { /* saving isn't allowed here; the game still works */ }
@@ -5852,6 +5958,7 @@ function applySave(d) {
   if (d.marsDone) destroyMars(true);
   if (d.fireMech) fmLoad(d.fireMech);
   if (d.hiveDone) hive.state = 'done';
+  if (d.cooper) cooperLoad(d.cooper);
   if (d.mega) megaLoad(d.mega);
   if (d.citadel) startCitadel(true, d.factoriesLeft);
   if (d.starzilla) { story.starzilla = true; star.friend = true; star.g.visible = true; star.pos.set(jack.pos.x - 40, 0, jack.pos.z - 40); }
