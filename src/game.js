@@ -1313,6 +1313,9 @@ const spaceBodies = [
 ];
 spaceBodies.push({ id: 'aegis', name: 'Station Aegis', emoji: '🛰️', x: -340, z: -150, R: 60, k: 0.08, g: 1, color: '#cfd6de',
   fact: '<b>Station Aegis</b> (from KBS) has a giant spinning <b>ring</b>. Spinning pushes everything inside the ring outward, so it feels like gravity! Scientists call that pretend gravity <b>artificial gravity</b>.' });
+// PLANET 4547B (Patrick's planet from KBS): Earth-like, green with a blue sea, and a LOT of lava
+spaceBodies.push({ id: 'p4547', name: 'PLANET 4547B', emoji: '🌋', x: 430, z: -400, R: 170, k: 0.3, g: 1, color: '#4a9a3a',
+  fact: '<b>Planet 4547B</b> (from KBS) is a lot like Earth, but with a LOT of lava. Real scientists have found lava planets too! <b>55 Cancri e</b> is so close to its star that its whole surface may be an ocean of melted rock, hotter than 2,000 °C.' });
 for (const b of spaceBodies) b.cy = SPACE_Y - b.k * b.R; // sphere center, so the top is at SPACE_Y
 function spaceBodyAt(x, z) { return spaceBodies.find(b => Math.hypot(x - b.x, z - b.z) < b.R) || null; }
 function spaceGroundY(b, x, z) { const d = Math.hypot(x - b.x, z - b.z); return b.cy + b.k * Math.sqrt(Math.max(0, b.R * b.R - d * d)); }
@@ -4484,6 +4487,91 @@ function updateCooper(dt, time) {
   if (d < 14 && (cp.stompT -= dt) <= 0) { cp.stompT = 2; hurtJack(CP.stompDamage); roarShake = 0.6; boom(B.pos.clone().setY(B.pos.y + 1), 3); toast('💥 STOMP!', 1.2); }
 }
 
+// ---------------------------------------------------------------- 4547j: PLANET 4547B and the whole KBS story (Patrick, Dec 13)
+// "Jack heads to 4547B to find the entire KBS storyline. The Ultrapod Prime, Harvester, Attackers, Flame Pod, everything, including his mech."
+const P47 = spaceBodies.find(b => b.id === 'p4547');
+const k47 = { found: new Set(), wrecks: [], lava: [], done: false, lavaMsg: 0 };
+{
+  const B = P47, gy = (x, z) => spaceGroundY(B, x, z), L = (c, e) => new THREE.MeshLambertMaterial({ color: c, emissive: e || '#000000', flatShading: true });
+  // blue sea patches and LOTS of lava
+  const sea = new THREE.MeshBasicMaterial({ color: '#2a6ad8' }), lavaM = new THREE.MeshBasicMaterial({ color: '#ff5a1a' }), lavaGlow = new THREE.MeshBasicMaterial({ color: '#ffd23a' });
+  for (const [dx, dz, r] of [[-95, 60, 28], [-70, 95, 20]]) { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 24), sea); m.rotation.x = -Math.PI / 2; m.position.set(B.x + dx, gy(B.x + dx, B.z + dz) + 0.3, B.z + dz); scene.add(m); }
+  for (let i = 0; i < 14; i++) { const a = i * 2.39, r = 40 + (i * 37) % 110, x = B.x + Math.cos(a) * r, z = B.z + Math.sin(a) * r, rr = rand(4, 9);
+    const m = new THREE.Mesh(new THREE.CircleGeometry(rr, 16), lavaM); m.rotation.x = -Math.PI / 2; m.position.set(x, gy(x, z) + 0.35, z); scene.add(m);
+    const c = new THREE.Mesh(new THREE.CircleGeometry(rr * 0.45, 12), lavaGlow); c.rotation.x = -Math.PI / 2; c.position.set(x, gy(x, z) + 0.4, z); scene.add(c); k47.lava.push({ x, z, r: rr }); }
+  // FIRE MOUNTAIN
+  const fmx = B.x + 90, fmz = B.z - 70, mt = new THREE.Mesh(new THREE.ConeGeometry(34, 40, 10), L('#4a3a32')); mt.position.set(fmx, gy(fmx, fmz) + 16, fmz); scene.add(mt);
+  const top = new THREE.Mesh(new THREE.CylinderGeometry(7, 9, 2, 10), lavaM); top.position.set(fmx, gy(fmx, fmz) + 35.5, fmz); scene.add(top);
+  for (let i = 0; i < 40; i++) { const a = rand(0, 6.3), r = rand(15, B.R - 15), x = B.x + Math.cos(a) * r, z = B.z + Math.sin(a) * r; if (Math.hypot(x - fmx, z - fmz) < 40) continue;
+    const h = rand(3, 7), t = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.5, h, 5), L('#5a3a22')); t.position.set(x, gy(x, z) + h / 2, z); const lf = new THREE.Mesh(new THREE.DodecahedronGeometry(rand(1.6, 2.8)), L('#2f7a2a')); lf.position.y = h / 2 + 1; t.add(lf); scene.add(t); }
+  // wreck builders (KBS tripods: dome head, rim, 3 long legs) lying fallen on the ground
+  const tri = (sc, body, dark, eyeC, extra) => { const g = new THREE.Group();
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(5, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), body), rim = new THREE.Mesh(new THREE.CylinderGeometry(6, 5, 1.6, 12), dark), eye = new THREE.Mesh(new THREE.SphereGeometry(1.2, 8, 6), new THREE.MeshBasicMaterial({ color: eyeC }));
+    eye.position.set(0, -0.2, 5.6); const head = new THREE.Group(); head.add(dome, rim, eye); head.rotation.set(0.9, 0, 0.5); head.position.y = 4; g.add(head);
+    for (let i = 0; i < 3; i++) { const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.7, 28, 6), i % 2 ? body : dark); leg.rotation.z = Math.PI / 2; leg.rotation.y = i * 2.1 + 0.3; leg.position.set(Math.cos(i * 2.1) * 13, 0.8, Math.sin(i * 2.1) * 13); g.add(leg); }
+    if (extra) extra(g, head); g.scale.setScalar(sc); return g; };
+  const W = [
+    { id: 'manila', name: 'THE SS MANILA', at: [-30, 20], build: () => { const g = new THREE.Group(), h = L('#5a6270'), d = L('#2c3038');
+        const a = new THREE.Mesh(new THREE.BoxGeometry(30, 10, 60), h); a.rotation.set(0.15, 0.4, 0.2); a.position.y = 3; g.add(a); const b2 = new THREE.Mesh(new THREE.BoxGeometry(26, 9, 34), d); b2.rotation.set(-0.2, 0.9, -0.15); b2.position.set(28, 2, 30); g.add(b2);
+        for (let i = 0; i < 6; i++) { const w = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1, 4), new THREE.MeshBasicMaterial({ color: '#3a7a9a' })); w.position.set(15.2, 4, -20 + i * 8); a.add(w); } return g; },
+      text: 'The <b>SS MANILA</b> crashed here on Planet 4547B. Cooper got out in an escape pod, and the navigator <b>ATLES</b> came with him, inside his helmet.' },
+    { id: 'attacker', name: 'ATTACKER TRIPODS', at: [40, 60], build: () => { const g = new THREE.Group(); const a = tri(1, L('#7a3a2a'), L('#3a1d17'), '#ff3030'); g.add(a); const b2 = tri(1, L('#7a3a2a'), L('#3a1d17'), '#ff3030'); b2.position.set(22, 0, 14); b2.rotation.y = 2; g.add(b2); return g; },
+      text: '<b>ATTACKER TRIPODS</b> were the first ones. They came out of the ground after lightning struck over and over, searched with scanner lights, and shot lasers at the mechs.' },
+    { id: 'harvester', name: 'THE HARVESTER', at: [-60, -50], build: () => tri(1.4, L('#6a6a3a'), L('#33331a'), '#ffb02e', (g, head) => { const cage = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 6, 10, 1, true), new THREE.MeshBasicMaterial({ color: '#ffb02e', wireframe: true })); cage.position.set(8, 3, 4); cage.rotation.z = 1.3; g.add(cage); }),
+      text: 'The <b>HARVESTER</b> grabbed survivors from camps, and animals too. The aliens were trying to destroy every living thing. It fought by stepping on mechs with its legs.' },
+    { id: 'flame', name: 'THE FLAME POD', at: [10, -100], build: () => tri(1.1, L('#b0401a', '#3a0a00'), L('#3a1a10'), '#ffd23a', (g, head) => { const n = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 1.6, 4, 8), L('#2a2a2a')); n.rotation.x = Math.PI / 2; n.position.set(0, -1.5, 6.5); head.add(n); }),
+      text: 'The <b>FLAME POD</b> ran right up to the mechs and breathed FIRE. It was one of the Tri Legion tripods.' },
+    { id: 'prime', name: 'THE ULTRA POD PRIME', at: [80, 10], build: () => tri(4.2, L('#3a2a4a', '#120818'), L('#1a1222'), '#c04aff', (g, head) => { const cr = new THREE.Mesh(new THREE.TorusGeometry(5.5, 0.6, 6, 16), L('#d8b23a')); cr.rotation.x = Math.PI / 2; cr.position.y = 4; head.add(cr); }),
+      text: 'The <b>ULTRA POD PRIME</b> was the final boss of KBS: as tall as five mechs, with the power of all the tripods combined. The <b>MEGA MECH</b> beat it, and <b>THE WAR WAS OVER</b>.' },
+    { id: 'mech', name: 'COOPER&#39;S MECH', at: [-20, 110], build: () => { const g = new THREE.Group(), pl = L('#6a7a8a'), dk = L('#2a2e36'), bx = (w, h, d, m, x, y, z, r = 0) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.rotation.z = r; g.add(b); return b; };
+        bx(9, 8, 6, pl, 0, 9, 0, 0.15); bx(4, 3, 3.5, pl, 0.6, 14.5, 0); bx(3.4, 0.7, 0.3, new THREE.MeshBasicMaterial({ color: '#59c8ff' }), 0.6, 14.8, 1.8); bx(6, 2.5, 4, dk, 0, 4, 0);
+        for (const sx of [-1, 1]) { bx(2.6, 5, 2.8, pl, sx * 2.4, 1.5, 2, 0); bx(2.4, 7, 2.4, dk, sx * 6, 7, 0, sx * 0.3); } g.scale.setScalar(1.3); return g; },
+      text: '<b>COOPER&#39;S MECH</b>: in KBS, Cooper found a hurt mech on 4547B, fixed it and claimed it. That is how he became a pilot. Now it is here, waiting.' },
+  ];
+  for (const w of W) { const x = B.x + w.at[0], z = B.z + w.at[1], g = w.build(); g.position.set(x, gy(x, z), z); scene.add(g);
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 80, 8, 1, true), new THREE.MeshBasicMaterial({ color: '#7fe9ff', transparent: true, opacity: 0.25, depthWrite: false })); beam.position.set(x, gy(x, z) + 40, z); scene.add(beam);
+    k47.wrecks.push({ ...w, x, z, beam, r: w.id === 'prime' ? 26 : 16 }); }
+}
+function nearWreck47() { if (!jack.inSpace) return null; return k47.wrecks.find(w => !k47.found.has(w.id) && Math.hypot(jack.pos.x - w.x, jack.pos.z - w.z) < w.r) || null; }
+function readWreck47(w) {
+  k47.found.add(w.id); w.beam.visible = false; jack.samples += 3;
+  toast(`📜 ${w.name}: ${w.text} (${k47.found.size}/${k47.wrecks.length} found)`, 10);
+  FACTS.push({ title: '📜 KBS: ' + w.name, text: w.text }); factsKnown = FACTS.length;
+  if (k47.found.size === k47.wrecks.length && !k47.done) { k47.done = true; jack.samples += 20; setTimeout(shipAppears47, 6000); }
+}
+function makePlanetShip() { // KBS Planet Ship, whole (not crashed): hull, deck, belly, command tower, armor plates, guns, blue engines, rows of windows
+  const g = new THREE.Group(), hull = new THREE.MeshLambertMaterial({ color: '#5a6270', emissive: '#1a1e24', flatShading: true }), dark = new THREE.MeshLambertMaterial({ color: '#2c3038', flatShading: true }), blue = new THREE.MeshBasicMaterial({ color: '#59c8ff' }), lightM = new THREE.MeshBasicMaterial({ color: '#fff3c0' });
+  const box = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); g.add(o); return o; }, len = 280;
+  box(135, 30, len, hull, 0, 0, 0); box(129, 1, len - 6, dark, 0, 15.5, 0); box(75, 24, len * 0.45, hull, 0, -25, 0); box(70, 20, 40, hull, 0, -4, len / 2 + 14);
+  const tw = box(36, 39, 60, hull, 33, 34, -len * 0.15);
+  for (let i = 0; i < 6; i++) box(4.5, 4.5, 40, dark, (i % 2 ? 1 : -1) * 45, 19, len / 2 - 30 - i * 30);
+  for (let i = 0; i < 6; i++) box(105, 9, 18, dark, 0, -6, -len / 2 + 20 + i * (len / 6));
+  for (let i = 0; i < Math.floor(len / 12); i++) for (const sx of [-1, 1]) box(0.4, 1.2, 7.5, blue, sx * 67.8, 6 - (i % 3) * 6, -len / 2 + 6 + i * 11);
+  for (let i = 0; i < Math.floor(len / 22); i++) for (const sx of [-1, 1]) box(2.4, 1, 2.4, lightM, sx * 63, 16, -len / 2 + 8 + i * 22);
+  for (const sx of [-1, 0, 1]) { const e = new THREE.Mesh(new THREE.CylinderGeometry(12, 15, 8, 16), blue); e.rotation.x = Math.PI / 2; e.position.set(sx * 45, -6, -len / 2 - 4); g.add(e); }
+  return g;
+}
+function shipAppears47() {
+  if (k47.ship) return; k47.ship = makePlanetShip(); k47.ship.scale.setScalar(0.6); k47.ship.position.set(P47.x + 20, SPACE_Y + 130, P47.z - 20); k47.ship.rotation.y = 0.7; k47.ship.visible = false; scene.add(k47.ship);
+  cine = { kind: 'p47ship', t: 0, step: -1 }; setCine(true, 'Jack found the WHOLE KBS story...');
+}
+function update47Cine(dt) {
+  if (k47.ship && (!cine || cine.kind !== 'p47ship')) { k47.ship.position.y = SPACE_Y + 130 + Math.sin(performance.now() / 1500) * 3; }
+  if (!cine || cine.kind !== 'p47ship') return;
+  const T = (cine.t += dt);
+  if (T > 3 && !k47.ship.visible) { k47.ship.visible = true; flash(500); thunder && thunder(); roarShake = 1.2; setCine(true, 'Then... a PLANET SHIP from KBS pops out of NOWHERE!'); }
+  if (T > 3) k47.ship.position.y = SPACE_Y + 130 + Math.max(0, 6 - T) * 10;
+  if (T > 8 && cine.step < 8) { cine.step = 8; setCine(true, 'Where did it come from? Who is flying it?'); }
+  if (T > 12 && cine.step < 12) { cine.step = 12; setCine(true, '4547j ... TO BE CONTINUED'); }
+  if (T > 16) { cine = null; setCine(false); toast('🌋 4547j COMPLETE! Jack found the WHOLE KBS story. +20 samples. A PLANET SHIP is over 4547B...', 9); }
+}
+function load47(ids) { for (const id of ids || []) { const w = k47.wrecks.find(w => w.id === id); if (w) { k47.found.add(id); w.beam.visible = false; } } k47.done = k47.found.size === k47.wrecks.length; if (k47.done) { shipAppears47(); cine = null; setCine(false); k47.ship.visible = true; } }
+function update47(dt) {
+  if (!jack.inSpace || jack.dead || cine || spaceBodyAt(jack.pos.x, jack.pos.z) !== P47) return;
+  const gyJ = spaceGroundY(P47, jack.pos.x, jack.pos.z);
+  if (jack.pos.y < gyJ + 1 && k47.lava.some(l => Math.hypot(jack.pos.x - l.x, jack.pos.z - l.z) < l.r)) { hurtJack(14 * dt); if ((k47.lavaMsg -= dt) <= 0) { k47.lavaMsg = 4; toast('🔥 LAVA! Get out!', 2); } }
+}
+
 // ---------------------------------------------------------------- THE TITANIUM SUIT + THE BOOK OF FAILURES (Patrick, Dec 13)
 // A long time ago they made a titanium suit. It failed. Then Pelicans, mechs and Planet Ships failed. The Planet Ship crashed here.
 const tis = { have: false, book: false, stand: null, bookM: null };
@@ -4634,6 +4722,8 @@ function hollowCamera() {
     camera.position.set(jack.pos.x - 12, jack.pos.y + 4, jack.pos.z - 12); camera.lookAt(jack.pos.x + 200, jack.pos.y + (cine.t < 8 ? 120 : 300), jack.pos.z + 200);
   } else if (cine.kind === 'coopermsg') {
     const o = cine.t * 0.1; camera.position.set(jack.pos.x + Math.sin(o) * 9, jack.pos.y + 4, jack.pos.z + Math.cos(o) * 9); camera.lookAt(jack.pos.x, jack.pos.y + 2.2, jack.pos.z);
+  } else if (cine.kind === 'p47ship') {
+    const a = 0.9 + cine.t * 0.04; camera.position.set(P47.x + 20 + Math.sin(a) * 240, SPACE_Y + 60, P47.z - 20 + Math.cos(a) * 240); camera.lookAt(P47.x + 20, SPACE_Y + 110, P47.z - 20);
   } else if (cine.kind === 'tisuit') {
     const a = cine.t * 0.25, r = 14 - Math.min(cine.t, 15) * 0.5; camera.position.set(jack.pos.x + Math.sin(a) * r, jack.pos.y + 4, jack.pos.z + Math.cos(a) * r); camera.lookAt(jack.pos.x, jack.pos.y + 2.5, jack.pos.z);
   } else if (cine.kind === 'cooperfind' || cine.kind === 'cooperend') {
@@ -5419,6 +5509,7 @@ function action() {
   { const mp = nearMegaPart(); if (mp) { takeMegaPart(mp.id); return; } }
   if (nearAegisBay()) { repairMegaMech(); return; }
   if (nearTiSuit()) { takeTiSuit(); return; }
+  { const w = nearWreck47(); if (w) { readWreck47(w); return; } }
   if (nearTiBook()) { readTiBook(); return; }
   if (nearShatterdome()) { useShatterdome(); return; }
   { const ft = nearFactoryDoor(); if (ft) { enterFactory(ft); return; } }
@@ -5839,6 +5930,7 @@ function updateHUD() {
     if (launching) { $('prompt').textContent = ''; } else {
     if (jack.inSea) p = seaPrompt();
     else if (nearOutpost() && !piloting && !riding && !rodeo) { const o = nearOutpost(); p = o.built ? `🏕️ ${o.name} Outpost · Press E (✋) for FAST TRAVEL 🗺️` : `Press E (✋) to build an OUTPOST here (${OUTP.buildCost} ore) 🏕️`; }
+    else if (nearWreck47()) p = `📜 Press E (✋) to look at the wreck of ${nearWreck47().name.replace('&#39;', '’')}`;
     else if (nearTiSuit()) p = '🛡️ Press E (✋) to take the TITANIUM SUIT';
     else if (nearTiBook()) p = '📕 Press E (✋) to read the little book';
     else if (nearFactoryDoor()) p = 'Press E (✋) to climb INSIDE the factory titan!';
@@ -5965,7 +6057,7 @@ function loop() {
     updateRaid(dt, time);
     updateShots(dt);
     updateSpace(dt, time);
-    updateWeather(dt, time); updateTitanium(dt);
+    updateWeather(dt, time); updateTitanium(dt); update47(dt); update47Cine(dt);
     updateMegaMission(dt, time);
     updateHive(dt, time);
     updateCooper(dt, time);
@@ -6014,6 +6106,7 @@ const SUMMONS = [
   ['🐙 THE WALKING HIVE comes out of the sea', () => null, () => { if (hive.state !== 'none' && hive.state !== 'done') return; hive.state = 'none'; summonHive(); }],
   ['📡 COOPER&#39;S MESSAGE (crashed Planet Ship)', () => null, () => { if (!cp.stage) cooperMessage(); }],
   ['📡 Go to the crashed Planet Ship', () => null, () => { if (!cp.stage) { cp.stage = 1; } jack.pos.set(cp.x + 90, heightAt(cp.x + 90, cp.z) + 2, cp.z); }],
+  ['🌋 Go to PLANET 4547B (4547j)', () => null, () => { jack.inSpace = true; jack.pos.set(P47.x - 40, SPACE_Y + 20, P47.z + 40); jack.vel.set(0, 0, 0); }],
   ['🛡️ Get the TITANIUM SUIT', () => null, () => { if (!tis.have) { if (cp.stage < 3) cp.stage = 3; jack.pos.set(tis.stand.position.x + 3, heightAt(tis.stand.position.x + 3, tis.stand.position.z + 3), tis.stand.position.z + 3); takeTiSuit(); } }],
   ['🚀 THE VENTURE STARS land (Chapter 48)', () => null, () => { if (vs.stage === 0 || vs.stage === 3) { vs.stage = 0; startVenture(); } }],
   ['🔺 Get the TRI TOOL', () => null, () => { techs.triTool = true; toast('🔺 You have the TRI TOOL! Press E near a tri zone tripod to control it.', 5); }],
@@ -6075,7 +6168,7 @@ function saveGame() {
       babyEaten: baby.eaten, babyTamed: baby.tamed, soldiers: soldiers.length, armyMode, tamedTitans: titans.filter(t => t.tamed).length, aquarium: [...aquarium.caught],
       survivors: survivors.map(sv => sv.state === 'home' || sv.state === 'island' ? sv.state : 'hiding'),
       facts: FACTS.slice(0, factsKnown).map(f => [f.title, f.text]),
-      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, cooper: cp.stage, titanium: [tis.have, tis.book], venture: vs.stage === 3, hiveDone: hive.state === 'done', fireMech: fm.stage, mega: [mm.stage, [...mm.have]], myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
+      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, cooper: cp.stage, titanium: [tis.have, tis.book], k47: [...k47.found], venture: vs.stage === 3, hiveDone: hive.state === 'done', fireMech: fm.stage, mega: [mm.stage, [...mm.have]], myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (e) { /* saving isn't allowed here; the game still works */ }
@@ -6109,6 +6202,7 @@ function applySave(d) {
   if (d.fireMech) fmLoad(d.fireMech);
   if (d.hiveDone) hive.state = 'done';
   if (d.cooper) cooperLoad(d.cooper);
+  if (d.k47) load47(d.k47);
   if (d.titanium) { if (d.titanium[0]) wearTitanium(); if (d.titanium[1]) { tis.book = true; tis.bookOnly.visible = false; } }
   if (d.venture) vs.stage = 3;
   if (d.mega) megaLoad(d.mega);

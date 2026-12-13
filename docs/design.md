@@ -243,3 +243,8 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - Suit: Jack takes 35% of most hits, but 75% of lasers (lasers mostly get in). +40 health. Numbers in patrick.js TITANIUM.
 - A little red book on a crate: E = "Titanium armor: FAIL. Pelicans: FAIL. Mechs: FAIL. Planet Ships: FAIL." Saved in the Journal with a titanium science fact.
 - Creative button: Get the TITANIUM SUIT.
+
+## 4547j: Planet 4547B (Dec 13)
+- New space planet PLANET 4547B (from KBS): green, blue sea, lots of lava (lava hurts), Fire Mountain. Reach it with the rocket in space; Creative button "Go to PLANET 4547B".
+- Six KBS wrecks with blue beams; E on each tells part of the KBS story and adds a Journal page: SS Manila, Attacker tripods, the Harvester, the Flame Pod, the Ultra Pod Prime (giant), Cooper's mech.
+- All six found: +20 samples, then a KBS PLANET SHIP pops out of nowhere over the planet. "4547j ... TO BE CONTINUED". Saved (k47).
