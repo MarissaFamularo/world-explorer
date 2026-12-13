@@ -3,7 +3,7 @@
 // researches them back at camp, and builds better tech.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRI_ZONES as TZ, FIRE_MECHS as FM } from './patrick.js';
+import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRI_ZONES as TZ, FIRE_MECHS as FM, WEATHER as WX } from './patrick.js';
 
 // ---------------------------------------------------------------- setup
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -3972,7 +3972,7 @@ function fmStartWar() {
 function hitFire(b) {
   const p = b.mesh.position;
   for (const a of fm.animals) if (!a.dead && Math.hypot(p.x - a.pos.x, p.z - a.pos.z) < 3 && p.y < a.pos.y + 5) { a.hp -= b.dmg; if (a.hp <= 0) { a.dead = true; jack.samples += 1; const left = fm.animals.filter(x => !x.dead).length; toast(left ? `🔴 Infected animal beaten! ${left} left.` : '🔴 All the infected animals are beaten...', 3); } return true; }
-  for (const m of fm.mechs) if (!m.dead && Math.hypot(p.x - m.pos.x, p.z - m.pos.z) < 6 && p.y < m.pos.y + 24) { m.hp -= b.dmg; if (m.hp <= 0) { m.dead = true; jack.samples += 5; boom(m.pos.clone().setY(m.pos.y + 14), 10); roarShake = 1; const left = fm.mechs.filter(x => !x.dead).length; toast(left ? `💥 FIRE MECH destroyed! ${left} left.` : '💥 All the fire mechs are destroyed...?', 4); } return true; }
+  for (const m of [...fm.mechs, ...wx.mechs]) if (!m.dead && Math.hypot(p.x - m.pos.x, p.z - m.pos.z) < 6 && p.y < m.pos.y + 24) { m.hp -= b.dmg; if (m.hp <= 0) { m.dead = true; jack.samples += 5; boom(m.pos.clone().setY(m.pos.y + 14), 10); roarShake = 1; const left = fm.mechs.filter(x => !x.dead).length; toast(left ? `💥 FIRE MECH destroyed! ${left} left.` : '💥 All the fire mechs are destroyed...?', 4); } return true; }
   return false;
 }
 function fmAnimal(a, dt, time) {
@@ -4014,6 +4014,7 @@ function updateFireMechs(dt, time) {
   fm.animals.forEach(a => fmAnimal(a, dt, time));
   fm.mechs.forEach(m => fmMech(m, dt, time));
   fm.war.forEach(m => fmMech(m, dt, time));
+  wx.mechs.forEach(m => fmMech(m, dt, time));
   if (cine && cine.kind === 'firewar') {
     const T = (cine.t += dt);
     if (Math.floor(T * 1.5) !== Math.floor((T - dt) * 1.5)) { const m = fm.war[Math.floor(rand(0, fm.war.length))]; if (m) boom(m.pos.clone().setY(m.pos.y + rand(2, 20)).add(new THREE.Vector3(rand(-10, 10), 0, rand(-10, 10))), 6); roarShake = 0.4; }
@@ -4023,6 +4024,100 @@ function updateFireMechs(dt, time) {
   }
 }
 function fmLoad(stage) { if (stage === 1) fmStartAnimals(); else if (stage === 2) fmStartMechs(); else if (stage === 3) fm.stage = 3; }
+
+// ---------------------------------------------------------------- WEATHER (Patrick, Dec 13): acid rain, tornadoes, sandstorms, BLOOD MOON + blood rain
+const wx = { kind: null, t: 0, calm: WX.calmSeconds, hurtT: 0, inSand: false, mechs: [], torn: null, nightsSeen: 0, lastNight: false, flashT: 0 };
+const RAIN_N = 1400, rainPos = new Float32Array(RAIN_N * 6);
+const rainGeo = new THREE.BufferGeometry(); rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+const rainMat = new THREE.LineBasicMaterial({ color: '#7dff4a', transparent: true, opacity: 0.6 });
+const rain = new THREE.LineSegments(rainGeo, rainMat); rain.frustumCulled = false; rain.visible = false; scene.add(rain);
+for (let i = 0; i < RAIN_N; i++) { rainPos[i * 6] = rand(-60, 60); rainPos[i * 6 + 1] = rand(0, 60); rainPos[i * 6 + 2] = rand(-60, 60); }
+const acidSky = new THREE.Color('#7f9a5a'), sandSky = new THREE.Color('#c9a46a'), stormSky = new THREE.Color('#4a5058'), bloodSky = new THREE.Color('#5a0a0a'), bloodFog = new THREE.Color('#3a0505');
+const moonWhite = new THREE.Color('#f4f1de'), moonRed = new THREE.Color('#d0201a');
+function makeTornado() {
+  const g = new THREE.Group(), rings = [], S = WX.tornadoSize;
+  for (let i = 0; i < 14; i++) { const r = (2 + i * i * 0.16) * S, m = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.15, r, 6 * S, 16, 1, true), new THREE.MeshBasicMaterial({ color: i % 2 ? '#3d3f44' : '#5a5d63', transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false })); m.position.y = i * 5.5 * S + 3; g.add(m); rings.push(m); }
+  const cloud = new THREE.Mesh(new THREE.CylinderGeometry(90 * S, 60 * S, 12, 20), new THREE.MeshBasicMaterial({ color: '#2a2c30', transparent: true, opacity: 0.85 })); cloud.position.y = 80 * S; g.add(cloud);
+  const debris = []; for (let i = 0; i < 40; i++) { const d = new THREE.Mesh(new THREE.BoxGeometry(rand(0.5, 2), rand(0.5, 2), rand(0.5, 2)), new THREE.MeshLambertMaterial({ color: ['#6a4a2a', '#5a5a5a', '#3a6a2a', '#8a7a5a'][i % 4] })); d.userData = { a: rand(0, 6.3), h: rand(1, 70), r: rand(3, 16), s: rand(2, 5) }; g.add(d); debris.push(d); }
+  const dust = new THREE.Mesh(new THREE.CylinderGeometry(16 * S, 20 * S, 5, 20, 1, true), new THREE.MeshBasicMaterial({ color: '#8a7a5a', transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false })); dust.position.y = 2; g.add(dust);
+  scene.add(g); return { g, rings, debris, dust, pos: new THREE.Vector3(), dir: 0, tossT: 0 };
+}
+function sheltered() {
+  if (piloting || riding || insideFactory || tzCtrl || linked) return true;
+  if (Math.hypot(jack.pos.x, jack.pos.z) < CITY_R || atOutpost()) return true;
+  if (Math.hypot(jack.pos.x - fm.camp.x, jack.pos.z - fm.camp.z) < 8) return true;
+  return placed.some(p => (p.type === 'house' || p.type === 'shatterdome' || p.type === 'tower') && Math.hypot(jack.pos.x - p.x, jack.pos.z - p.z) < (p.type === 'shatterdome' ? 14 : 6));
+}
+function wxFact(k, title, text) { if (seenDeep.has(k)) return; seenDeep.add(k); FACTS.push({ title, text }); factsKnown = FACTS.length; }
+function startWeather(kind) {
+  endWeather(true); wx.kind = kind; wx.t = 0;
+  if (kind === 'acid') { toast('☣️ ACID RAIN! Green rain that burns. Get under a ROOF (a house, a tower, the city, an outpost) or into a mech!', 7);
+    wxFact('acid', '☣️ Acid Rain', 'Real acid rain happens when smoke from burning coal and car exhaust mixes with water in the clouds. It is not strong enough to burn people, but over many years it can <b>melt stone statues</b>, hurt forests, and make lakes too sour for fish.'); }
+  if (kind === 'tornado') { const a = rand(0, 6.3); wx.torn = makeTornado(); wx.torn.pos.set(jack.pos.x + Math.sin(a) * 180, 0, jack.pos.z + Math.cos(a) * 180); wx.torn.dir = a + Math.PI + rand(-0.3, 0.3); toast('🌪️ TORNADO! Look at the sky! Stay away from the spinning funnel!', 7); roarShake = 0.6;
+    wxFact('tornado', '🌪️ Tornadoes', 'A tornado is a spinning column of air that reaches from a thunderstorm cloud down to the ground. The strongest ones spin at over <b>300 miles per hour</b>. The United States gets more tornadoes than any other country, most of them in an area called <b>Tornado Alley</b>.'); }
+  if (kind === 'sand') { toast('🏜️ A SANDSTORM is blowing in the DESERT! You can barely see, and the radar goes fuzzy.', 7);
+    wxFact('sand', '🏜️ Sandstorms', 'Sandstorms happen when strong winds lift dust and sand off dry ground. Dust from the <b>Sahara Desert</b> in Africa blows all the way across the Atlantic Ocean, and it brings food for the plants of the <b>Amazon rainforest</b>!'); }
+  if (kind === 'blood') { toast('🔴 BLOOD MOON! The sky and the Moon turn RED... red rain is falling... and the FIRE MECHS come out!', 8); playRoar(0.5); roarShake = 1;
+    for (let i = 0; i < WX.bloodMoonMechs; i++) { const a = rand(0, 6.3), m = makeFireMech(jack.pos.x + Math.sin(a) * 150, jack.pos.z + Math.cos(a) * 150); wx.mechs.push(m); }
+    wxFact('blood', '🔴 Blood Moon and Red Rain', 'A real <b>blood moon</b> is a total lunar eclipse: Earth blocks the Sun, and the only light that reaches the Moon has passed through Earth&#39;s air, which bends red light onto it. Real <b>red rain</b> (people call it blood rain) is rain mixed with red desert dust. In 2001, red rain in India was colored by tiny <b>algae spores</b>.'); }
+}
+function endWeather(quiet) {
+  if (wx.torn) { scene.remove(wx.torn.g); wx.torn = null; }
+  wx.mechs.forEach(m => { if (!m.dead) { m.dead = true; m.deadT = 0; } });
+  if (!quiet && wx.kind) toast(wx.kind === 'blood' ? '🌙 The blood moon is over. The fire mechs fall back into the dark...' : '☀️ The weather is clearing up.', 4);
+  wx.kind = null; wx.calm = WX.calmSeconds; rain.visible = false; moon.material.color.copy(moonWhite); moon.scale.setScalar(1);
+}
+function updateWeather(dt, time) {
+  const onEarth = !jack.inSpace && !jack.inSea && !inHollowAt(jack.pos.x, jack.pos.z) && !insideFactory && !cine;
+  const isNight = dayNight.night > 0.5;
+  if (isNight && !wx.lastNight) { wx.nightsSeen++; if (wx.nightsSeen % WX.bloodMoonEvery === 0 && onEarth && !wx.kind) startWeather('blood'); }
+  if (!isNight && wx.lastNight && wx.kind === 'blood') endWeather();
+  wx.lastNight = isNight;
+  if (!wx.kind) { if (started && onEarth && (wx.calm -= dt) <= 0) { const opts = ['acid', 'tornado', 'sand']; startWeather(opts[Math.floor(rand(0, 3))]); } }
+  else if (wx.kind !== 'blood' && (wx.t += dt) > WX.stormSeconds) endWeather();
+  for (let i = wx.mechs.length - 1; i >= 0; i--) { const m = wx.mechs[i]; if (m.dead && m.deadT > 8) { scene.remove(m.g); wx.mechs.splice(i, 1); } }
+  const k = wx.kind;
+  if (scene.fog.near === 4 && !(k === 'sand' && biomeAt(jack.pos.x, jack.pos.z) === 'desert' && onEarth)) { scene.fog.near = 140; scene.fog.far = 520; }
+  wx.inSand = k === 'sand' && biomeAt(jack.pos.x, jack.pos.z) === 'desert';
+  // rain: green acid rain or red blood rain
+  const raining = onEarth && (k === 'acid' || k === 'blood');
+  rain.visible = raining;
+  if (raining) {
+    rainMat.color.set(k === 'acid' ? '#7dff4a' : '#c01818'); rain.position.set(camera.position.x, camera.position.y - 25, camera.position.z);
+    const fall = (k === 'acid' ? 55 : 45) * dt;
+    for (let i = 0; i < RAIN_N; i++) { const j = i * 6; let y = rainPos[j + 1] - fall; if (y < 0) { y += 60; rainPos[j] = rand(-60, 60); rainPos[j + 2] = rand(-60, 60); } rainPos[j + 1] = y; rainPos[j + 3] = rainPos[j] + 0.2; rainPos[j + 4] = y + 1.6; rainPos[j + 5] = rainPos[j + 2]; }
+    rainGeo.attributes.position.needsUpdate = true;
+  }
+  if (!onEarth) return;
+  if (k === 'acid') {
+    scene.background.lerp(acidSky, 0.55); scene.fog.color.lerp(acidSky, 0.6);
+    if (!sheltered()) { if ((wx.hurtT -= dt) <= 0) { wx.hurtT = 1; hurtJack(WX.acidDamage); if (Math.random() < 0.3) toast('☣️ The acid rain burns! Get under a roof!', 1.5); } } else wx.hurtT = 1;
+  }
+  if (k === 'sand' && wx.inSand) { scene.background.lerp(sandSky, 0.85); scene.fog.color.copy(sandSky); scene.fog.near = 4; scene.fog.far = 55; }
+  if (k === 'blood') {
+    scene.background.lerp(bloodSky, 0.75 * Math.max(0.4, dayNight.night)); scene.fog.color.lerp(bloodFog, 0.7);
+    moon.material.color.copy(moonRed); moon.material.opacity = Math.max(moon.material.opacity, 0.9); moon.scale.setScalar(1.4);
+  }
+  if (k === 'tornado' && wx.torn) {
+    const T = wx.torn, S = WX.tornadoSize;
+    scene.background.lerp(stormSky, 0.6); scene.fog.color.lerp(stormSky, 0.5);
+    // it wanders across the land, turning toward Jack a little
+    const toJ = Math.atan2(jack.pos.x - T.pos.x, jack.pos.z - T.pos.z); T.dir += Math.sin(time * 0.4) * 0.3 * dt + (((toJ - T.dir + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * 0.08 * dt;
+    T.pos.x += Math.sin(T.dir) * WX.tornadoSpeed * dt; T.pos.z += Math.cos(T.dir) * WX.tornadoSpeed * dt; T.pos.y = heightAt(T.pos.x, T.pos.z);
+    T.g.position.copy(T.pos);
+    T.rings.forEach((r, i) => { r.rotation.y += dt * (6 - i * 0.25); r.position.x = Math.sin(time * 1.3 + i * 0.4) * i * 0.35 * S; r.position.z = Math.cos(time * 1.1 + i * 0.4) * i * 0.35 * S; });
+    T.debris.forEach(d => { const u = d.userData; u.a += dt * u.s; d.position.set(Math.cos(u.a) * (u.r + u.h * 0.25), u.h + Math.sin(time * 2 + u.a) * 2, Math.sin(u.a) * (u.r + u.h * 0.25)); d.rotation.x += dt * 3; d.rotation.y += dt * 2; });
+    T.dust.rotation.y -= dt * 3;
+    if ((wx.flashT -= dt) <= 0) { wx.flashT = rand(2, 5); flash(90); thunder(); }
+    const d = Math.hypot(jack.pos.x - T.pos.x, jack.pos.z - T.pos.z);
+    if (d < 60) roarShake = Math.max(roarShake, (60 - d) / 120);
+    if (d < 14 * S && !piloting && (T.tossT -= dt) <= 0) { T.tossT = 2.5; jack.vel.y = 32; jack.vel.x += Math.cos(time) * 25; jack.vel.z += Math.sin(time) * 25; hurtJack(5); toast('🌪️ The TORNADO threw you into the air!', 2.5); }
+    for (const c of crawlers) if (!c.dead && Math.hypot(c.pos.x - T.pos.x, c.pos.z - T.pos.z) < 14 * S) { const a = rand(0, 6.3); c.pos.x = T.pos.x + Math.sin(a) * 40; c.pos.z = T.pos.z + Math.cos(a) * 40; }
+    for (const a of fm.animals) if (!a.dead && Math.hypot(a.pos.x - T.pos.x, a.pos.z - T.pos.z) < 14 * S) { const b = rand(0, 6.3); a.pos.x = T.pos.x + Math.sin(b) * 40; a.pos.z = T.pos.z + Math.cos(b) * 40; }
+  }
+  const lab = { acid: '☣️ Acid rain', tornado: '🌪️ Tornado', sand: '🏜️ Sandstorm', blood: '🔴 Blood moon' }[k];
+  if (lab) $('clock').textContent += ' · ' + lab;
+}
 function hollowCamera() {
   const T = cine.t;
   if (cine.kind === 'waste') {
@@ -5269,6 +5364,7 @@ function updateHUD() {
   if (fm.stage === 0) dot(fm.camp.x, fm.camp.z, '#ffdd33', 5);
   for (const a of fm.animals) if (!a.dead) dot(a.pos.x, a.pos.z, '#ff2a2a', 3);
   for (const m of fm.mechs) if (!m.dead) dot(m.pos.x, m.pos.z, '#ff6a1a', 6);
+  if (wx.kind === 'sand' && wx.inSand) { for (let i = 0; i < 90; i++) { radar.fillStyle = `rgba(210,180,120,${Math.random() * 0.8})`; radar.fillRect(Math.random() * W, Math.random() * W, 3, 3); } }
   for (const z of triZones) if (!z.gone) dot(z.x, z.z, z.pod.state === 'search' ? '#ff2a2a' : '#ffcc33', 5);
   for (const c of crawlers) if (!c.dead && c.state === 'chase') dot(c.pos.x, c.pos.z, '#ff8a3a', 3);
   if (!lav.dead) dot(lav.group.position.x, lav.group.position.z, '#ff9a1c', 7);
@@ -5332,6 +5428,7 @@ function loop() {
     updateRaid(dt, time);
     updateShots(dt);
     updateSpace(dt, time);
+    updateWeather(dt, time);
     for (const f of foods) { f.mesh.rotation.y += dt; if (!f.alive && time > f.respawnAt) placeFood(f); }
     for (const r of oreRocks) if (!r.alive && time > r.respawnAt) placeRock(r);
     jack.hurtFlash -= dt;
@@ -5364,6 +5461,11 @@ const SUMMONS = [
     const zone = { x, z, ring, pod: makeTriPod(), backT: 0, seen: false, summoned: true }; zone.pod.pos.set(x, heightAt(x, z), z); triZones.push(zone); startTriRise(zone); }],
   ['🔥 Start the FIRE MECH campaign', () => null, () => { jack.pos.set(fm.camp.x + 6, heightAt(fm.camp.x + 6, fm.camp.z) + 1, fm.camp.z); talkFirstSurvivors(); }],
   ['🔥 Skip to the FIRE MECHS', () => null, () => { fm.animals.forEach(a => { a.dead = true; a.deadT = 9; a.g.visible = false; }); fmStartMechs(); }],
+  ['☣️ Weather: ACID RAIN', () => null, () => startWeather('acid')],
+  ['🌪️ Weather: TORNADO', () => null, () => startWeather('tornado')],
+  ['🏜️ Weather: SANDSTORM (go to the desert)', () => null, () => startWeather('sand')],
+  ['🔴 Weather: BLOOD MOON', () => null, () => { dayNight.t = 0.62; startWeather('blood'); }],
+  ['☀️ Weather: clear skies', () => null, () => endWeather()],
   ['🔺 Get the TRI TOOL', () => null, () => { techs.triTool = true; toast('🔺 You have the TRI TOOL! Press E near a tri zone tripod to control it.', 5); }],
   ['⭐ STARZILLA arrives (from KBS)', () => null, () => { story.starzilla = false; star.friend = false; startStarzilla(); }],
   ['🏰 The CITADEL + factory titans', () => null, () => { if (!story.wasteland) makeWasteland(); if (!story.newTitans) raiseNewTitans(true); story.citadel = false; startCitadel(); }],

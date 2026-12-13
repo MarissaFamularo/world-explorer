@@ -347,3 +347,14 @@ export const FIRE_MECHS = {
   warMechs: 10,         // how many fire mechs march out at the end
   warTitle: 'THE RED WAR', // the big words at the end
 };
+
+// WEATHER (Patrick, Dec 13): acid rain, tornadoes, sandstorms, and the BLOOD MOON.
+export const WEATHER = {
+  calmSeconds: 60,       // calm time between weather
+  stormSeconds: 45,      // how long acid rain, a tornado, or a sandstorm lasts
+  acidDamage: 3,         // acid rain: how much it hurts Jack every second (unless he's under a roof)
+  tornadoSize: 1.6,      // how big the tornadoes are
+  tornadoSpeed: 14,      // how fast a tornado moves
+  bloodMoonEvery: 3,     // every this many nights is a BLOOD MOON
+  bloodMoonMechs: 2,     // fire mechs that come out during a blood moon
+};
