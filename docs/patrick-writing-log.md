@@ -18,3 +18,8 @@ Earlier answers in the same conversation: the factory titans are evil and make m
 
 Earlier answers: "Starzilla a new monster throm KBs defeating Unkhon my old game he is risking in this game and he is not happy" / "He saw cooper and the Ofer pilots get detroyded but the fing that killed them is long gone" / "Jack used to be an old pilot and Starzilla roars in happiness"
 "He turns throm a destroyers into pertecters"
+
+## 2026-12-13 (City editor)
+"Wait if you colde give me an editor I bite be able to bake a new city desine"
+Final description: "You colde bilge your own city with parts and A shaterdowm"
+Answers: pieces "All and something new a shatersome"; shatterdome does "All" (fix, build, launch mechs); where "Any were"; cost "Free"; open with "A buutun for iPad b for pc". He said about his description: "A little sloppy".

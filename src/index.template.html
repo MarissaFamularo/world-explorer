@@ -31,7 +31,7 @@
   #stealth { position: fixed; left: 16px; top: 120px; font-size: 18px; color: #c6ff7a; text-shadow: 0 2px 3px #000; }
   #biome { position: fixed; right: 16px; top: 162px; width: 140px; text-align: center; font-size: 16px; text-shadow: 0 2px 3px #000; }
   #radar { position: fixed; right: 16px; top: 16px; }
-  #prompt { position: fixed; bottom: 22%; width: 100%; text-align: center; font-size: 24px; text-shadow: 0 2px 4px #000; }
+  #prompt { pointer-events: none; position: fixed; bottom: 22%; width: 100%; text-align: center; font-size: 24px; text-shadow: 0 2px 4px #000; }
   #toast { position: fixed; top: 18%; width: 100%; text-align: center; font-size: 24px; text-shadow: 0 2px 4px #000; transition: opacity .4s; pointer-events: none; }
   #flash { position: fixed; inset: 0; background: #ff0000; opacity: 0; pointer-events: none; transition: opacity .1s; }
   #keys { position: fixed; bottom: 10px; left: 16px; font-size: 13px; opacity: .8; text-shadow: 0 1px 2px #000; }
@@ -71,6 +71,8 @@
   <div id="prompt"></div>
   <div id="keys" class="kbd">WASD move · Mouse look (or drag) · Shift run · Space jump (hold in air = jump pack) · C sneak · E grab / mine / lab · Click fire · J journal</div>
 </div>
+<div class="tbtn" id="buildBtn" style="display:none; z-index:25; right:16px; top:276px; width:64px; height:64px; font-size:13px; background:#c97a1e99">🏗️<br>BUILD</div>
+<div id="buildBar" style="display:none; position:fixed; left:50%; transform:translateX(-50%); bottom:12px; background:#000a; border-radius:14px; padding:8px; z-index:30; white-space:nowrap; max-width:96vw; overflow-x:auto"></div>
 <div class="tbtn" id="summonBtn" style="display:none; right:16px; top:200px; width:64px; height:64px; font-size:26px">🎨</div>
 <div id="toast"></div>
 <div id="flash"></div>

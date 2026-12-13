@@ -210,3 +210,10 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - From destroyer to protector: he follows Jack and blasts wild titans with COSMIC BREATH (his plates light up first, same as KBS).
 - Look matches KBS: dark cosmic blue with little white stars, jagged purple crystal plates, gold starlight mouth and eyes, size 2.
 - Numbers in patrick.js STARZILLA. Creative: "STARZILLA arrives (from KBS)".
+
+## CITY EDITOR (Patrick, Dec 13: "You colde bilge your own city with parts and A shaterdowm")
+- Open with the 🏗️ BUILD button (iPad) or B (computer). Creative summon menu moved from B to V (the 🎨 button still works).
+- Pieces: Wall, Tower, House, Road, Farm, Gate, Shatterdome. Free, anywhere. A see-through preview shows where it goes; PLACE, ↻ Turn, 🗑️ Remove, ✖ Done. Pieces snap to a grid.
+- SHATTERDOME: a giant striped hangar. Stand near it and press E: it fixes you, builds a mech if you don't have one, and LAUNCHES you out in it.
+- Your city is saved.
+- STARZILLA'S THEME (Patrick: "heroic"): an original tune written note by note (not copied from any movie). It plays when Starzilla roars in happiness.

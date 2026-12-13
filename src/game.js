@@ -2482,7 +2482,7 @@ function updateHaven(dt, time) {
   updateVault(dt, time);
   updateApe(dt, time);
   updateFuture(dt, time);
-  updateFallout(dt, time); updateKiriEggs(time); updateMars(dt, time); updateCitadel(dt, time); updateStarzilla(dt, time); starzillaTimer(dt);
+  updateFallout(dt, time); updateKiriEggs(time); updateMars(dt, time); updateCitadel(dt, time); updateStarzilla(dt, time); starzillaTimer(dt); updateBuild(dt);
   if (!story.evacuated || havenState.safe) return;
   if (havenState.warn < 0 && !havenState.destroyed && pz.target !== 'haven' && !creative && (pz.state === 'away' || pz.state === 'frozen') && jack.pos.x > 2400 && !pelFlight) {
     havenState.t += dt;
@@ -3491,6 +3491,29 @@ const memoryG = new THREE.Group(); memoryG.visible = false; scene.add(memoryG);
   const mm = new THREE.MeshLambertMaterial({ color: '#5a6470', flatShading: true }), mf = new THREE.MeshBasicMaterial({ color: '#ff6a2a' });
   for (let i = 0; i < 3; i++) { const w = new THREE.Group(); const b = new THREE.Mesh(new THREE.BoxGeometry(6, 8, 4), mm); b.position.y = 3; b.rotation.z = 1.2; w.add(b); const h = new THREE.Mesh(new THREE.BoxGeometry(3, 3, 3), mm); h.position.set(6, 2, 0); w.add(h); const f = new THREE.Mesh(new THREE.SphereGeometry(1.8, 8, 6), mf); f.position.set(1, 6, 0); w.add(f); w.position.set(-25 + i * 25, 0, 30 + (i % 2) * 12); w.rotation.y = i; memoryG.add(w); }
 }
+// STARZILLA'S THEME (Patrick: "heroic"). An original tune, written note by note.
+function playStarTheme() {
+  const ac = getAudio(); if (!ac) return;
+  const N = { G3: 196, A3: 220, B3: 247, C4: 262, D4: 294, E4: 330, F4: 349, G4: 392, A4: 440, B4: 494, C5: 523, D5: 587, E5: 659, G5: 784, R: 0 };
+  // melody: [note, beats]. Bold jumps up = heroic.
+  const mel = [['G3', 0.5], ['D4', 0.5], ['G4', 1.5], ['A4', 0.5], ['B4', 1], ['A4', 0.5], ['G4', 0.5], ['D5', 2],
+               ['C5', 0.5], ['B4', 0.5], ['A4', 1], ['G4', 0.5], ['A4', 0.5], ['B4', 1], ['E4', 1], ['G4', 2],
+               ['G4', 0.5], ['B4', 0.5], ['D5', 1.5], ['E5', 0.5], ['D5', 1], ['B4', 1], ['C5', 0.5], ['D5', 0.5], ['G5', 3]];
+  const bass = [['G3', 4], ['E4', 2], ['D4', 2], ['C4', 4], ['D4', 4], ['G3', 4], ['G3', 4]];
+  const beat = 0.28, t0 = ac.currentTime + 0.05;
+  const out = ac.createGain(); out.gain.value = 0.16; out.connect(ac.destination);
+  const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; lp.connect(out);
+  const voice = (list, type, vol, oct) => { let t = t0; for (const [n, b] of list) { const f = N[n] * oct, d = b * beat; if (f) {
+    const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.03); g.gain.setValueAtTime(vol * 0.8, t + d * 0.7); g.gain.linearRampToValueAtTime(0.0001, t + d * 0.98);
+    o.connect(g); g.connect(lp); o.start(t); o.stop(t + d); } t += d; } };
+  voice(mel, 'sawtooth', 0.5, 1); voice(mel, 'square', 0.18, 2); voice(bass, 'triangle', 0.7, 0.5);
+  // drums: a big hit on every 2 beats
+  const total = mel.reduce((a, [, b]) => a + b, 0);
+  for (let b = 0; b < total; b += 2) { const t = t0 + b * beat, buf = ac.createBuffer(1, ac.sampleRate * 0.25, ac.sampleRate), dd = buf.getChannelData(0);
+    for (let i = 0; i < dd.length; i++) dd[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / dd.length, 3);
+    const n = ac.createBufferSource(), g = ac.createGain(); n.buffer = buf; g.gain.value = 0.9; n.connect(g); g.connect(lp); n.start(t); }
+}
 function startStarzilla() {
   if (story.starzilla) return; story.starzilla = true;
   if (piloting) exitMech(); if (riding) dismount();
@@ -3518,7 +3541,7 @@ function updateStarzilla(dt, time) {
     if (cine.stage === 'wake') { const k = Math.min(1, (T - 5) / 3); star.body.rotation.z = 1.4 * (1 - k); star.body.position.y = -5 * (1 - k); }
     if (T > 8.5 && !cine.r1) { cine.r1 = true; playRoar(1); roarShake = 3; star.plateM.emissiveIntensity = 1.2; }
     if (T > 11.5 && cine.stage === 'wake') { cine.stage = 'jack'; S.yaw = Math.atan2(jack.pos.x - S.pos.x, jack.pos.z - S.pos.z); setCine(true, 'Then he sees JACK... Jack used to be a PILOT! Starzilla remembers him.'); }
-    if (T > 15.5 && !cine.r2) { cine.r2 = true; playRoar(0.8); setCine(true, 'Starzilla ROARS IN HAPPINESS! From a DESTROYER... into a PROTECTOR. ⭐'); }
+    if (T > 15.5 && !cine.r2) { cine.r2 = true; playRoar(0.8); setTimeout(playStarTheme, 1200); setCine(true, 'Starzilla ROARS IN HAPPINESS! From a DESTROYER... into a PROTECTOR. ⭐'); }
     if (cine.r2 && T < 19) { star.head.rotation.x = -0.6; starBreath(new THREE.Vector3(S.pos.x + Math.sin(S.yaw) * 10, S.pos.y + 200, S.pos.z + Math.cos(S.yaw) * 10), dt); }
     if (T > 20) {
       cine = null; setCine(false); fader.style.background = '#e8c8ff'; star.head.rotation.x = 0; star.friend = true; star.plateM.emissiveIntensity = 0.25;
@@ -3558,6 +3581,87 @@ function updateStarzilla(dt, time) {
 }
 // he arrives during the Calling Titans update
 function starzillaTimer(dt) { if (story.citadel && !story.starzilla) { story.starT = (story.starT ?? STAR.arrivesAfter) - dt; if (story.starT <= 0 && !cine && !insideFactory && !jack.inSpace && !jack.inSea) startStarzilla(); } }
+// ---------------------------------------------------------------- CITY EDITOR (Patrick, Dec 13): build your own city anywhere, free. Button on iPad, B on PC.
+const PIECES = [
+  ['wall', '🧱 Wall'], ['tower', '🗼 Tower'], ['house', '🏠 House'], ['road', '🛣️ Road'], ['farm', '🌾 Farm'], ['gate', '⛩️ Gate'], ['shatterdome', '🏭 Shatterdome'],
+];
+const placed = [];
+const bmode = { on: false, type: 'wall', rot: 0, ghost: null };
+function makePiece(type, ghost = false) {
+  const g = new THREE.Group();
+  const M = c => new THREE.MeshLambertMaterial({ color: c, flatShading: true, transparent: ghost, opacity: ghost ? 0.5 : 1, depthWrite: !ghost });
+  const add = (geo, mat, x, y, z, ry = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = !ghost; g.add(m); return m; };
+  if (type === 'wall') { add(new THREE.BoxGeometry(8, 10, 1.6), M('#8a8f96'), 0, 5, 0); for (let i = -3; i <= 3; i += 2) add(new THREE.BoxGeometry(1, 1.2, 1.8), M('#6b6f73'), i, 10.6, 0); }
+  if (type === 'tower') { add(new THREE.CylinderGeometry(2.6, 3, 16, 10), M('#8a8f96'), 0, 8, 0); add(new THREE.ConeGeometry(3.6, 5, 10), M('#b03a2e'), 0, 18.5, 0); add(new THREE.BoxGeometry(1.2, 1.6, 0.3), M('#ffd86a'), 0, 12, 2.7); }
+  if (type === 'house') { const c = ['#ffb4a2', '#a2d2ff', '#ffe5a2', '#b9fbc0', '#f1c0e8'][Math.floor(Math.random() * 5)]; add(new THREE.BoxGeometry(6, 5, 6), M(c), 0, 2.5, 0); add(new THREE.ConeGeometry(5, 3.5, 4), M('#8a4a2e'), 0, 6.75, 0, Math.PI / 4); add(new THREE.BoxGeometry(1.4, 2.6, 0.2), M('#5a3a22'), 0, 1.3, 3.05); }
+  if (type === 'road') { add(new THREE.BoxGeometry(8, 0.3, 8), M('#3c3c40'), 0, 0.15, 0); add(new THREE.BoxGeometry(0.4, 0.32, 2.5), M('#f2d14a'), 0, 0.17, -2); add(new THREE.BoxGeometry(0.4, 0.32, 2.5), M('#f2d14a'), 0, 0.17, 2); }
+  if (type === 'farm') { add(new THREE.BoxGeometry(8, 0.4, 8), M('#6b4a2a'), 0, 0.2, 0); for (let i = -3; i <= 3; i += 1.5) add(new THREE.BoxGeometry(0.6, 1.2, 7), M('#5cb85c'), i, 0.9, 0); }
+  if (type === 'gate') { add(new THREE.BoxGeometry(1.6, 11, 1.6), M('#8a8f96'), -3.5, 5.5, 0); add(new THREE.BoxGeometry(1.6, 11, 1.6), M('#8a8f96'), 3.5, 5.5, 0); add(new THREE.BoxGeometry(8.8, 1.6, 1.8), M('#6b6f73'), 0, 11.6, 0); }
+  if (type === 'shatterdome') {
+    const hall = new THREE.Mesh(new THREE.CylinderGeometry(14, 14, 30, 20, 1, false, -Math.PI / 2, Math.PI), M('#7a828c')); hall.rotation.x = -Math.PI / 2; hall.position.y = 0; g.add(hall);
+    const back = new THREE.Mesh(new THREE.CircleGeometry(14, 20, 0, Math.PI), M('#6b737c')); back.position.set(0, 0, -15); back.rotation.y = Math.PI; g.add(back);
+    // big striped door on the front
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; const c = cv.getContext('2d');
+    for (let i = -4; i < 12; i++) { c.fillStyle = i % 2 ? '#222' : '#f2c21a'; c.beginPath(); c.moveTo(i * 24, 128); c.lineTo(i * 24 + 24, 128); c.lineTo(i * 24 + 88, 0); c.lineTo(i * 24 + 64, 0); c.fill(); }
+    c.fillStyle = '#222'; c.fillRect(20, 30, 216, 56); c.fillStyle = '#fff'; c.font = 'bold 34px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('SHATTERDOME', 128, 58);
+    const doorM = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: ghost, opacity: ghost ? 0.5 : 1, side: THREE.DoubleSide });
+    const door = new THREE.Mesh(new THREE.CircleGeometry(13.6, 20, 0, Math.PI), doorM); door.position.set(0, 0, 15.05); g.add(door);
+    add(new THREE.BoxGeometry(31, 0.4, 34), M('#4a4f57'), 0, 0.2, 0);
+  }
+  return g;
+}
+function placePiece(type, x, z, rot) {
+  const g = makePiece(type); g.position.set(x, heightAt(x, z), z); g.rotation.y = rot * Math.PI / 2; scene.add(g);
+  placed.push({ type, x, z, rot, g });
+}
+function buildSpot() {
+  const a = camYaw + Math.PI, d = bmode.type === 'shatterdome' ? 34 : 14, snap = bmode.type === 'shatterdome' ? 8 : 4;
+  return [Math.round((jack.pos.x + Math.sin(a) * d) / snap) * snap, Math.round((jack.pos.z + Math.cos(a) * d) / snap) * snap];
+}
+function setBuildType(type) { bmode.type = type; if (bmode.ghost) scene.remove(bmode.ghost); bmode.ghost = makePiece(type, true); scene.add(bmode.ghost); renderBuildBar(); }
+function renderBuildBar() {
+  const b = $('buildBar'), st = 'margin:3px;padding:8px 10px;border-radius:10px;border:2px solid #fff6;font-size:15px;color:#fff;';
+  b.innerHTML = PIECES.map(([t, n]) => `<button data-piece="${t}" style="${st}background:${bmode.type === t ? '#c97a1e' : '#333'}">${n}</button>`).join('') +
+    `<button id="bPlace" style="${st}background:#2e8b3e"><b>PLACE</b></button><button id="bRot" style="${st}background:#335">↻ Turn</button><button id="bDel" style="${st}background:#833">🗑️ Remove</button><button id="bDone" style="${st}background:#555">✖ Done</button>`;
+  const on = (id, f) => { const el = $(id); if (el) { el.addEventListener('click', e => { e.stopPropagation(); f(); }); } };
+  b.querySelectorAll('[data-piece]').forEach(el => el.addEventListener('click', e => { e.stopPropagation(); setBuildType(el.dataset.piece); }));
+  on('bPlace', placeHere); on('bRot', () => { bmode.rot = (bmode.rot + 1) % 4; }); on('bDel', removeHere); on('bDone', toggleBuild);
+}
+function placeHere() { const [x, z] = buildSpot(); placePiece(bmode.type, x, z, bmode.rot); toast(`${PIECES.find(p => p[0] === bmode.type)[1]} placed!`, 1.2); }
+function removeHere() {
+  const [x, z] = buildSpot(); let best = null, bd = 12;
+  for (const p of placed) { const d = Math.hypot(p.x - x, p.z - z); if (d < bd) { bd = d; best = p; } }
+  if (!best) { toast('Nothing to remove there.', 1.5); return; }
+  scene.remove(best.g); placed.splice(placed.indexOf(best), 1); toast('🗑️ Removed.', 1.2);
+}
+function toggleBuild() {
+  if (!started || cine || jack.inSpace || jack.inSea || inFactoryAt(jack.pos.x, jack.pos.z)) return;
+  bmode.on = !bmode.on;
+  $('buildBar').style.display = bmode.on ? 'block' : 'none';
+  if (bmode.on) { setBuildType(bmode.type); toast('🏗️ BUILD MODE! Pick a piece, walk to where you want it, and press PLACE. It is FREE. Build anywhere!', 6);
+    if (!seenDeep.has('cityeditor')) { seenDeep.add('cityeditor'); FACTS.push({ title: '🏗️ Planning a City', text: 'Real cities are planned by <b>urban planners</b>. They decide where roads, houses, farms and walls go so people can get around easily. Many old cities were built in a <b>grid</b>, like a checkerboard, which is how the build pieces snap together too.' }); factsKnown = FACTS.length; } }
+  else { if (bmode.ghost) { scene.remove(bmode.ghost); bmode.ghost = null; } }
+}
+function updateBuild(dt) {
+  if (!bmode.on || !bmode.ghost) return;
+  const [x, z] = buildSpot(); bmode.ghost.position.set(x, heightAt(x, z), z); bmode.ghost.rotation.y = bmode.rot * Math.PI / 2;
+}
+function nearShatterdome() {
+  if (piloting || jack.inSpace || jack.inSea) return null;
+  return placed.find(p => p.type === 'shatterdome' && Math.hypot(jack.pos.x - p.x, jack.pos.z - p.z) < 22) || null;
+}
+function useShatterdome() {
+  const s = nearShatterdome(); if (!s) return;
+  const built = jack.built.has('mech');
+  if (!built) { jack.built.add('mech'); }
+  mech.group.visible = true;
+  jack.health = jack.maxHealth;
+  const a = s.rot * Math.PI / 2, x = s.x + Math.sin(a) * 26, z = s.z + Math.cos(a) * 26;
+  mech.group.position.set(x, heightAt(x, z), z);
+  if (riding) dismount();
+  enterMech(); jack.yaw = a; playRoar(0.4);
+  toast(built ? `🏭 The SHATTERDOME fixed your ${MECH.name}... and LAUNCHED it! 🤖💨` : `🏭 The SHATTERDOME BUILT you a ${MECH.name}... and LAUNCHED it! 🤖💨`, 6);
+}
 function inBunker() { return bunkers.find(b => b.g.visible && Math.hypot(jack.pos.x - b.x, jack.pos.z - b.z) < FALLOUT.bunkerRadius) || null; }
 function updateFallout(dt, time) {
   if (story.falloutT > 0) { story.falloutT -= dt; if (story.falloutT <= 0) startFallout(); }
@@ -4226,7 +4330,8 @@ addEventListener('keydown', e => {
   if (!started) return;
   if (e.code === 'KeyE') action();
   if (e.code === 'KeyJ') toggleJournal();
-  if (e.code === 'KeyB' && creative) summonMenu();
+  if (e.code === 'KeyB') toggleBuild();
+  if (e.code === 'KeyV' && creative) summonMenu();
   if (e.code === 'KeyC') jack.sneaking = !jack.sneaking;
   if (e.code === 'Escape') closePanels();
 });
@@ -4354,6 +4459,7 @@ function action() {
   if (os && !piloting && !riding && !rodeo) { outpostAction(os); return; }
   if (nearSubBay()) { enterSea(); return; }
   if (pelFlight || cine) return;
+  if (nearShatterdome()) { useShatterdome(); return; }
   { const ft = nearFactoryDoor(); if (ft) { enterFactory(ft); return; } }
   if (nearPelican()) { boardPelican(); return; }
   if (rodeo) { rodeo.tame += TAMING.tapPower; return; }
@@ -4760,6 +4866,7 @@ function updateHUD() {
     if (jack.inSea) p = seaPrompt();
     else if (nearOutpost() && !piloting && !riding && !rodeo) { const o = nearOutpost(); p = o.built ? `🏕️ ${o.name} Outpost · Press E (✋) for FAST TRAVEL 🗺️` : `Press E (✋) to build an OUTPOST here (${OUTP.buildCost} ore) 🏕️`; }
     else if (nearFactoryDoor()) p = 'Press E (✋) to climb INSIDE the factory titan!';
+    else if (nearShatterdome()) p = '🏭 SHATTERDOME · Press E (✋) to fix, build and LAUNCH your mech!';
     else if (pelFlight) p = '🦅 Flying on the PELICAN...';
     else if (nearPelican()) p = story.erupting ? 'Press E (✋) to board the PELICAN and ESCAPE with everyone! 🦅🌋' : `Press E (✋) to fly the PELICAN to ${pelican.at === 'main' ? 'NEW HAVEN 🏝️' : 'the OLD ISLAND 🌋'}`;
     else if (nearSubBay()) p = 'Press E (✋) to board the SUBMARINE and dive to the deep sea! 🚢';
@@ -4953,7 +5060,7 @@ function saveGame() {
       babyEaten: baby.eaten, babyTamed: baby.tamed, soldiers: soldiers.length, armyMode, tamedTitans: titans.filter(t => t.tamed).length, aquarium: [...aquarium.caught],
       survivors: survivors.map(sv => sv.state === 'home' || sv.state === 'island' ? sv.state : 'hiding'),
       facts: FACTS.slice(0, factsKnown).map(f => [f.title, f.text]),
-      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
+      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (e) { /* saving isn't allowed here; the game still works */ }
@@ -4982,6 +5089,7 @@ function applySave(d) {
   if (d.wasteland) { makeWasteland(); bunkers.forEach(b => { b.g.visible = true; }); }
   if (d.newTitans) raiseNewTitans(true);
   if (d.babyKiris) hatchBabyKiris(true);
+  if (d.myCity) d.myCity.forEach(([type, x, z, rot]) => placePiece(type, x, z, rot));
   if (d.marsDone) destroyMars(true);
   if (d.citadel) startCitadel(true, d.factoriesLeft);
   if (d.starzilla) { story.starzilla = true; star.friend = true; star.g.visible = true; star.pos.set(jack.pos.x - 40, 0, jack.pos.z - 40); }
@@ -5024,11 +5132,13 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) saveG
 $('creative').addEventListener('click', () => {
   $('title').style.display = 'none';
   $('hud').style.display = 'block';
-  started = true;
+  started = true; $('buildBtn').style.display = 'flex';
   startCreative();
   if (!isTouch) tryLock();
   toast('🎨 CREATIVE MODE! You can\'t get hurt, everything is unlocked, and you can summon creatures (B or 🎨 button).', 6);
 });
+if (isTouch) $('buildBtn').addEventListener('touchstart', e => { e.preventDefault(); toggleBuild(); });
+else $('buildBtn').addEventListener('click', () => toggleBuild());
 if (isTouch) $('summonBtn').addEventListener('touchstart', e => { e.preventDefault(); if (creative) summonMenu(); });
 else $('summonBtn').addEventListener('click', () => { if (creative) summonMenu(); });
 
@@ -5037,7 +5147,7 @@ $('start').addEventListener('click', () => {
   if (save) { applySave(save); }
   $('title').style.display = 'none';
   $('hud').style.display = 'block';
-  started = true;
+  started = true; $('buildBtn').style.display = 'flex';
   if (!isTouch) tryLock();
   if (save) setTimeout(() => toast('💾 Welcome back, Jack! Your game was saved.', 4), 50);
   else toast('Welcome to the plains, Jack! ⛏️ Mine ore. 🦷 Grab titan scales. 🔬 Research at camp.', 6);
