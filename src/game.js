@@ -3206,7 +3206,8 @@ const CIT_R = CITY_R + 14;
     const tw = new THREE.Mesh(new THREE.CylinderGeometry(4, 5, 30, 8), darkM); tw.position.set(tx, ty + 14, tz); G.add(tw);
     const gun = new THREE.Group(); const gb = new THREE.Mesh(new THREE.BoxGeometry(3, 2, 3), camo); const gbar = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 5, 6), darkM); gbar.rotation.x = Math.PI / 2; gbar.position.z = 3; gun.add(gb, gbar);
     gun.position.set(tx, ty + 30.5, tz); G.add(gun);
-    citadel.towers.push({ gun, pos: new THREE.Vector3(tx, ty + 30.5, tz), cool: rand(0, 1) });
+    const alarmL = new THREE.Mesh(new THREE.SphereGeometry(1.3, 10, 8), new THREE.MeshBasicMaterial({ color: '#ff1a1a' })); alarmL.position.set(tx, ty + 33.5, tz); alarmL.visible = false; G.add(alarmL);
+    citadel.towers.push({ gun, alarmL, pos: new THREE.Vector3(tx, ty + 30.5, tz), cool: rand(0, 1) });
   }
   // sign
   const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128; const c = cv.getContext('2d');
@@ -3233,6 +3234,36 @@ const CIT_R = CITY_R + 14;
     h.add(body, tail, rg); G.add(h); citadel.helis.push({ g: h, rotor: rg, a: i * Math.PI });
   }
 }
+// fighter jets (they wait on the runway until the alarm)
+citadel.jets = [];
+{
+  const jetM = new THREE.MeshLambertMaterial({ color: '#8a9098', flatShading: true }), glassM = new THREE.MeshBasicMaterial({ color: '#223344' }), fireM = new THREE.MeshBasicMaterial({ color: '#ffb040' });
+  for (let i = 0; i < CITADEL.jets; i++) {
+    const j = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.ConeGeometry(1.1, 11, 8), jetM); body.rotation.x = Math.PI / 2; j.add(body);
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(9, 0.25, 3.5), jetM); wing.position.z = -1; j.add(wing);
+    const tailW = new THREE.Mesh(new THREE.BoxGeometry(0.25, 2.4, 2), jetM); tailW.position.set(0, 1.2, -4.5); j.add(tailW);
+    const glass = new THREE.Mesh(new THREE.SphereGeometry(0.6, 8, 6), glassM); glass.scale.z = 2; glass.position.set(0, 0.6, 2); j.add(glass);
+    const fire = new THREE.Mesh(new THREE.ConeGeometry(0.6, 2.5, 8), fireM); fire.rotation.x = -Math.PI / 2; fire.position.z = -6.5; j.add(fire);
+    const px = -14 + i * 28, pz = -CIT_R + 20; j.position.set(px, heightAt(px, pz) + 1.2, pz); citadel.g.add(j);
+    citadel.jets.push({ g: j, fire, park: j.position.clone(), t: i * 3, dropped: false });
+  }
+}
+const booms = [], tracers = [];
+function boom(pos, size = 6) { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ color: '#ffa030', transparent: true, opacity: 0.9, depthWrite: false })); m.position.copy(pos); scene.add(m); booms.push({ m, t: 0, size }); }
+function tracer(from, to, color, onHit) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.35, 6, 5), new THREE.MeshBasicMaterial({ color })); m.position.copy(from); scene.add(m); tracers.push({ m, to: to.clone(), speed: 110, onHit }); }
+function updateBooms(dt) {
+  for (let i = booms.length - 1; i >= 0; i--) { const b = booms[i]; b.t += dt; b.m.scale.setScalar(1 + b.t * b.size * 3); b.m.material.opacity = Math.max(0, 0.9 - b.t * 1.8); if (b.t > 0.5) { scene.remove(b.m); booms.splice(i, 1); } }
+  for (let i = tracers.length - 1; i >= 0; i--) { const t = tracers[i], d = t.to.clone().sub(t.m.position), L = d.length(), step = t.speed * dt;
+    if (L <= step) { scene.remove(t.m); tracers.splice(i, 1); if (t.onHit) t.onHit(t.to); } else t.m.position.addScaledVector(d.divideScalar(L), step); }
+}
+function playSiren() {
+  const ac = getAudio(); if (!ac) return; const t = ac.currentTime;
+  const o = ac.createOscillator(), g = ac.createGain(); o.type = 'square';
+  o.frequency.setValueAtTime(550, t); o.frequency.linearRampToValueAtTime(950, t + 0.6); o.frequency.linearRampToValueAtTime(550, t + 1.2);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.07, t + 0.05); g.gain.setValueAtTime(0.07, t + 1.1); g.gain.linearRampToValueAtTime(0.0001, t + 1.2);
+  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 1.25);
+}
 // the room INSIDE a factory titan: gears, conveyor belts... and the three-legged monster it swallowed
 let monster = null;
 {
@@ -3256,7 +3287,19 @@ let monster = null;
   for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, from = new THREE.Vector3(0, 20, 0), to = new THREE.Vector3(Math.sin(a) * (INSIDE.R - 2), 30, Math.cos(a) * (INSIDE.R - 2)), len = from.distanceTo(to);
     const cb = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, len, 6), cableM); cb.position.copy(from).add(to).multiplyScalar(0.5); cb.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize()); mg.add(cb); }
   mg.position.y = 2; g.add(mg);
-  monster = { room: g, g: mg, head, eye, hp: CITADEL.monsterHealth, cool: 2 };
+  // ELITE soldiers: black armor, red visors. They come inside with Jack.
+  const elites = [], eArm = new THREE.MeshLambertMaterial({ color: '#1c1c22', flatShading: true }), eVis = new THREE.MeshBasicMaterial({ color: '#ff3030' }), eGun = new THREE.MeshLambertMaterial({ color: '#555' });
+  for (let i = 0; i < CITADEL.elites; i++) {
+    const e = new THREE.Group();
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.4, 0.7), eArm); torso.position.y = 1.9;
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.75, 0.75), eArm); head.position.y = 3;
+    const vis = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.18, 0.1), eVis); vis.position.set(0, 3.05, 0.4);
+    const l1 = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.2, 0.45), eArm); l1.position.set(-0.28, 0.6, 0); const l2 = l1.clone(); l2.position.x = 0.28;
+    const gun = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.25, 1.3), eGun); gun.position.set(0.45, 2, 0.7);
+    e.add(torso, head, vis, l1, l2, gun); e.scale.setScalar(1.3); g.add(e);
+    elites.push({ g: e, a: Math.PI * 0.5 + (i - 1) * 0.5, cool: rand(0.3, 1) });
+  }
+  monster = { room: g, g: mg, head, eye, hp: CITADEL.monsterHealth, cool: 2, elites };
   g.visible = false;
 }
 function makeFactoryTitan(x, z) {
@@ -3289,7 +3332,7 @@ function startCitadel(quiet = false, left = -1) {
   }
   if (quiet) return;
   roarShake = 3; playRoar(0.8);
-  toast('🏚️ After the fallout, the Last City is gone. The survivors and what is left of the US MILITARY built <b>THE CITADEL</b>: thick walls, guard towers, tanks and helicopters. 🪖', 10);
+  toast('📢 <b>CALLING TITANS</b> update! 🏚️ After the fallout, the Last City is gone. The survivors and what is left of the US MILITARY built <b>THE CITADEL</b>: thick walls, guard towers, tanks and helicopters. 🪖', 10);
   setTimeout(() => { roarShake = 3; toast('🌀 The ground is shaking... <b>HOLLOW EARTH IS COLLAPSING!</b> The titans down there are dying.', 8); }, 9000);
   setTimeout(() => { playRoar(1); roarShake = 4; toast(`🏭 ${CITADEL.factoryTitans} EVIL <b>FACTORY TITANS</b> are coming! They make MORE titans. Their guns are too strong to fight from outside... get under one and press E to climb INSIDE.`, 12); }, 18000);
   if (!seenDeep.has('citadel')) { seenDeep.add('citadel'); FACTS.push({ title: '🏰 Citadels', text: 'A <b>citadel</b> is the strongest part of a city, built on high ground with thick walls, so people can hide there when everything else falls. Real ones were built in stone thousands of years ago. The word comes from an old word for <b>city</b>.' }); factsKnown = FACTS.length; }
@@ -3303,7 +3346,8 @@ function enterFactory(f) {
   insideFactory = f; f.back = new THREE.Vector3(f.t.pos.x + 18, 0, f.t.pos.z + 18);
   monster.room.visible = true; monster.hp = CITADEL.monsterHealth; monster.cool = 2.5; monster.g.visible = true;
   jack.pos.set(INSIDE.x, 3, INSIDE.z + INSIDE.R - 18); jack.vel.set(0, 0, 0); camYaw = 0;
-  toast('🏭 You climbed INSIDE the factory titan! Conveyor belts of glowing titan eggs... and in the middle, a <b>THREE-LEGGED MONSTER</b> it ate. It powers the whole factory. BLOW IT UP! 💥', 9);
+  monster.elites.forEach((e, i) => { e.a = Math.PI * 0.5 + (i - 1) * 0.5; });
+  toast('🏭 You climbed INSIDE the factory titan! The ELITE soldiers came in with you! Conveyor belts of glowing titan eggs... and in the middle, a <b>THREE-LEGGED MONSTER</b> it ate. It powers the whole factory. BLOW IT UP! 💥', 9);
   if (!seenDeep.has('insidefactory')) { seenDeep.add('insidefactory'); FACTS.push({ title: '🏭 Inside the Factory Titan', text: 'A factory turns <b>raw materials</b> into finished things on an <b>assembly line</b>, where each step happens in order. Henry Ford used a moving assembly line in 1913 and cut the time to build a car from 12 hours to about 1.5 hours.' }); factsKnown = FACTS.length; }
 }
 function hitMonster(b) {
@@ -3327,7 +3371,30 @@ function blowUpFactory() {
 function updateCitadel(dt, time) {
   if (!story.citadel) { if (story.newTitans && !story.citadelT) story.citadelT = CITADEL.startsAfter; if (story.citadelT > 0) { story.citadelT -= dt; if (story.citadelT <= 0) startCitadel(); } return; }
   // helicopters circle the Citadel
-  for (const h of citadel.helis) { h.a += dt * 0.25; h.g.position.set(Math.cos(h.a) * (CIT_R + 30), 55 + Math.sin(time + h.a) * 3, Math.sin(h.a) * (CIT_R + 30)); h.g.rotation.y = -h.a; h.rotor.rotation.y += dt * 25; }
+  for (const h of citadel.helis) { h.a += dt * 0.25; h.rotor.rotation.y += dt * 25; if (citadel.alarm) continue; h.g.position.set(Math.cos(h.a) * (CIT_R + 30), 55 + Math.sin(time + h.a) * 3, Math.sin(h.a) * (CIT_R + 30)); h.g.rotation.y = -h.a; h.rotor.rotation.y += dt * 25; }
+  updateBooms(dt);
+  // ALARM: a factory titan is close
+  const near = factories.find(f => !f.dead && Math.hypot(f.t.pos.x, f.t.pos.z) < CITADEL.alarmDistance);
+  if (near && !citadel.alarm && !cine) { citadel.alarm = true; citadel.sirenT = 0; toast('🚨 ALARM! 🚨 A factory titan is close to the Citadel! Jets and helicopters are taking off. The ELITES are ready to go in with you!', 8); }
+  if (!near && citadel.alarm) { citadel.alarm = false; citadel.towers.forEach(tw => tw.alarmL.visible = false); }
+  if (citadel.alarm) {
+    citadel.sirenT -= dt; if (citadel.sirenT <= 0 && !insideFactory) { citadel.sirenT = 1.4; playSiren(); }
+    const on = Math.sin(time * 10) > 0; citadel.towers.forEach(tw => tw.alarmL.visible = on);
+  }
+  for (const j of citadel.jets) {
+    if (!citadel.alarm) { j.g.position.copy(j.park); j.g.rotation.set(0, 0, 0); j.fire.visible = false; continue; }
+    const T = near.t.pos; j.t += dt; j.fire.visible = true;
+    const run = 6, k = (j.t % run) / run, dir = Math.floor(j.t / run) % 2 ? 1 : -1, side = (citadel.jets.indexOf(j) - 0.5) * 30;
+    const x = T.x + dir * (k - 0.5) * 500 + side, z = T.z + side * 0.5, y = T.y + 70 + Math.sin(k * Math.PI) * 10;
+    j.g.position.set(x, y, z); j.g.rotation.set(0, dir > 0 ? Math.PI / 2 : -Math.PI / 2, Math.sin(k * 6.28) * 0.3);
+    if (k > 0.45 && k < 0.55 && !j.dropped) { j.dropped = true; const tgt = new THREE.Vector3(T.x + rand(-8, 8), T.y + 15, T.z + rand(-8, 8)); tracer(j.g.position.clone(), tgt, '#ffdd55', p => { boom(p, 8); roarShake = Math.max(roarShake, 0.3); }); }
+    if (k < 0.1) j.dropped = false;
+  }
+  for (const h of citadel.helis) {
+    if (!citadel.alarm) continue;
+    const T = near.t.pos; h.g.position.set(T.x + Math.cos(h.a) * 60, T.y + 40, T.z + Math.sin(h.a) * 60); h.g.lookAt(T.x, T.y + 20, T.z);
+    h.cool = (h.cool || 0) - dt; if (h.cool <= 0) { h.cool = 0.5; tracer(h.g.position.clone(), new THREE.Vector3(T.x + rand(-6, 6), T.y + rand(8, 20), T.z + rand(-6, 6)), '#ffef9a', p => boom(p, 3)); }
+  }
   // guard towers shoot at wild titans
   for (const tw of citadel.towers) {
     tw.cool -= dt; if (tw.cool > 0) continue;
@@ -3351,7 +3418,7 @@ function updateCitadel(dt, time) {
       continue;
     }
     const d = Math.hypot(T.pos.x, T.pos.z), stopAt = CIT_R + 90;
-    if (d > stopAt) { T.yaw = Math.atan2(-T.pos.x, -T.pos.z); T.pos.x += Math.sin(T.yaw) * 4 * dt; T.pos.z += Math.cos(T.yaw) * 4 * dt; T.walkT += dt * 2; }
+    if (d > stopAt) { T.yaw = Math.atan2(-T.pos.x, -T.pos.z); const sp = citadel.alarm ? 1.5 : 4; T.pos.x += Math.sin(T.yaw) * sp * dt; T.pos.z += Math.cos(T.yaw) * sp * dt; T.walkT += dt * 2; }
     T.pos.y = heightAt(T.pos.x, T.pos.z);
     T.group.position.set(T.pos.x, T.pos.y + Math.abs(Math.sin(T.walkT)) * 0.8, T.pos.z); T.group.rotation.set(0, T.yaw, 0);
     T.legs.forEach((l, i) => { l.rotation.x = Math.sin(T.walkT + i * Math.PI) * 0.35; });
@@ -3374,6 +3441,10 @@ function updateCitadel(dt, time) {
     monster.g.rotation.y = Math.atan2(jack.pos.x - INSIDE.x, jack.pos.z - INSIDE.z);
     monster.cool -= dt;
     if (monster.cool <= 0 && !jack.dead) { monster.cool = 1.3; const eyeP = new THREE.Vector3(INSIDE.x, 21.6, INSIDE.z); enemyShot(eyeP, new THREE.Vector3(jack.pos.x, jack.pos.y + 1.5, jack.pos.z), 55, '#ff2a2a', 0.6, CITADEL.monsterLaser); }
+    for (const e of monster.elites) {
+      e.a += dt * 0.25; const r = 22; e.g.position.set(Math.cos(e.a) * r, 2, Math.sin(e.a) * r); e.g.rotation.y = Math.atan2(-e.g.position.x, -e.g.position.z);
+      e.cool -= dt; if (e.cool <= 0 && insideFactory) { e.cool = 0.7; const from = new THREE.Vector3(INSIDE.x + e.g.position.x, 4.5, INSIDE.z + e.g.position.z); tracer(from, new THREE.Vector3(INSIDE.x + rand(-2, 2), 21, INSIDE.z + rand(-2, 2)), '#ff5050', p => { if (!insideFactory) return; boom(p, 1.5); monster.hp -= CITADEL.eliteDamage; monster.head.scale.set(1.1, 0.72, 1.1); if (monster.hp <= 0) blowUpFactory(); }); }
+    }
     if (jack.dead) { insideFactory = null; monster.room.visible = false; }
   }
 }

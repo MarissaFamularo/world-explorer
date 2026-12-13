@@ -296,4 +296,8 @@ export const CITADEL = {
   makeTitanEvery: 30,     // seconds between each new titan a factory titan makes
   monsterHealth: 500,     // the three-legged monster inside
   monsterLaser: 6,        // how much its laser hurts Jack
+  alarmDistance: 320,    // how close a factory titan gets before the ALARM sounds
+  jets: 2,               // fighter jets that attack when the alarm sounds
+  elites: 3,             // elite soldiers who go inside with Jack
+  eliteDamage: 4,        // how hard each elite's shot hits the monster
 };
