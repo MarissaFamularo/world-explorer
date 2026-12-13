@@ -3501,7 +3501,7 @@ function playStarTheme() {
                ['G4', 0.5], ['B4', 0.5], ['D5', 1.5], ['E5', 0.5], ['D5', 1], ['B4', 1], ['C5', 0.5], ['D5', 0.5], ['G5', 3]];
   const bass = [['G3', 4], ['E4', 2], ['D4', 2], ['C4', 4], ['D4', 4], ['G3', 4], ['G3', 4]];
   const beat = 0.28, t0 = ac.currentTime + 0.05;
-  const out = ac.createGain(); out.gain.value = 0.16; out.connect(ac.destination);
+  if (ac.state === 'suspended') ac.resume(); const out = ac.createGain(); out.gain.value = 0.4; out.connect(ac.destination);
   const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; lp.connect(out);
   const voice = (list, type, vol, oct) => { let t = t0; for (const [n, b] of list) { const f = N[n] * oct, d = b * beat; if (f) {
     const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f;
@@ -5002,6 +5002,7 @@ const SUMMONS = [
   ['🧬 TITAN LINK: become Plasmazilla!', () => null, () => startLink()],
   ['⏩ Jump to the FUTURE (Jack is 22)', () => null, () => { if (!story.future) { story.futureT = 0.1; } }],
   ['🦖 New titans rise!', () => null, () => { if (!story.wasteland) makeWasteland(); story.newTitans = false; raiseNewTitans(); }],
+  ['🎵 Play STARZILLA&#39;s theme song', () => null, () => playStarTheme()],
   ['⭐ STARZILLA arrives (from KBS)', () => null, () => { story.starzilla = false; star.friend = false; startStarzilla(); }],
   ['🏰 The CITADEL + factory titans', () => null, () => { if (!story.wasteland) makeWasteland(); if (!story.newTitans) raiseNewTitans(true); story.citadel = false; startCitadel(); }],
   ['🏭 Go inside a factory titan', () => null, () => { if (!story.citadel) startCitadel(true); const f = factories.find(f => !f.dead); if (f) enterFactory(f); }],
