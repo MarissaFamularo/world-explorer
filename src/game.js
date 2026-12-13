@@ -2971,6 +2971,7 @@ function makeWasteland() {
   for (const mesh of [wasteRefs.ground, wasteRefs.island]) {
     if (!mesh) continue;
     const col = mesh.geometry.attributes.color, pos = mesh.geometry.attributes.position;
+    if (!mesh.userData.orig) mesh.userData.orig = col.array.slice();
     for (let i = 0; i < col.count; i++) {
       c.setRGB(col.getX(i), col.getY(i), col.getZ(i));
       if (c.r > 0.9 && c.g < 0.5) continue; // keep the lava
@@ -2980,6 +2981,7 @@ function makeWasteland() {
     }
     col.needsUpdate = true;
   }
+  wasteRefs.orig = { grass: wasteRefs.grass && wasteRefs.grass.color.clone(), leaf: wasteRefs.leaf && wasteRefs.leaf.color.clone(), mats: wasteRefs.mats.map(m => m.color.clone()) };
   if (wasteRefs.grass) wasteRefs.grass.color.set('#a08a5a');
   if (wasteRefs.leaf) wasteRefs.leaf.color.set('#4a3a2e');
   wasteRefs.mats.forEach(m => m.color.set('#b49a7a'));
@@ -3871,7 +3873,7 @@ function updateFallout(dt, time) {
     if (T > 3 && !cine.a) { cine.a = true; setCine(true, '...and they see the WASTELAND. 🏜️'); }
     if (T > 8) { cine = null; setCine(false); setTimeout(raiseNewTitans, 9000); toast('🏜️ The world is a <b>WASTELAND</b> now. The plants are dead and everything is dusty and brown... The survivors need YOU to help bring the world back! 📖 (J)', 10); }
   }
-  if (story.wasteland && !jack.inSpace && !jack.inSea && !inHollowAt(jack.pos.x, jack.pos.z)) { scene.background.lerp(wasteSky, 0.4); scene.fog.color.lerp(wasteSky, 0.45); }
+  if (story.wasteland && !story.healed && !jack.inSpace && !jack.inSea && !inHollowAt(jack.pos.x, jack.pos.z)) { scene.background.lerp(wasteSky, 0.4); scene.fog.color.lerp(wasteSky, 0.45); }
   if (!story.fallout) { jack.rad = Math.max(0, jack.rad - dt * 5); return; }
   story.falloutLeft -= dt;
   if (story.falloutLeft <= 0) { endFallout(); return; }
@@ -3918,7 +3920,8 @@ function talkFirstSurvivors() {
   if (fm.stage === 0) { cine = { kind: 'fmtalk', t: 0, line: -1 }; setCine(true, FM_TALK[0]); return; }
   if (fm.stage === 1) toast(`🧑 "The red animals are still out there. ${fm.animals.filter(a => !a.dead).length} left!" (red dots on the radar)`, 4);
   else if (fm.stage === 2) toast(`🧑 "The FIRE MECHS are coming! ${fm.mechs.filter(m => !m.dead).length} left!"`, 4);
-  else toast('🧑 "The fire mechs started a war... we need to get ready. To be continued."', 4);
+  else if (fm.stage === 3) startRedWar();
+  else toast('🧑 "400 years... and the land is green again. The fire mechs were the problem all along."', 4);
 }
 function makeInfected(x, z) {
   const g = new THREE.Group(), L = (c, e) => new THREE.MeshLambertMaterial({ color: c, emissive: e || '#000000', flatShading: true });
@@ -4015,6 +4018,7 @@ function updateFireMechs(dt, time) {
   fm.mechs.forEach(m => fmMech(m, dt, time));
   fm.war.forEach(m => fmMech(m, dt, time));
   wx.mechs.forEach(m => fmMech(m, dt, time));
+  updateNukeWar(dt, time);
   if (cine && cine.kind === 'firewar') {
     const T = (cine.t += dt);
     if (Math.floor(T * 1.5) !== Math.floor((T - dt) * 1.5)) { const m = fm.war[Math.floor(rand(0, fm.war.length))]; if (m) boom(m.pos.clone().setY(m.pos.y + rand(2, 20)).add(new THREE.Vector3(rand(-10, 10), 0, rand(-10, 10))), 6); roarShake = 0.4; }
@@ -4023,7 +4027,69 @@ function updateFireMechs(dt, time) {
     if (T > 21) { cine = null; setCine(false); fm.war.forEach(m => { scene.remove(m.g); }); fm.war = []; toast('🔥 TO BE CONTINUED... The fire mech war is coming.', 6); }
   }
 }
-function fmLoad(stage) { if (stage === 1) fmStartAnimals(); else if (stage === 2) fmStartMechs(); else if (stage === 3) fm.stage = 3; }
+function fmLoad(stage) { if (stage === 1) fmStartAnimals(); else if (stage === 2) fmStartMechs(); else if (stage === 3) fm.stage = 3; else if (stage === 4) healWasteland(true); }
+// THE RED WAR, PART 2 (Patrick): the fire mechs get a NUKE and blow everything up. Jack wakes up 400 YEARS LATER
+// and sees plants growing over the fire mechs. They were the reason the wasteland wasn't growing.
+const blackout = (() => { const d = document.createElement('div'); d.dataset.cine = 1; Object.assign(d.style, { position: 'fixed', inset: 0, background: '#000', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', font: 'bold 7vh system-ui, sans-serif', letterSpacing: '0.1em', opacity: 0, pointerEvents: 'none', zIndex: 48, transition: 'opacity 1.5s' }); document.body.appendChild(d); return d; })();
+const nk = { missiles: [], cloud: null };
+function startRedWar() {
+  fm.stage = 3.5; fm.war.forEach(m => scene.remove(m.g)); fm.war = [];
+  const a0 = Math.atan2(jack.pos.x, jack.pos.z) + Math.PI;
+  for (let i = 0; i < FM.warMechs; i++) { const a = a0 + (i - FM.warMechs / 2) * 0.09, r = 180 + (i % 3) * 20, m = makeFireMech(jack.pos.x + Math.sin(a) * r, jack.pos.z + Math.cos(a) * r); m.yaw = a + Math.PI; fm.war.push(m); }
+  cine = { kind: 'nuke', t: 0, a: a0, step: -1 }; setCine(true, 'PART 2: THE RED WAR');
+}
+function makeMushroom(x, z) {
+  const g = new THREE.Group(), y = heightAt(x, z);
+  const fireM = new THREE.MeshBasicMaterial({ color: '#ffb040', transparent: true, opacity: 0.95, fog: false }), smokeM = new THREE.MeshBasicMaterial({ color: '#6a4a3a', transparent: true, opacity: 0.95, fog: false });
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(14, 26, 1, 16), smokeM); g.add(stem);
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), fireM); cap.scale.y = 0.55; g.add(cap);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.25, 8, 24), smokeM); ring.rotation.x = Math.PI / 2; g.add(ring);
+  const base = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), smokeM); g.add(base);
+  g.position.set(x, y, z); scene.add(g); return { g, stem, cap, ring, base, fireM, t: 0 };
+}
+function healWasteland(quiet) {
+  fm.stage = 4; story.healed = true;
+  for (const mesh of [wasteRefs.ground, wasteRefs.island]) if (mesh && mesh.userData.orig) { mesh.geometry.attributes.color.array.set(mesh.userData.orig); mesh.geometry.attributes.color.needsUpdate = true; }
+  if (wasteRefs.orig) { if (wasteRefs.orig.grass) wasteRefs.grass.color.copy(wasteRefs.orig.grass); if (wasteRefs.orig.leaf) wasteRefs.leaf.color.copy(wasteRefs.orig.leaf); wasteRefs.mats.forEach((m, i) => wasteRefs.orig.mats[i] && m.color.copy(wasteRefs.orig.mats[i])); }
+  fm.animals.forEach(a => scene.remove(a.g)); fm.animals = []; fm.mechs.forEach(m => scene.remove(m.g)); fm.mechs = []; fm.war.forEach(m => scene.remove(m.g)); fm.war = [];
+  // old fire mechs, rusted and kneeling, with plants growing over them
+  const vine = new THREE.MeshLambertMaterial({ color: '#3f8a2a', flatShading: true }), leaf = new THREE.MeshLambertMaterial({ color: '#5fb03a', flatShading: true }), rust = new THREE.MeshLambertMaterial({ color: '#7a4a2a', flatShading: true });
+  const flowerC = ['#ffd23f', '#ff7ab0', '#ffffff', '#b07dff'];
+  fm.wrecks = [];
+  for (let i = 0; i < 9; i++) {
+    let x, z; if (i === 0) { x = jack.pos.x + 16; z = jack.pos.z + 10; } else { const a = i / 8 * Math.PI * 2, r = 90 + (i % 3) * 70; x = Math.sin(a) * r; z = Math.cos(a) * r; }
+    const m = makeFireMech(x, z); m.g.traverse(o => { if (o.isMesh) { if (o.material.isMeshBasicMaterial) o.visible = false; else if (o.material.color && o.material.color.getHex() !== 0xe8e2d0 && o.material.color.getHex() !== 0x120c0a) o.material = rust; } });
+    m.g.position.set(x, heightAt(x, z) - 4, z); m.g.rotation.set(rand(0.15, 0.4), rand(0, 6.3), rand(-0.2, 0.2));
+    for (let k = 0; k < 14; k++) { const v = new THREE.Mesh(new THREE.BoxGeometry(0.5, rand(3, 9), 0.5), vine); v.position.set(rand(-4, 4), rand(4, 20), rand(-2.8, 2.8)); v.rotation.z = rand(-0.5, 0.5); m.g.add(v); }
+    for (let k = 0; k < 10; k++) { const l = new THREE.Mesh(new THREE.IcosahedronGeometry(rand(1, 2.4), 0), leaf); l.position.set(rand(-4.5, 4.5), rand(8, 23), rand(-3, 3)); m.g.add(l); }
+    const tree = new THREE.Group(), trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.6, 6, 6), new THREE.MeshLambertMaterial({ color: '#6a4a2a' })), top = new THREE.Mesh(new THREE.IcosahedronGeometry(3, 0), leaf); trunk.position.y = 3; top.position.y = 7; tree.add(trunk, top); tree.position.set(0, 23, 0); m.g.add(tree);
+    for (let k = 0; k < 16; k++) { const fx = x + rand(-12, 12), fz = z + rand(-12, 12), f = new THREE.Mesh(new THREE.SphereGeometry(0.35, 6, 4), new THREE.MeshBasicMaterial({ color: flowerC[k % 4] })); f.position.set(fx, heightAt(fx, fz) + 0.4, fz); scene.add(f); }
+    fm.wrecks.push(m);
+  }
+  if (!seenDeep.has('regrow')) { seenDeep.add('regrow'); FACTS.push({ title: '🌱 400 Years Later', text: 'When land is destroyed, nature grows back in steps. Scientists call it <b>succession</b>. First come tough little plants like <b>moss and grasses</b>, then bushes, and finally big trees. Near <b>Chernobyl</b>, where people had to leave after a nuclear accident in 1986, forests grew back and wolves, deer and wild horses moved in.' }); factsKnown = FACTS.length; }
+  if (!quiet) toast('🌱 The land is GREEN again. The red infection is gone, and plants are growing over the old fire mechs.', 8);
+}
+function updateNukeWar(dt, time) {
+  if (!(cine && cine.kind === 'nuke')) return;
+  const T = (cine.t += dt), a = cine.a, at = s => T >= s && cine.step < s, mark = s => { cine.step = s; };
+  if (at(4)) { mark(4); setCine(true, 'The fire mechs got the NUKE CODES...'); playSiren(); }
+  if (T > 4 && T < 12 && Math.floor(T / 1.4) !== Math.floor((T - dt) / 1.4)) playSiren();
+  if (at(8)) { mark(8); setCine(true, 'They launch nukes at EVERY place they know.');
+    fm.war.forEach((m, i) => { if (i % 2) return; const ms = new THREE.Group(), body = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 7, 8), new THREE.MeshLambertMaterial({ color: '#d8d8d8' })), tip = new THREE.Mesh(new THREE.ConeGeometry(0.9, 2.5, 8), new THREE.MeshLambertMaterial({ color: '#c02020' })), fl = new THREE.Mesh(new THREE.ConeGeometry(1, 5, 8), new THREE.MeshBasicMaterial({ color: '#ffb040' })); tip.position.y = 4.7; fl.position.y = -6; fl.rotation.x = Math.PI; ms.add(body, tip, fl); ms.position.set(m.pos.x, m.pos.y + 24, m.pos.z); scene.add(ms); nk.missiles.push({ g: ms, v: new THREE.Vector3(rand(-6, 6), 70, rand(-6, 6)) }); }); }
+  nk.missiles.forEach(ms => { ms.g.position.addScaledVector(ms.v, dt); ms.v.y += 10 * dt; });
+  if (at(13.5)) { mark(13.5); nk.missiles.forEach(ms => scene.remove(ms.g)); nk.missiles = [];
+    fader.style.transition = 'opacity 0.15s'; fader.style.background = '#ffffff'; fader.style.opacity = 1; setTimeout(() => { fader.style.transition = 'opacity 2.5s'; fader.style.opacity = 0; setTimeout(() => { fader.style.background = '#e8c8ff'; fader.style.transition = 'opacity 0.8s'; }, 2600); }, 700);
+    nk.cloud = makeMushroom(jack.pos.x + Math.sin(a) * 430, jack.pos.z + Math.cos(a) * 430); roarShake = 3; playRoar(1); thunder(); setCine(true, 'BOOM.'); }
+  if (nk.cloud) { const C = nk.cloud; C.t += dt; const k = Math.min(1, C.t / 5), H = 40 + 220 * k;
+    C.stem.scale.set(1 + k, H, 1 + k); C.stem.position.y = H / 2; C.cap.scale.set(30 + 70 * k, (30 + 70 * k) * 0.55, 30 + 70 * k); C.cap.position.y = H + 10; C.ring.scale.setScalar(25 + 50 * k); C.ring.position.y = H * 0.55; C.base.scale.set(60 + 80 * k, 20 + 15 * k, 60 + 80 * k);
+    C.fireM.color.setHSL(0.08, 1, 0.65 - 0.3 * k); }
+  if (at(18)) { mark(18); setCine(true, 'Everything was destroyed.'); }
+  if (at(21)) { mark(21); blackout.textContent = ''; blackout.style.opacity = 1; }
+  if (at(23.5)) { mark(23.5); blackout.textContent = '400 YEARS LATER...'; setCine(true, ''); }
+  if (at(28)) { mark(28); if (nk.cloud) { scene.remove(nk.cloud.g); nk.cloud = null; } if (!story.wasteland) makeWasteland(); healWasteland(true); dayNight.t = 0.1; endWeather(true); jack.health = jack.maxHealth; blackout.style.opacity = 0; setCine(true, 'Jack wakes up... and plants are growing over the old fire mechs.'); }
+  if (at(34)) { mark(34); setCine(true, 'Jack sees it now: the FIRE MECHS and their red infection were the reason the wasteland was not growing.'); }
+  if (at(41)) { mark(41); cine = null; setCine(false); toast('🌱 PART 2 COMPLETE! The land is green again. Go explore the new world (and the journal, J).', 8); }
+}
 
 // ---------------------------------------------------------------- WEATHER (Patrick, Dec 13): acid rain, tornadoes, sandstorms, BLOOD MOON + blood rain
 const wx = { kind: null, t: 0, calm: WX.calmSeconds, hurtT: 0, inSand: false, mechs: [], torn: null, nightsSeen: 0, lastNight: false, flashT: 0 };
@@ -4058,7 +4124,7 @@ function startWeather(kind) {
   if (kind === 'sand') { toast('🏜️ A SANDSTORM is blowing in the DESERT! You can barely see, and the radar goes fuzzy.', 7);
     wxFact('sand', '🏜️ Sandstorms', 'Sandstorms happen when strong winds lift dust and sand off dry ground. Dust from the <b>Sahara Desert</b> in Africa blows all the way across the Atlantic Ocean, and it brings food for the plants of the <b>Amazon rainforest</b>!'); }
   if (kind === 'blood') { toast('🔴 BLOOD MOON! The sky and the Moon turn RED... red rain is falling... and the FIRE MECHS come out!', 8); playRoar(0.5); roarShake = 1;
-    for (let i = 0; i < WX.bloodMoonMechs; i++) { const a = rand(0, 6.3), m = makeFireMech(jack.pos.x + Math.sin(a) * 150, jack.pos.z + Math.cos(a) * 150); wx.mechs.push(m); }
+    for (let i = 0; i < (story.healed ? 0 : WX.bloodMoonMechs); i++) { const a = rand(0, 6.3), m = makeFireMech(jack.pos.x + Math.sin(a) * 150, jack.pos.z + Math.cos(a) * 150); wx.mechs.push(m); }
     wxFact('blood', '🔴 Blood Moon and Red Rain', 'A real <b>blood moon</b> is a total lunar eclipse: Earth blocks the Sun, and the only light that reaches the Moon has passed through Earth&#39;s air, which bends red light onto it. Real <b>red rain</b> (people call it blood rain) is rain mixed with red desert dust. In 2001, red rain in India was colored by tiny <b>algae spores</b>.'); }
 }
 function endWeather(quiet) {
@@ -4132,6 +4198,10 @@ function hollowCamera() {
   } else if (cine.kind === 'fmtalk') {
     const c = fm.camp, a = 0.6 + cine.t * 0.05;
     camera.position.set(c.x + Math.sin(a) * 12, heightAt(c.x, c.z) + 5, c.z + Math.cos(a) * 12); camera.lookAt(c.x, heightAt(c.x, c.z) + 1.8, c.z);
+  } else if (cine.kind === 'nuke') {
+    const a = cine.a, T = cine.t, sh = roarShake > 0 ? rand(-1.2, 1.2) : 0;
+    if (T < 28) { const back = 25 + T * 1.2; camera.position.set(jack.pos.x - Math.sin(a) * back + sh, jack.pos.y + 18 + T * 1.5 + sh, jack.pos.z - Math.cos(a) * back); camera.lookAt(jack.pos.x + Math.sin(a) * 300, jack.pos.y + 20 + Math.max(0, T - 8) * 8, jack.pos.z + Math.cos(a) * 300); }
+    else { const w = fm.wrecks && fm.wrecks[0], o = 0.5 + (T - 28) * 0.08; if (w) { camera.position.set(w.pos.x + Math.sin(o) * 30, w.pos.y + 12, w.pos.z + Math.cos(o) * 30); camera.lookAt(w.pos.x, w.pos.y + 8, w.pos.z); } }
   } else if (cine.kind === 'firewar') {
     const a = cine.a, sh = roarShake > 0 ? rand(-0.6, 0.6) : 0, back = 20 + cine.t * 1.5;
     camera.position.set(jack.pos.x - Math.sin(a) * back + sh, jack.pos.y + 16 + cine.t * 0.6 + sh, jack.pos.z - Math.cos(a) * back);
@@ -5466,6 +5536,7 @@ const SUMMONS = [
   ['🏜️ Weather: SANDSTORM (go to the desert)', () => null, () => startWeather('sand')],
   ['🔴 Weather: BLOOD MOON', () => null, () => { dayNight.t = 0.62; startWeather('blood'); }],
   ['☀️ Weather: clear skies', () => null, () => endWeather()],
+  ['☢️ RED WAR Part 2 (nukes, 400 years later)', () => null, () => { if (fm.stage < 3) { fm.animals.forEach(a => { a.dead = true; a.deadT = 9; a.g.visible = false; }); fm.mechs.forEach(m => { m.dead = true; m.deadT = 9; m.g.visible = false; }); } startRedWar(); }],
   ['🔺 Get the TRI TOOL', () => null, () => { techs.triTool = true; toast('🔺 You have the TRI TOOL! Press E near a tri zone tripod to control it.', 5); }],
   ['⭐ STARZILLA arrives (from KBS)', () => null, () => { story.starzilla = false; star.friend = false; startStarzilla(); }],
   ['🏰 The CITADEL + factory titans', () => null, () => { if (!story.wasteland) makeWasteland(); if (!story.newTitans) raiseNewTitans(true); story.citadel = false; startCitadel(); }],
