@@ -52,3 +52,8 @@ Earlier: "And you colde control tri pods with tri tool" / "You make it And you c
 2026-12-13, Venture Stars mission: "They are here to kill not even. A fire mechs stands a jance" / "Vender stars from kbs" / FINAL (dictated): "The old KBS Adventure Store, Chapter 48. They land antimatter. They're here to destroy everything we know. So, we need to defeat them. We use their own antimatter against them. Shooting antimatter lasers powering down their shields and destroying the main Adventure Store fleet. Got it, crew?"
 
 2026-12-13, Venture Stars add-on (dictated): "And the tomato lasers are pretty deadly. So you're gonna need to keep it away from your allies because there's friendly fire now."
+
+## 2026-12-13 — Titanium suit
+"A long time ago, they made a titanium suit. It didn't go so well. The soldiers that brought it out made no response on the radio. They sent Pelicans, Max, and Planet ships. All of them will fail us. Then the Planet ship crashed. We were here. Jack Cooper finds it. The titanium suit. Grabs a book saying failures. And then, well, ready for the next update."
+Detail (what it looks like): "Green with an orange vizer"
+Earlier detail: "They find it the Shoot. With that, the player has the ability to withstand most stuff. Lasers, well, most of them could get in. But also, there's this little book you can find out there that says Pelicans fail, Titanium armor fail, mechs fail, planet ships fail."

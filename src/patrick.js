@@ -392,3 +392,12 @@ export const VENTURE = {
   shotsPerCell: 6,      // antimatter lasers you get from one antimatter cell
   beamDamage: 8,        // how much their beams hurt Jack
 };
+
+// TITANIUM SUIT (Patrick, Dec 13): found inside the crashed Planet Ship
+export const TITANIUM = {
+  color: '#3f7a3a',        // green
+  visorColor: '#ff8a1e',   // orange visor
+  armor: 0.35,             // you only take 35% of hits (it withstands most stuff)
+  laserArmor: 0.75,        // lasers still mostly get in: you take 75%
+  extraHealth: 40,
+};

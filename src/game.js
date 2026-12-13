@@ -3,7 +3,7 @@
 // researches them back at camp, and builds better tech.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRI_ZONES as TZ, FIRE_MECHS as FM, WEATHER as WX, WALKING_HIVE as WH, COOPER as CP, VENTURE as VS } from './patrick.js';
+import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRI_ZONES as TZ, FIRE_MECHS as FM, WEATHER as WX, WALKING_HIVE as WH, COOPER as CP, VENTURE as VS, TITANIUM as TI } from './patrick.js';
 
 // ---------------------------------------------------------------- setup
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -1491,7 +1491,7 @@ function updateShots(dt) {
     s.life -= dt;
     const p = s.mesh.position;
     let gone = s.life <= 0 || p.y < heightAt(p.x, p.z) - 1;
-    if ((!jack.inSpace || s.space) && p.distanceTo(tmp.set(jack.pos.x, jack.pos.y + 1.5, jack.pos.z)) < 1.6 + s.size) { hurtJack(s.dmg); gone = true; }
+    if ((!jack.inSpace || s.space) && p.distanceTo(tmp.set(jack.pos.x, jack.pos.y + 1.5, jack.pos.z)) < 1.6 + s.size) { hurtJack(s.dmg, true); gone = true; }
     if (gone) { scene.remove(s.mesh); shots.splice(i, 1); }
   }
 }
@@ -4472,7 +4472,7 @@ function updateCooper(dt, time) {
     const T = (cine.t += dt); B.g.rotation.x = Math.min(0.5, T * 0.3); B.g.position.y = B.pos.y - Math.min(4, T * 2);
     if (T >= 4 && cine.step < 4) { cine.step = 4; setCine(true, 'The mech goes quiet. Cooper is safe inside... but he is still INFECTED.'); }
     if (T >= 9 && cine.step < 9) { cine.step = 9; setCine(true, 'TO BE CONTINUED...'); }
-    if (T > 13) { cine = null; setCine(false); cp.stage = 3; jack.samples += 10; toast('📡 You found Cooper and stopped his infected mech! +10 samples. Cooper is still infected... TO BE CONTINUED.', 8); }
+    if (T > 13) { cine = null; setCine(false); cp.stage = 3; jack.samples += 10; toast('📡 You found Cooper and stopped his infected mech! +10 samples. Cooper is still infected... TO BE CONTINUED. Something is left inside the Planet Ship: look around.', 9); }
     return;
   }
   if (cp.stage !== 2 || B.dead) return;
@@ -4482,6 +4482,49 @@ function updateCooper(dt, time) {
   B.g.position.copy(B.pos); B.g.rotation.y = B.yaw;
   if (d < 200 && !jack.dead && (cp.shotT -= dt) <= 0) { cp.shotT = 1.5; const from = new THREE.Vector3(Math.sin(B.yaw) * 6, 26, Math.cos(B.yaw) * 6).add(B.pos); enemyShot(from, new THREE.Vector3(jack.pos.x, jack.pos.y + 1, jack.pos.z), 80, '#ff2a2a', 0.7, CP.laserDamage); }
   if (d < 14 && (cp.stompT -= dt) <= 0) { cp.stompT = 2; hurtJack(CP.stompDamage); roarShake = 0.6; boom(B.pos.clone().setY(B.pos.y + 1), 3); toast('💥 STOMP!', 1.2); }
+}
+
+// ---------------------------------------------------------------- THE TITANIUM SUIT + THE BOOK OF FAILURES (Patrick, Dec 13)
+// A long time ago they made a titanium suit. It failed. Then Pelicans, mechs and Planet Ships failed. The Planet Ship crashed here.
+const tis = { have: false, book: false, stand: null, bookM: null };
+{
+  const p = cp.inside, sx = p.x + 16, sz = p.z - 6, y = heightAt(sx, sz);
+  const g = new THREE.Group(), L = c => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
+  const green = L(TI.color), dk = L('#26352a'), ped = L('#3a3d44'), vis = new THREE.MeshBasicMaterial({ color: TI.visorColor });
+  const box = (w, h, d, m, x, yy, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, yy, z); g.add(b); return b; };
+  box(3, 0.6, 3, ped, 0, 0.3, 0);
+  box(1.2, 1.5, 0.8, green, 0, 2.4, 0); box(1.4, 0.7, 0.9, green, 0, 2.9, 0.05); box(0.85, 0.85, 0.85, green, 0, 3.75, 0);
+  box(0.7, 0.32, 0.06, vis, 0, 3.78, 0.44); box(0.3, 0.3, 0.06, dk, 0.32, 2.9, 0.5);
+  for (const s2 of [-1, 1]) { box(0.38, 1.3, 0.38, green, s2 * 0.85, 2.4, 0); box(0.5, 0.35, 0.5, green, s2 * 0.85, 3.1, 0); box(0.42, 1.6, 0.42, dk, s2 * 0.3, 1.4, 0); }
+  g.position.set(sx, y, sz); g.rotation.y = Math.atan2(p.x - sx, p.z - sz); g.visible = false; scene.add(g); tis.stand = g;
+  const bx = p.x + 10, bz = p.z - 12, crate = new THREE.Mesh(new THREE.BoxGeometry(2, 1.2, 2), L('#5a4630')); crate.position.set(bx, heightAt(bx, bz) + 0.6, bz);
+  const book = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.18, 1.2), L('#8a1c1c')); book.position.y = 0.7; book.rotation.y = 0.4; crate.add(book);
+  crate.visible = false; scene.add(crate); tis.bookM = crate; tis.bookOnly = book;
+}
+function tisReady() { return cp.stage >= 3 && !jack.inSpace && !jack.inSea; }
+function nearTiSuit() { return tisReady() && !tis.have && Math.hypot(jack.pos.x - tis.stand.position.x, jack.pos.z - tis.stand.position.z) < 5; }
+function nearTiBook() { return tisReady() && !tis.book && Math.hypot(jack.pos.x - tis.bookM.position.x, jack.pos.z - tis.bookM.position.z) < 4.5; }
+function wearTitanium() {
+  tis.have = true; tis.stand.visible = false;
+  jack.mats.suit.color.set(TI.color); jack.mats.armor.color.set('#5c9a52'); jack.mats.armor.emissive = new THREE.Color('#000000'); jack.mats.visor.color.set(TI.visorColor);
+  jack.maxHealth += TI.extraHealth; jack.health = jack.maxHealth;
+}
+function takeTiSuit() {
+  cine = { kind: 'tisuit', t: 0, step: -1 }; setCine(true, 'A long time ago, they made a TITANIUM SUIT...');
+}
+function readTiBook() {
+  tis.book = true; tis.bookOnly.visible = false;
+  toast('📕 THE BOOK OF FAILURES: "Titanium armor: FAIL. Pelicans: FAIL. Mechs: FAIL. Planet Ships: FAIL." (Saved in your Journal)', 9);
+  if (!seenDeep.has('tibook')) { seenDeep.add('tibook'); FACTS.push({ title: '📕 The Book of Failures', text: '<b>Titanium armor: FAIL. Pelicans: FAIL. Mechs: FAIL. Planet Ships: FAIL.</b> Every one was sent out, and none came back. <br><br>Real science: <b>titanium</b> is a metal as strong as steel but about <b>45% lighter</b>. It does not rust, so it is used in jet engines, spacecraft and even artificial hips and knees.' }); factsKnown = FACTS.length; }
+}
+function updateTitanium(dt) {
+  const show = cp.stage >= 3; tis.stand.visible = show && !tis.have; tis.bookM.visible = show;
+  if (show && !tis.have) tis.stand.rotation.y += dt * 0.4;
+  if (!cine || cine.kind !== 'tisuit') return;
+  const T = (cine.t += dt), lines = [[3.5, 'It did not go so well. The soldier who took it out made NO RESPONSE on the radio...'], [7.5, 'So they sent PELICANS. They failed. Then more MECHS. They failed.'], [11.5, 'Then they sent the PLANET SHIP. It CRASHED... right here.'], [15.5, 'Jack Cooper finds it: the TITANIUM SUIT. Green, with an orange visor.']];
+  for (const [at, txt] of lines) if (T >= at && cine.step < at) { cine.step = at; setCine(true, txt); }
+  if (T > 15.5 && !tis.have) { wearTitanium(); flash(0.6); }
+  if (T > 19.5) { cine = null; setCine(false); toast('🛡️ TITANIUM SUIT ON! It blocks most hits. Lasers still mostly get through, so be careful.', 8); }
 }
 
 // ---------------------------------------------------------------- THE VENTURE STARS, Chapter 48 (Patrick, Dec 13, from KBS)
@@ -4591,6 +4634,8 @@ function hollowCamera() {
     camera.position.set(jack.pos.x - 12, jack.pos.y + 4, jack.pos.z - 12); camera.lookAt(jack.pos.x + 200, jack.pos.y + (cine.t < 8 ? 120 : 300), jack.pos.z + 200);
   } else if (cine.kind === 'coopermsg') {
     const o = cine.t * 0.1; camera.position.set(jack.pos.x + Math.sin(o) * 9, jack.pos.y + 4, jack.pos.z + Math.cos(o) * 9); camera.lookAt(jack.pos.x, jack.pos.y + 2.2, jack.pos.z);
+  } else if (cine.kind === 'tisuit') {
+    const a = cine.t * 0.25, r = 14 - Math.min(cine.t, 15) * 0.5; camera.position.set(jack.pos.x + Math.sin(a) * r, jack.pos.y + 4, jack.pos.z + Math.cos(a) * r); camera.lookAt(jack.pos.x, jack.pos.y + 2.5, jack.pos.z);
   } else if (cine.kind === 'cooperfind' || cine.kind === 'cooperend') {
     const B = cp.boss, a = B.yaw + 0.5, r = cine.kind === 'cooperfind' ? 70 - Math.min(cine.t, 10) * 3.5 : 50; camera.position.set(B.pos.x + Math.sin(a) * r, B.pos.y + 22, B.pos.z + Math.cos(a) * r); camera.lookAt(B.pos.x, B.pos.y + 20, B.pos.z);
   } else if (cine.kind === 'hive') {
@@ -5373,6 +5418,8 @@ function action() {
   { const ac = nearCell(); if (ac) { takeCell(ac); return; } }
   { const mp = nearMegaPart(); if (mp) { takeMegaPart(mp.id); return; } }
   if (nearAegisBay()) { repairMegaMech(); return; }
+  if (nearTiSuit()) { takeTiSuit(); return; }
+  if (nearTiBook()) { readTiBook(); return; }
   if (nearShatterdome()) { useShatterdome(); return; }
   { const ft = nearFactoryDoor(); if (ft) { enterFactory(ft); return; } }
   if (nearPelican()) { boardPelican(); return; }
@@ -5704,12 +5751,13 @@ function updateTitan(t, dt, time) {
     if (along > 0 && along < L && toJack.addScaledVector(dir, -along).length() < 2.2) hurtJack(GRASS_TITAN.laserDamage * dt);
   }
 }
-function hurtJack(n) {
+function hurtJack(n, laser = false) {
   if (jack.dead || creative) return;
   if (jack.inSea && !seaHurt) return; // nothing on land can reach you deep in the sea
   if (jack.inSea) n *= SUB.armor;
   if (piloting) n *= MECH.armor * (techs.mech ? 0.5 : 1);
   if (riding) n *= 0.5;
+  if (tis.have && !piloting && !riding) n *= laser ? TI.laserArmor : TI.armor;
   jack.health -= n; jack.hurtFlash = 0.25;
   if (jack.health <= 0) {
     jack.dead = true; jack.health = 0;
@@ -5791,6 +5839,8 @@ function updateHUD() {
     if (launching) { $('prompt').textContent = ''; } else {
     if (jack.inSea) p = seaPrompt();
     else if (nearOutpost() && !piloting && !riding && !rodeo) { const o = nearOutpost(); p = o.built ? `🏕️ ${o.name} Outpost · Press E (✋) for FAST TRAVEL 🗺️` : `Press E (✋) to build an OUTPOST here (${OUTP.buildCost} ore) 🏕️`; }
+    else if (nearTiSuit()) p = '🛡️ Press E (✋) to take the TITANIUM SUIT';
+    else if (nearTiBook()) p = '📕 Press E (✋) to read the little book';
     else if (nearFactoryDoor()) p = 'Press E (✋) to climb INSIDE the factory titan!';
     else if (tzCtrl) p = '🔺 You control the TRIPOD! FIRE = lasers · use STOMP and CAGE buttons · E = get out';
     else if (techs.triTool && nearTriPod()) p = '🔺 Press E (✋) to take CONTROL of the tripod with the TRI TOOL!';
@@ -5915,7 +5965,7 @@ function loop() {
     updateRaid(dt, time);
     updateShots(dt);
     updateSpace(dt, time);
-    updateWeather(dt, time);
+    updateWeather(dt, time); updateTitanium(dt);
     updateMegaMission(dt, time);
     updateHive(dt, time);
     updateCooper(dt, time);
@@ -5964,6 +6014,7 @@ const SUMMONS = [
   ['🐙 THE WALKING HIVE comes out of the sea', () => null, () => { if (hive.state !== 'none' && hive.state !== 'done') return; hive.state = 'none'; summonHive(); }],
   ['📡 COOPER&#39;S MESSAGE (crashed Planet Ship)', () => null, () => { if (!cp.stage) cooperMessage(); }],
   ['📡 Go to the crashed Planet Ship', () => null, () => { if (!cp.stage) { cp.stage = 1; } jack.pos.set(cp.x + 90, heightAt(cp.x + 90, cp.z) + 2, cp.z); }],
+  ['🛡️ Get the TITANIUM SUIT', () => null, () => { if (!tis.have) { if (cp.stage < 3) cp.stage = 3; jack.pos.set(tis.stand.position.x + 3, heightAt(tis.stand.position.x + 3, tis.stand.position.z + 3), tis.stand.position.z + 3); takeTiSuit(); } }],
   ['🚀 THE VENTURE STARS land (Chapter 48)', () => null, () => { if (vs.stage === 0 || vs.stage === 3) { vs.stage = 0; startVenture(); } }],
   ['🔺 Get the TRI TOOL', () => null, () => { techs.triTool = true; toast('🔺 You have the TRI TOOL! Press E near a tri zone tripod to control it.', 5); }],
   ['⭐ STARZILLA arrives (from KBS)', () => null, () => { story.starzilla = false; star.friend = false; startStarzilla(); }],
@@ -6024,7 +6075,7 @@ function saveGame() {
       babyEaten: baby.eaten, babyTamed: baby.tamed, soldiers: soldiers.length, armyMode, tamedTitans: titans.filter(t => t.tamed).length, aquarium: [...aquarium.caught],
       survivors: survivors.map(sv => sv.state === 'home' || sv.state === 'island' ? sv.state : 'hiding'),
       facts: FACTS.slice(0, factsKnown).map(f => [f.title, f.text]),
-      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, cooper: cp.stage, venture: vs.stage === 3, hiveDone: hive.state === 'done', fireMech: fm.stage, mega: [mm.stage, [...mm.have]], myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
+      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, cooper: cp.stage, titanium: [tis.have, tis.book], venture: vs.stage === 3, hiveDone: hive.state === 'done', fireMech: fm.stage, mega: [mm.stage, [...mm.have]], myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (e) { /* saving isn't allowed here; the game still works */ }
@@ -6058,6 +6109,7 @@ function applySave(d) {
   if (d.fireMech) fmLoad(d.fireMech);
   if (d.hiveDone) hive.state = 'done';
   if (d.cooper) cooperLoad(d.cooper);
+  if (d.titanium) { if (d.titanium[0]) wearTitanium(); if (d.titanium[1]) { tis.book = true; tis.bookOnly.visible = false; } }
   if (d.venture) vs.stage = 3;
   if (d.mega) megaLoad(d.mega);
   if (d.citadel) startCitadel(true, d.factoriesLeft);
