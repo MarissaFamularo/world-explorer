@@ -3769,6 +3769,40 @@ function triLaser() {
   const b = new THREE.Mesh(boltGeo, new THREE.MeshBasicMaterial({ color: '#ff2a2a' })); b.scale.setScalar(2.2); b.position.copy(from); scene.add(b);
   bolts.push({ mesh: b, vel: dir.normalize().multiplyScalar(140), life: 1.8, dmg: TZ.laserDamage2 });
 }
+// KBS-style WALKING (Patrick: "walking anamatain" from KBS): feet stay planted, one foot lifts and steps in an arc, knees bend.
+const _ta = new THREE.Vector3(), _tb = new THREE.Vector3(), _tc = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
+function placeSeg(m, a, b) { const d = _tc.copy(b).sub(a), len = d.length(); m.position.copy(a).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(_up, d.divideScalar(len || 1)); m.scale.set(1, len, 1); }
+function tzWalk(p, dt) {
+  if (!p.ik) {
+    const dark = new THREE.MeshLambertMaterial({ color: '#25252b', flatShading: true }), metal = new THREE.MeshLambertMaterial({ color: '#4a4a52', flatShading: true });
+    p.ik = []; for (let i = 0; i < 3; i++) { const th = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.7, 1, 6), dark), sh = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.55, 1, 6), metal), kn = new THREE.Mesh(new THREE.SphereGeometry(0.9, 8, 6), dark), ft = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.5, 0.6, 8), dark); scene.add(th, sh, kn, ft); p.ik.push({ th, sh, kn, ft }); }
+    p.feet = []; p.last = p.pos.clone();
+    for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2 + p.yaw, x = p.pos.x + Math.sin(a) * 12, z = p.pos.z + Math.cos(a) * 12; p.feet.push({ pos: new THREE.Vector3(x, heightAt(x, z), z), from: new THREE.Vector3(), to: new THREE.Vector3(), t: -1 }); }
+  }
+  p.legs.forEach(l => l.visible = false); p.ik.forEach(L => { L.th.visible = L.sh.visible = L.kn.visible = L.ft.visible = true; });
+  const vel = _ta.copy(p.pos).sub(p.last).divideScalar(Math.max(dt, 1e-3)); vel.y = 0; p.last.copy(p.pos);
+  const rest = (i, out) => { const a = i / 3 * Math.PI * 2 + p.yaw, x = p.pos.x + Math.sin(a) * 12, z = p.pos.z + Math.cos(a) * 12; return out.set(x, heightAt(x, z), z); };
+  const stepping = p.feet.some(f => f.t >= 0);
+  let worst = -1, wd = 7;
+  for (let i = 0; i < 3; i++) { const f = p.feet[i];
+    if (f.t >= 0) { f.t += dt / 0.4; const k = Math.min(1, f.t), e = k * k * (3 - 2 * k); f.pos.lerpVectors(f.from, f.to, e); f.pos.y += Math.sin(k * Math.PI) * 6;
+      if (k >= 1) { f.t = -1; f.pos.copy(f.to); if (Math.hypot(jack.pos.x - f.pos.x, jack.pos.z - f.pos.z) < 140) { boom(f.pos.clone().setY(f.pos.y + 0.5), 0.8); roarShake = Math.max(roarShake, 0.15); } } continue; }
+    const r = rest(i, _tb).addScaledVector(vel, 0.4), d = Math.hypot(r.x - f.pos.x, r.z - f.pos.z); if (d > wd) { wd = d; worst = i; } }
+  if (worst >= 0 && (!stepping || wd > 22)) { const f = p.feet[worst]; f.from.copy(f.pos); rest(worst, f.to).addScaledVector(vel, 0.55); f.to.y = heightAt(f.to.x, f.to.z); f.t = 0; }
+  // body bob, like KBS
+  p.head.position.y = 26 + Math.sin(clock.elapsedTime * 2.2 + p.pos.z) * 0.6 - (stepping ? 0.8 : 0);
+  p.g.updateMatrixWorld(true);
+  const L1 = 16, L2 = 17;
+  for (let i = 0; i < 3; i++) {
+    const a = i / 3 * Math.PI * 2 + p.yaw, hip = new THREE.Vector3(p.pos.x + Math.sin(a) * 3.5, p.pos.y + p.head.position.y - 1.5, p.pos.z + Math.cos(a) * 3.5), f = p.feet[i].pos;
+    const to = f.clone().sub(hip), full = to.length(), d = Math.min(Math.max(full, 6), L1 + L2 - 0.5); to.divideScalar(full || 1);
+    const along = (L1 * L1 - L2 * L2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, L1 * L1 - along * along));
+    const out = new THREE.Vector3(Math.sin(a) * 0.7, 1, Math.cos(a) * 0.7); out.addScaledVector(to, -out.dot(to)).normalize();
+    const knee = hip.clone().addScaledVector(to, along).addScaledVector(out, h), end = f.clone().sub(knee).normalize().multiplyScalar(L2).add(knee);
+    const Lg = p.ik[i]; placeSeg(Lg.th, hip, knee); placeSeg(Lg.sh, knee, end); Lg.kn.position.copy(knee); Lg.ft.position.copy(end);
+  }
+}
+function tzHideIK(p) { if (p.ik) { p.ik.forEach(L => { L.th.visible = L.sh.visible = L.kn.visible = L.ft.visible = false; }); p.feet = null; p.ik.forEach(L => scene.remove(L.th, L.sh, L.kn, L.ft)); p.ik = null; } p.legs.forEach(l => l.visible = true); }
 function updateTriZones(dt, time) {
   for (let i = tzBolts.length - 1; i >= 0; i--) { const b = tzBolts[i]; b.t += dt; b.m.visible = Math.random() > 0.3; if (b.t > 0.25) { scene.remove(b.m); tzBolts.splice(i, 1); } }
   for (const z of triZones) {
@@ -3789,10 +3823,9 @@ function updateTriZones(dt, time) {
         if (!seenDeep.has('trizone')) { seenDeep.add('trizone'); FACTS.push({ title: '⚡ Tri Zones', text: 'Tripods buried long ago rise out of the ground when lightning strikes. Real lightning is about <b>5 times hotter than the surface of the Sun</b>. It heats the air so fast that the air explodes outward, and that boom is <b>thunder</b>. Light is faster than sound, so you see the flash before you hear the boom.' }); factsKnown = FACTS.length; } }
       continue;
     }
-    if (p.state === 'ctrl' || p.state === 'idle') { p.beams.forEach(bm => bm.visible = false); if (p.state === 'ctrl') { p.pos.set(jack.pos.x, heightAt(jack.pos.x, jack.pos.z), jack.pos.z); p.yaw = camYaw + Math.PI; p.walk = (p.walk || 0) + (Math.abs(jack.vel.x) + Math.abs(jack.vel.z) > 0.5 ? dt * 3 : 0);
-        p.legs.forEach((l, i) => { const a = i / 3 * Math.PI * 2; l.position.set(Math.sin(a) * 2, 26, Math.cos(a) * 2); l.rotation.set(Math.cos(a) * 0.3 + Math.sin(p.walk + i * 2.1) * 0.15, 0, -Math.sin(a) * 0.3); }); }
-      p.g.position.set(p.pos.x, p.pos.y, p.pos.z); p.g.rotation.set(0, p.yaw, 0); continue; }
-    if (p.state === 'dead') { p.g.rotation.z = Math.min(1.4, p.t); p.g.position.y = p.pos.y - Math.min(20, p.t * 6); if (p.t > 6) { p.state = 'buried'; p.g.visible = false; p.g.rotation.z = 0; } continue; }
+    if (p.state === 'ctrl' || p.state === 'idle') { p.beams.forEach(bm => bm.visible = false); if (p.state === 'ctrl') { p.pos.set(jack.pos.x, heightAt(jack.pos.x, jack.pos.z), jack.pos.z); p.yaw = camYaw + Math.PI; }
+      p.g.position.set(p.pos.x, p.pos.y, p.pos.z); p.g.rotation.set(0, p.yaw, 0); tzWalk(p, dt); continue; }
+    if (p.state === 'dead') { if (p.ik) tzHideIK(p); p.g.rotation.z = Math.min(1.4, p.t); p.g.position.y = p.pos.y - Math.min(20, p.t * 6); if (p.t > 6) { p.state = 'buried'; p.g.visible = false; p.g.rotation.z = 0; } continue; }
     // SEARCH: walk around the zone, sweeping three searchlights
     p.head.scale.lerp(new THREE.Vector3(1, 1, 1), Math.min(1, dt * 5));
     const caged = tzCaged && tzCaged.pod === p;
@@ -3803,8 +3836,7 @@ function updateTriZones(dt, time) {
     const want = Math.atan2(goal.x - p.pos.x, goal.z - p.pos.z); let df = want - p.yaw; df = Math.atan2(Math.sin(df), Math.cos(df)); p.yaw += Math.sign(df) * Math.min(Math.abs(df), dt);
     if (speed) { p.pos.x += Math.sin(p.yaw) * speed * dt; p.pos.z += Math.cos(p.yaw) * speed * dt; p.walk = (p.walk || 0) + dt * speed * 0.3; }
     p.pos.y = heightAt(p.pos.x, p.pos.z);
-    p.legs.forEach((l, i) => { const a = i / 3 * Math.PI * 2 + p.yaw; l.position.set(Math.sin(a - p.yaw) * 2, 26, Math.cos(a - p.yaw) * 2); l.rotation.set(Math.cos(a - p.yaw) * 0.3 + Math.sin((p.walk || 0) + i * 2.1) * 0.15 * (speed ? 1 : 0), 0, -Math.sin(a - p.yaw) * 0.3); });
-    p.head.position.y = 26; p.g.position.set(p.pos.x, p.pos.y, p.pos.z); p.g.rotation.set(0, p.yaw, 0);
+    p.g.position.set(p.pos.x, p.pos.y, p.pos.z); p.g.rotation.set(0, p.yaw, 0); tzWalk(p, dt);
     // three searchlights sweep around on the ground
     p.sweep += dt * 0.7; let found = false;
     const red = p.spotted > 0 || caged;

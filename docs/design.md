@@ -229,3 +229,4 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - Build it at the Lab (10 ore). Walk up to a tri zone tripod and press E: you take CONTROL. Its lights turn blue.
 - Buttons: STOMP (hurts every wild titan close by), CAGE (traps the closest wild titan for 12 seconds), LASERS (or FIRE). E or "Get out" to climb out; it waits for you.
 - Numbers in patrick.js TRI_ZONES. Creative: "Get the TRI TOOL".
+- KBS-style WALKING (Patrick: "walking anamatain"): the tri zone tripods walk like in KBS: feet stay planted, one foot lifts and steps in an arc, knees bend, the body bobs, and each footstep thumps.
