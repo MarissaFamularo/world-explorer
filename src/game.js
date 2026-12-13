@@ -4490,7 +4490,7 @@ const antiMat = new THREE.MeshBasicMaterial({ color: '#e8c8ff' }), antiGlow = ne
 function makeVentureStar() {
   // KBS look: long white carrier, pointed nose, wide wings, blue engines, glowing drop bay underneath
   const g = new THREE.Group(), S = 0.32;
-  const white = new THREE.MeshLambertMaterial({ color: '#dfe6f0', flatShading: true }), dark = new THREE.MeshLambertMaterial({ color: '#39404e', flatShading: true }), blue = new THREE.MeshBasicMaterial({ color: '#5ac8ff' });
+  const white = new THREE.MeshLambertMaterial({ color: '#dfe6f0', emissive: '#6a7384', flatShading: true }), dark = new THREE.MeshLambertMaterial({ color: '#39404e', flatShading: true }), blue = new THREE.MeshBasicMaterial({ color: '#5ac8ff' });
   const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x * S, y * S, z * S); g.add(o); return o; };
   add(new THREE.BoxGeometry(90 * S, 46 * S, 420 * S), white, 0, 0, 0);
   const nose = add(new THREE.ConeGeometry(46 * S, 130 * S, 4), white, 0, 0, 270); nose.rotation.x = Math.PI / 2; nose.rotation.z = Math.PI / 4;
