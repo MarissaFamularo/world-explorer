@@ -477,3 +477,13 @@ export const MARTIAN_RESCUE = {
   humans: 6,                // humans hanging out at the base
   parkedTripods: 4,         // friendly tripods parked at the base
 };
+
+// PHOBOS (Patrick, Dec 14): the good tripods take ships to Phobos, the moon of the new world 4548b, destroy all the evil tripods, then destroy the moon.
+export const PHOBOS = {
+  ships: 3,             // Martian ships that carry the good tripods
+  goodTripods: 3,       // good tripods that fight with Jack
+  evilTripods: 6,       // evil tripods on Phobos
+  evilHealth: 90,
+  goodDamage: 10, goodShotEvery: 2,
+  laserDamage: 7, shotEvery: 2,
+};

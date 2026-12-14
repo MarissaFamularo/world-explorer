@@ -300,3 +300,10 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - TRIPOD WORKSHOP (green gear): press E and the Martians teach Jack to build a tripod. Jack gets his OWN TRIPOD: press E next to it to pilot it (lasers, STOMP, CAGE).
 - Why they learn: to get revenge on Mars and the other planets (next part, Patrick).
 - Settings: MARTIAN_RESCUE in patrick.js. Journal page: Mars.
+
+## Phobos (Dec 14)
+- Phobos is a lumpy grey moon in the sky of the new world 4548b.
+- At the good tripod base, press E on the green SHIP DOCK pad (or Creative: "Attack PHOBOS"). 3 Martian ships carry the good tripods up to Phobos.
+- Phobos is a space body (grey rock, giant Stickney crater, low gravity). 6 evil sharp-back tripods; 3 good tripods fight them with green lasers, and Jack shoots too.
+- When all evil tripods are destroyed, the ships fire down into Phobos until it glows, cracks and explodes into rocks. PHOBOS IS DESTROYED. Jack returns to the base.
+- Settings: PHOBOS in patrick.js. Journal page: Phobos. Saved: phobos.

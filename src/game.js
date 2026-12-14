@@ -3,7 +3,7 @@
 // researches them back at camp, and builds better tech.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRIPOD_PRISON as TPR, MARTIAN_RESCUE as MRS, TRI_ZONES as TZ, FIRE_MECHS as FM, WEATHER as WX, WALKING_HIVE as WH, COOPER as CP, VENTURE as VS, TITANIUM as TI, BABY_UNKHON as BU, PLANET_4547G as PG, UTRA as UT, EVIL_STARZILLA as ES, WAKING as WK } from './patrick.js';
+import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRIPOD_PRISON as TPR, MARTIAN_RESCUE as MRS, PHOBOS as PHO, TRI_ZONES as TZ, FIRE_MECHS as FM, WEATHER as WX, WALKING_HIVE as WH, COOPER as CP, VENTURE as VS, TITANIUM as TI, BABY_UNKHON as BU, PLANET_4547G as PG, UTRA as UT, EVIL_STARZILLA as ES, WAKING as WK } from './patrick.js';
 
 // ---------------------------------------------------------------- setup
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -1323,6 +1323,9 @@ spaceBodies.push({ id: 'p4547', name: 'PLANET 4547B', emoji: '🌋', x: 430, z: 
 // PLANET 4547G (Patrick): the deadliest planet in the entire universe. Cracked black rock full of lava.
 spaceBodies.push({ id: 'p4547g', name: 'PLANET 4547G', emoji: '💀', x: 300, z: 420, R: 160, k: 0.3, g: 1, color: '#2a2224',
   fact: '<b>Planet 4547G</b> is the deadliest planet in the universe. Its ground is CRACKING. On real planets, the hard outside layer (the <b>crust</b>) is broken into giant pieces called <b>tectonic plates</b>. Where they pull apart, hot melted rock called <b>magma</b> comes up through the cracks.' });
+// PHOBOS (Patrick): a lumpy grey moon of the new world 4548b
+spaceBodies.push({ id: 'phobos', name: 'PHOBOS', emoji: '🌑', x: -520, z: 180, R: 110, k: 0.4, g: SPC.moonGravity, color: '#7a6a5a',
+  fact: '<b>Phobos</b> is a small, lumpy moon with a giant crater called <b>Stickney</b>. Its gravity is so weak that a strong jump could almost throw you into space.' });
 for (const b of spaceBodies) b.cy = SPACE_Y - b.k * b.R; // sphere center, so the top is at SPACE_Y
 function spaceBodyAt(x, z) { return spaceBodies.find(b => Math.hypot(x - b.x, z - b.z) < b.R) || null; }
 function spaceGroundY(b, x, z) { const d = Math.hypot(x - b.x, z - b.z); return b.cy + b.k * Math.sqrt(Math.max(0, b.R * b.R - d * d)); }
@@ -4737,6 +4740,88 @@ function updateMartianRescue(dt, time) {
     p.x += dx / d * 2.2 * dt; p.z += dz / d * 2.2 * dt; p.y = heightAt(p.x, p.z) + 1.2; n.g.rotation.y = Math.atan2(dx, dz); n.walk += dt * 8; n.arms.forEach((a, i) => a.rotation.x = Math.sin(n.walk + i * Math.PI) * 0.6); }
 }
 
+// ---------------------------------------------------------------- PHOBOS (Patrick, Dec 14)
+// "The good tripods go to Phobos to destroy all the evil tripods and destroy the moon entirely. It orbits the new world 4548b, near 4547 and 4546b." They get there in SHIPS.
+const ph = { stage: 0, evil: [], good: [], ships: [], beams: [], chunks: [], sky: null, dock: null };
+function makeMShip() {
+  const g = new THREE.Group(), hull = new THREE.MeshLambertMaterial({ color: '#6a3a2a', flatShading: true }), dark = new THREE.MeshLambertMaterial({ color: '#2a1a14', flatShading: true }), glow = new THREE.MeshBasicMaterial({ color: MRS.goodEyeColor });
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(5, 26, 4, 10), hull); body.rotation.x = Math.PI / 2; g.add(body);
+  for (const sx of [-1, 1]) { const w = new THREE.Mesh(new THREE.BoxGeometry(14, 0.8, 10), dark); w.position.set(sx * 10, -1, -4); w.rotation.z = sx * -0.15; g.add(w); const tip = new THREE.Mesh(new THREE.SphereGeometry(0.9, 6, 4), glow); tip.position.set(sx * 17, -2, -4); g.add(tip); }
+  for (let i = 0; i < 4; i++) { const win = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.2, 2.4), glow); win.position.set(5.1, 1, 8 - i * 4); g.add(win); const win2 = win.clone(); win2.position.x = -5.1; g.add(win2); }
+  const eng = new THREE.Mesh(new THREE.ConeGeometry(4, 8, 10), new THREE.MeshBasicMaterial({ color: '#9affb0', transparent: true, opacity: 0.7 })); eng.rotation.x = -Math.PI / 2; eng.position.z = -22; g.add(eng);
+  scene.add(g); return g;
+}
+function lumpyRock(r, color) { const geo = new THREE.IcosahedronGeometry(r, 2), p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(p, i), k = 1 + Math.sin(v.x * 0.07 + 1) * 0.12 + Math.cos(v.z * 0.09) * 0.1 + Math.sin(v.y * 0.11) * 0.08; p.setXYZ(i, v.x * k * 1.25, v.y * k * 0.9, v.z * k); } geo.computeVertexNormals(); return new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color, flatShading: true })); }
+function buildPhobosParts() {
+  if (ph.dock || !mr.built) return; const y0 = heightAt(GB.x, GB.z), dx = GB.x - 30, dz = GB.z + 20;
+  const pad = new THREE.Mesh(new THREE.CylinderGeometry(9, 9, 1, 20), new THREE.MeshBasicMaterial({ color: MRS.goodEyeColor, transparent: true, opacity: 0.5 })); pad.position.set(dx, y0 + 1.6, dz); scene.add(pad); ph.dock = { x: dx, z: dz, pad };
+  ph.ships = []; for (let i = 0; i < PHO.ships; i++) { const s = makeMShip(); s.position.set(dx - 10 + i * 22, y0 + 40, dz + 30); s.rotation.y = -0.5; ph.ships.push(s); }
+  if (ph.stage !== 3) { const sky = lumpyRock(40, '#7a6a5a'); sky.position.set(NW.x + 350, 520, NW.z - 650); scene.add(sky); ph.sky = sky; }
+}
+function phDestroyBody() { const i = spaceBodies.indexOf(PHB); if (i >= 0) spaceBodies.splice(i, 1); PHB.mesh.visible = false; if (PHB.extra) PHB.extra.forEach(m => m.visible = false); if (ph.sky) { scene.remove(ph.sky); ph.sky = null; } }
+function nearPhDock() { return mr.stage >= 2 && ph.dock && ph.stage === 0 && !cine && !jack.inSpace && Math.hypot(jack.pos.x - ph.dock.x, jack.pos.z - ph.dock.z) < 12; }
+function startPhobos() {
+  if (ph.stage === 3) { toast('🌑 Phobos is already destroyed.', 3); return; }
+  if (!mr.built) { buildTripodPrison(); buildGoodBase(); } if (mr.stage < 2) mr.stage = 2; buildPhobosParts();
+  jack.inSpace = false; jack.pos.set(ph.dock.x, heightAt(ph.dock.x, ph.dock.z) + 1.5, ph.dock.z); jack.vel.set(0, 0, 0); ph.stage = 0.5;
+  ph.ships.forEach((s, i) => { const t = makeMartianTri(); s.add(t.g); t.g.position.set(0, -36, 0); t.g.rotation.y = 0; s.userData.cargo = t; });
+  cine = { kind: 'phgo', t: 0, step: -1 }; setCine(true, 'The good tripods board the SHIPS.');
+}
+function phPlaceShips() { ph.ships.forEach((s, i) => { if (s.userData.cargo) { s.remove(s.userData.cargo.g); s.userData.cargo = null; } s.position.set(PHB.x - 40 + i * 40, SPACE_Y + 70, PHB.z + 60); s.rotation.set(0, 0, 0); }); }
+function startPhobosFight() {
+  ph.stage = 1; phPlaceShips(); jack.inSpace = true; const jx = PHB.x, jz = PHB.z + 50; jack.pos.set(jx, spaceGroundY(PHB, jx, jz) + 2, jz); jack.vel.set(0, 0, 0);
+  ph.good.forEach(t => scene.remove(t.g)); ph.evil.forEach(t => scene.remove(t.g)); ph.good = []; ph.evil = [];
+  for (let i = 0; i < PHO.goodTripods; i++) { const t = makeMartianTri(), x = jx + (i - 1) * 32 + (i === 1 ? 0 : 0), z = jz - (i === 1 ? 30 : 8); t.pos.set(x, spaceGroundY(PHB, x, z), z); t.yaw = Math.PI; t.g.rotation.y = t.yaw; ph.good.push({ ...t, cool: rand(0.5, 2) }); }
+  for (let i = 0; i < PHO.evilTripods; i++) { const t = makeSharpTri(), a = Math.PI + (i - (PHO.evilTripods - 1) / 2) * 0.45, r = 55 + (i % 2) * 15, x = PHB.x + Math.sin(a) * r, z = PHB.z + Math.cos(a) * r; t.shield.visible = false; t.pos.set(x, spaceGroundY(PHB, x, z), z); t.hp = PHO.evilHealth; t.cool = rand(1, 3); ph.evil.push(t); }
+}
+function phEvilHit(t, dmg, at) { if (t.dead) return; t.hp -= dmg; t.head.scale.setScalar(1.1); if (t.hp <= 0) { t.dead = true; t.deadT = 0; jack.samples += 4; for (let i = 0; i < 4; i++) boom(at.clone().add(new THREE.Vector3(rand(-6, 6), rand(-4, 6), rand(-6, 6))), 10); roarShake = 1; const left = ph.evil.filter(e => !e.dead).length; toast(left ? `💥 Evil tripod DESTROYED! ${left} left.` : '💥 The LAST evil tripod is DESTROYED!', 3); } }
+function hitPH(b) {
+  if (ph.stage !== 1) return false; const p = b.mesh.position;
+  for (const t of ph.evil) { if (t.dead) continue; const hp = t.head.getWorldPosition(new THREE.Vector3()); if (p.distanceTo(hp) < 11) { phEvilHit(t, b.dmg, hp); return true; } }
+  return false;
+}
+function updatePhobos(dt, time) {
+  if (mr.built && !ph.dock) buildPhobosParts();
+  if (ph.sky) ph.sky.rotation.y += dt * 0.05;
+  ph.beams = ph.beams.filter(bm => { bm.life -= dt; if (bm.life <= 0) { scene.remove(bm.m); return false; } return true; });
+  for (const c of ph.chunks) { c.m.position.addScaledVector(c.v, dt); c.m.rotation.x += c.r * dt; c.m.rotation.y += c.r * dt; c.life -= dt; if (c.life <= 0) c.m.visible = false; }
+  if (cine && cine.kind === 'phgo') { const T = (cine.t += dt), y0 = heightAt(GB.x, GB.z);
+    if (T >= 1.5) jack.pos.y = Math.min(y0 + 36, jack.pos.y + dt * 12);
+    if (T >= 4) ph.ships.forEach(s => { s.position.y += dt * (20 + (T - 4) * 25); s.rotation.x = -0.4; });
+    if (T >= 4 && cine.step < 4) { cine.step = 4; setCine(true, 'The ships lift off, carrying the good tripods...'); roarShake = 0.8; }
+    if (T >= 8 && cine.step < 8) { cine.step = 8; setCine(true, '...up to PHOBOS, the moon of the new world 4548b.'); }
+    if (T > 12) { flash(600); cine = { kind: 'phland', t: 0, step: -1 }; ph.ships.forEach(s => { if (s.userData.cargo) { s.remove(s.userData.cargo.g); s.userData.cargo = null; } }); startPhobosFight(); setCine(true, 'PHOBOS. Grey rock, giant craters... and EVIL TRIPODS.'); }
+    return; }
+  if (cine && cine.kind === 'phland') { const T = (cine.t += dt); jack.vel.set(0, 0, 0); if (T > 4) { cine = null; setCine(false); toast('🌑 PHOBOS! Destroy ALL the evil tripods. The good tripods fight with you.', 7); } return; }
+  if (cine && cine.kind === 'phend') { const T = (cine.t += dt);
+    if (T >= 3.5 && cine.step < 3.5) { cine.step = 3.5; setCine(true, 'Now... DESTROY THE MOON ENTIRELY!'); jack.pos.set(PHB.x + 200, SPACE_Y + 90, PHB.z + 200); jack.vel.set(0, 0, 0); ph.good.forEach(t => t.g.visible = false); ph.evil.forEach(t => t.g.visible = false); }
+    if (T >= 3.5) jack.vel.set(0, 0, 0);
+    if (T >= 5 && T < 11 && Math.floor(T * 6) !== Math.floor((T - dt) * 6)) ph.ships.forEach(s => { const m = tpBeam(s.position.clone(), new THREE.Vector3(PHB.x + rand(-30, 30), PHB.cy + rand(0, 30), PHB.z + rand(-30, 30)), MRS.goodEyeColor, 1.2); ph.beams.push({ m, life: 0.15 }); });
+    if (T >= 5 && T < 11) { const k = (T - 5) / 6; PHB.mesh.material.emissive = PHB.mesh.material.emissive || new THREE.Color(); PHB.mesh.material.emissive.setRGB(k * 0.9, k * 0.25, 0); roarShake = 0.3 + k; if (Math.random() < 0.25) boom(new THREE.Vector3(PHB.x + rand(-80, 80), spaceGroundY(PHB, PHB.x, PHB.z) + rand(-10, 10), PHB.z + rand(-80, 80)), 14); }
+    if (T >= 8 && cine.step < 8) { cine.step = 8; setCine(true, 'Phobos is CRACKING...'); }
+    if (T >= 11 && cine.step < 11) { cine.step = 11; setCine(true, 'PHOBOS IS DESTROYED!'); flash(400); roarShake = 3; playRoar && playRoar(0.8);
+      for (let i = 0; i < 40; i++) { const m = lumpyRock(rand(4, 14), '#7a6a5a'); m.position.set(PHB.x + rand(-40, 40), PHB.cy + rand(0, 40), PHB.z + rand(-40, 40)); scene.add(m); const v = m.position.clone().sub(new THREE.Vector3(PHB.x, PHB.cy, PHB.z)).normalize().multiplyScalar(rand(20, 60)); ph.chunks.push({ m, v, r: rand(-1, 1), life: 12 }); }
+      for (let i = 0; i < 10; i++) boom(new THREE.Vector3(PHB.x + rand(-60, 60), PHB.cy + rand(0, 40), PHB.z + rand(-60, 60)), 30); phDestroyBody(); }
+    if (T > 16) { cine = null; setCine(false); ph.stage = 3; ph.good.forEach(t => scene.remove(t.g)); ph.evil.forEach(t => scene.remove(t.g)); ph.good = []; ph.evil = []; ph.chunks.forEach(c => scene.remove(c.m)); ph.chunks = [];
+      jack.inSpace = false; const lx = GB.x + 12, lz = GB.z + 14; jack.pos.set(lx, heightAt(lx, lz) + 1.5, lz); jack.vel.set(0, 0, 0); jack.samples += 40; const y0 = heightAt(GB.x, GB.z); ph.ships.forEach((s, i) => { s.position.set(ph.dock.x - 10 + i * 22, y0 + 40, ph.dock.z + 30); s.rotation.set(0, -0.5, 0); });
+      FACTS.push({ title: '🌑 Phobos', text: 'The real <b>Phobos</b> is a small, lumpy moon of Mars, only about 22 km across. It has a giant crater called <b>Stickney</b>. Phobos is slowly falling toward Mars, a little under 2 meters every 100 years. In about 50 million years it will crash into Mars or break apart into a <b>ring</b>.' }); factsKnown = FACTS.length;
+      toast('🌑 PHOBOS IS DESTROYED! The good tripods won. +40 samples. New journal page: Phobos.', 9); }
+    return; }
+  if (ph.stage !== 1) return;
+  const evil = ph.evil.filter(t => !t.dead);
+  for (const t of ph.evil) { if (t.dead) { t.deadT += dt; t.g.rotation.z = Math.min(1.4, t.deadT); t.g.position.y = t.pos.y - Math.min(25, t.deadT * 5); if (t.deadT > 6) t.g.visible = false; continue; }
+    t.head.scale.lerp(new THREE.Vector3(1, 1, 1), Math.min(1, dt * 5));
+    let tg = jack.pos, best = Math.hypot(jack.pos.x - t.pos.x, jack.pos.z - t.pos.z); for (const gd of ph.good) { const d = Math.hypot(gd.pos.x - t.pos.x, gd.pos.z - t.pos.z); if (d < best) { best = d; tg = gd.pos; } }
+    const dx = tg.x - t.pos.x, dz = tg.z - t.pos.z, d = Math.hypot(dx, dz) || 1; if (d > 35) { t.pos.x += dx / d * 5 * dt; t.pos.z += dz / d * 5 * dt; } t.pos.y = spaceGroundY(PHB, t.pos.x, t.pos.z); t.yaw = Math.atan2(dx, dz); t.g.rotation.y = t.yaw; t.legs.forEach((l, i) => l.rotation.y = Math.sin(time * 3 + i * 2) * 0.08);
+    const dj = Math.hypot(jack.pos.x - t.pos.x, jack.pos.z - t.pos.z); if ((t.cool -= dt) <= 0 && !jack.dead) { t.cool = PHO.shotEvery; const from = t.head.getWorldPosition(new THREE.Vector3());
+      if (dj < 110 && tg === jack.pos) { enemyShot(from, jack.pos.clone().add(new THREE.Vector3(0, 1.5, 0)), 90, '#ff3030', 0.7, PHO.laserDamage); shots[shots.length - 1].space = true; }
+      else { const m = tpBeam(from, new THREE.Vector3(tg.x, tg.y + 20, tg.z), '#ff3030', 0.4); ph.beams.push({ m, life: 0.15 }); } } }
+  for (const g of ph.good) { let tg = null, best = 1e9; for (const e of evil) { const d = Math.hypot(e.pos.x - g.pos.x, e.pos.z - g.pos.z); if (d < best) { best = d; tg = e; } } if (!tg) continue;
+    const dx = tg.pos.x - g.pos.x, dz = tg.pos.z - g.pos.z, d = Math.hypot(dx, dz) || 1; if (d > 40) { g.pos.x += dx / d * 6 * dt; g.pos.z += dz / d * 6 * dt; } g.pos.y = spaceGroundY(PHB, g.pos.x, g.pos.z); g.yaw = Math.atan2(dx, dz); g.g.rotation.y = g.yaw;
+    if ((g.cool -= dt) <= 0) { g.cool = PHO.goodShotEvery; const a = g.head.getWorldPosition(new THREE.Vector3()), b = tg.head.getWorldPosition(new THREE.Vector3()); ph.beams.push({ m: tpBeam(a, b, MRS.goodEyeColor, 0.5), life: 0.2 }); phEvilHit(tg, PHO.goodDamage, b); } }
+  if (!evil.length && !cine) { cine = { kind: 'phend', t: 0, step: -1 }; setCine(true, 'ALL the evil tripods on Phobos are DESTROYED.'); }
+}
+
 // ---------------------------------------------------------------- THE TRIPODS WAKE UP (Patrick, Dec 14)
 const wk = { stage: 0, waitT: 0, tris: [], crawlers: [], caps: [], portal: null, px: -260, pz: 280, msgT: 0, hardin: null };
 function makeSharpTri() {
@@ -4973,6 +5058,8 @@ function updateUtra(dt, time) {
 // Signal from 4547G. The last Planet Ship was smashed to oblivion. Lava kaiju climb out of the cracks, Skull Stalkers, evil Starzillas.
 // Kill them all, then find who sent the signal... it was just a ROCK on the signal button. "What a waste of time."
 const PGB = spaceBodies.find(b => b.id === 'p4547g');
+const PHB = spaceBodies.find(b => b.id === 'phobos');
+{ const cm = new THREE.MeshLambertMaterial({ color: '#5e5246' }); PHB.extra = []; for (let i = 0; i < 9; i++) { const a = rand(0, 6.3), r = i === 0 ? 0 : rand(25, PHB.R - 20), x = PHB.x + Math.cos(a) * r + (i === 0 ? 40 : 0), z = PHB.z + Math.sin(a) * r - (i === 0 ? 30 : 0), c = new THREE.Mesh(new THREE.TorusGeometry(i === 0 ? 22 : rand(4, 9), i === 0 ? 3 : rand(0.8, 1.6), 6, 18), cm); c.rotation.x = Math.PI / 2; c.position.set(x, spaceGroundY(PHB, x, z) + 0.3, z); scene.add(c); PHB.extra.push(c); } }
 const pg = { stage: 0, waitT: 0, foes: [], button: null, rock: null, msgT: 0, hurtT: 0 };
 {
   const B = PGB, gy = (x, z) => spaceGroundY(B, x, z), L = (c, e) => new THREE.MeshLambertMaterial({ color: c, emissive: e || '#000000', flatShading: true }), lava = new THREE.MeshBasicMaterial({ color: '#ff5a1a' });
@@ -5397,6 +5484,12 @@ function hollowCamera() {
     const o = cine.t * 0.1; camera.position.set(jack.pos.x + Math.sin(o) * 9, jack.pos.y + 4, jack.pos.z + Math.cos(o) * 9); camera.lookAt(jack.pos.x, jack.pos.y + 2.2, jack.pos.z);
   } else if (cine.kind === 'nw') {
     const a = cine.t * 0.06; camera.position.set(NW.x + Math.sin(a) * 120, heightAt(NW.x, NW.z) + 40 + cine.t * 2, NW.z + Math.cos(a) * 120); camera.lookAt(NW.x, heightAt(NW.x, NW.z) + 10 + (cine.t > 8 ? cine.t * 6 : 0), NW.z);
+  } else if (cine.kind === 'phgo') {
+    const y = heightAt(GB.x, GB.z), s0 = ph.ships[1] || ph.ships[0]; camera.position.set(ph.dock.x + 70, y + 30 + Math.max(0, cine.t - 4) * 8, ph.dock.z + 90); camera.lookAt(s0.position.x, s0.position.y - 15, s0.position.z);
+  } else if (cine.kind === 'phland') {
+    camera.position.set(PHB.x + 60, SPACE_Y + 45, PHB.z + 120); camera.lookAt(PHB.x, SPACE_Y + 10, PHB.z);
+  } else if (cine.kind === 'phend') {
+    camera.position.set(PHB.x + 230, SPACE_Y + 110, PHB.z + 230); camera.lookAt(PHB.x, PHB.cy + 20, PHB.z);
   } else if (cine.kind === 'mrescue') {
     const py = heightAt(TPP.x, TPP.z), t = mr.tri; if (cine.t < 14) { camera.position.set(TPP.x - 30, py + 40, TPP.z + 75); camera.lookAt(TPP.x + 12, py + 18, TPP.z + 12); } else { camera.position.set(t.pos.x + 50, t.pos.y + 30, t.pos.z - 40); camera.lookAt(t.pos.x, t.pos.y + 24, t.pos.z); }
   } else if (cine.kind === 'mrbase') {
@@ -6216,6 +6309,7 @@ function action() {
   { const b = nearBeacon(); if (b) { lightBeacon(b); return; } }
   if (nearPGButton()) { pgButton(); return; }
   if (nearWKPortalGo()) { goNewWorld(); return; }
+  if (nearPhDock()) { startPhobos(); return; }
   if (nearMRShop()) { startMRBuild(); return; }
   if (nearOwnTri()) { startTriControl(mr.zone.pod); return; }
   if (nearNWPortalHome()) { flash(400); jack.pos.set(wk.px + 6, heightAt(wk.px + 6, wk.pz + 16) + 1, wk.pz + 16); jack.vel.set(0, 0, 0); toast('🌀 Back on Earth.', 3); return; }
@@ -6612,6 +6706,7 @@ function updateBolts(dt) {
     if (!hit) hit = hitES(b);
     if (!hit) hit = hitWK(b);
     if (!hit) hit = hitNW(b);
+    if (!hit) hit = hitPH(b);
     if (!hit) hit = hitCooper(b);
     if (!hit) for (const t of tripods) if (!t.dead && b.mesh.position.distanceTo(t.headPos) < 7) { hit = true; damageTripod(t, b.dmg); }
     if (!hit) for (const c of crawlers) if (!c.dead && b.mesh.position.distanceTo(tmp.set(c.pos.x, c.pos.y + c.h * 0.5, c.pos.z)) < c.r + 1) { hit = true; damageCrawler(c, b.dmg); break; }
@@ -6652,6 +6747,7 @@ function updateHUD() {
     else if (nearUtPortal()) p = '🌀 Press E (✋) to open the REALITY PORTAL';
     else if (nearUtTri()) p = '🔺 Press E (✋) to ask the space tripod to TEAM UP';
     else if (nearWKPortalGo()) p = '🌀 Press E (✋) to go through the PORTAL to the new world';
+    else if (nearPhDock()) p = '🚀 Press E (✋) to take the SHIPS to PHOBOS';
     else if (nearMRShop()) p = '⚙️ Press E (✋) to have the Martians teach you to BUILD a tripod';
     else if (nearOwnTri()) p = '🔺 Press E (✋) to PILOT your own tripod';
     else if (nearNWPortalHome()) p = '🌀 Press E (✋) to go back to Earth';
@@ -6706,6 +6802,7 @@ function updateHUD() {
     if (megaArm.visible && mm.stage >= 1) dot(megaArm.position.x, megaArm.position.z, '#40e0ff', 7);
     for (const c of chests) if (c.alive && Math.hypot(c.g.position.x - jack.pos.x, c.g.position.z - jack.pos.z) < 160) dot(c.g.position.x, c.g.position.z, '#ffd23f', 4);
   } else if (jack.inSpace) {
+    if (ph.stage === 1) for (const t of ph.evil) if (!t.dead) dot(t.pos.x, t.pos.z, '#ff2a2a', 6);
     for (const b of spaceBodies) dot(b.x, b.z, b.id === 'p4547g' ? '#ff3a3a' : b.color, 6);
     if (ut.stage === 2) { dot(ut.g.position.x, ut.g.position.z, '#b04aff', 12); for (const q of ut.portals) if (!q.open) dot(q.x, q.z, '#7dffea', 5); for (const t of ut.tris) if (t.state === 'wait' || t.state === 'enemy') dot(t.x, t.z, '#ff6a3a', 4); }
     if (pg.stage === 2) for (const f of pg.foes) if (!f.dead && f.rise <= 0 && f.g.visible) dot(f.pos.x, f.pos.z, '#ff2a2a', 4);
@@ -6719,6 +6816,7 @@ function updateHUD() {
   if (hive.state !== 'none' && hive.state !== 'done') { dot(hive.pos.x, hive.pos.z, '#c02060', 9); dot(VOLCANO.x, VOLCANO.z, '#ff8a1a', 6); }
   if (cp.stage >= 1 && cp.stage < 3) dot(cp.x, cp.z, '#ff3a3a', 8);
   if (mr.built) dot(GB.x, GB.z, '#5aff7a', 8);
+  if (ph.dock && ph.stage === 0) dot(ph.dock.x, ph.dock.z, '#9affb0', 6);
   if (tp.prime && tp.stage >= 2 && !tp.primeDead) dot(tp.prime.pos.x, tp.prime.pos.z, '#c04aff', 8);
   if (nw.stage === 2) { for (const t of nw.tris) if (!t.dead) dot(t.pos.x, t.pos.z, '#ff2a2a', 7); for (const pr of nw.probes) if (!pr.landed) dot(pr.x, pr.z, '#ff8a2a', 6); }
   if (wk.stage === 2) { for (const t of wk.tris) if (!t.dead) dot(t.pos.x, t.pos.z, '#ff2a2a', 7); for (const c of wk.crawlers) dot(c.pos.x, c.pos.z, '#c08040', 3); dot(wk.px, wk.pz, '#b04aff', 7); }
@@ -6794,7 +6892,7 @@ function loop() {
     updateRaid(dt, time);
     updateShots(dt);
     updateSpace(dt, time);
-    updateWeather(dt, time); updateTitanium(dt); update47(dt); update47Cine(dt); updateBabyUnkhon(dt, time); updatePG(dt, time); updateUtra(dt, time); updateEvilStar(dt, time); updateWaking(dt, time); updateNewWorld(dt, time); updateTripodPrison(dt, time); updateMartianRescue(dt, time);
+    updateWeather(dt, time); updateTitanium(dt); update47(dt); update47Cine(dt); updateBabyUnkhon(dt, time); updatePG(dt, time); updateUtra(dt, time); updateEvilStar(dt, time); updateWaking(dt, time); updateNewWorld(dt, time); updateTripodPrison(dt, time); updateMartianRescue(dt, time); updatePhobos(dt, time);
     updateMegaMission(dt, time);
     updateHive(dt, time);
     updateCooper(dt, time);
@@ -6843,6 +6941,7 @@ const SUMMONS = [
   ['🐙 THE WALKING HIVE comes out of the sea', () => null, () => { if (hive.state !== 'none' && hive.state !== 'done') return; hive.state = 'none'; summonHive(); }],
   ['📡 COOPER&#39;S MESSAGE (crashed Planet Ship)', () => null, () => { if (!cp.stage) cooperMessage(); }],
   ['📡 Go to the crashed Planet Ship', () => null, () => { if (!cp.stage) { cp.stage = 1; } jack.pos.set(cp.x + 90, heightAt(cp.x + 90, cp.z) + 2, cp.z); }],
+  ['🌑 Attack PHOBOS (good tripods + ships)', () => null, () => startPhobos()],
   ['🛸 THE MARTIAN RESCUE (good tripod base)', () => null, () => { mr.stage = 0; startMartianRescue(); }],
   ['⛓️ THE TRIPOD PRISON (Ultra Pod Prime)', () => null, () => { tp.stage = 0; startTripodPrison(); }],
   ['🌿 Go through the portal to the NEW WORLD (Tripobes)', () => null, () => { if (nw.stage === 3) nw.stage = 0; goNewWorld(); }],
@@ -6913,7 +7012,7 @@ function saveGame() {
       babyEaten: baby.eaten, babyTamed: baby.tamed, soldiers: soldiers.length, armyMode, tamedTitans: titans.filter(t => t.tamed).length, aquarium: [...aquarium.caught],
       survivors: survivors.map(sv => sv.state === 'home' || sv.state === 'island' ? sv.state : 'hiding'),
       facts: FACTS.slice(0, factsKnown).map(f => [f.title, f.text]),
-      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, cooper: cp.stage, titanium: [tis.have, tis.book], k47: [...k47.found], babyUnkhon: bu.stage === 3, p4547g: pg.stage === 3, utra: ut.stage === 3, jackBack: es.stage === 3, waking: wk.stage === 3, newWorld: nw.stage === 3, tripodPrison: tp.stage === 3, martianRescue: [mr.stage >= 2 ? Math.max(2, mr.stage) : 0, mr.own], venture: vs.stage === 3, hiveDone: hive.state === 'done', fireMech: fm.stage, mega: [mm.stage, [...mm.have]], myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
+      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, cooper: cp.stage, titanium: [tis.have, tis.book], k47: [...k47.found], babyUnkhon: bu.stage === 3, p4547g: pg.stage === 3, utra: ut.stage === 3, jackBack: es.stage === 3, waking: wk.stage === 3, newWorld: nw.stage === 3, tripodPrison: tp.stage === 3, phobos: ph.stage === 3, martianRescue: [mr.stage >= 2 ? Math.max(2, mr.stage) : 0, mr.own], venture: vs.stage === 3, hiveDone: hive.state === 'done', fireMech: fm.stage, mega: [mm.stage, [...mm.have]], myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (e) { /* saving isn't allowed here; the game still works */ }
@@ -6954,6 +7053,7 @@ function applySave(d) {
   if (d.waking) wk.stage = 3;
   if (d.newWorld) nw.stage = 3;
   if (d.tripodPrison) tp.stage = 3;
+  if (d.phobos) { ph.stage = 3; phDestroyBody(); }
   if (d.martianRescue && d.martianRescue[0] >= 2) { mr.stage = d.martianRescue[0]; mr.own = !!d.martianRescue[1]; }
   if (d.p4547g) { pg.stage = 3; pg.rock.position.x = pg.bx + 2.5; }
   if (d.titanium) { if (d.titanium[0]) wearTitanium(); if (d.titanium[1]) { tis.book = true; tis.bookOnly.visible = false; } }

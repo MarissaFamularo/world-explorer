@@ -113,3 +113,10 @@ Description: "Almost in tripod, it aims its laser at the Ultrapod Prime, fires i
 Detail (where it takes Jack): "To a good tripod base were the martins hang out with the humans and teach them how to make and pilot there own"
 Detail: "And hang out"
 Detail (why they learn): "So they get revenge on mars and the Ofer 🪐"
+
+## 2026-12-14 — Phobos
+Detail (first target): "Phobos"
+Detail: "Phobos orbits the new world"
+Detail: "The margins kill all tripods"
+Description: "The good tripods go to Phobos to destroy all the evil tripods and destroy the moon entirely. It orbits the new world 4548b, near 4547 and 4546b."
+Detail (how they get there): "Ships"
