@@ -269,3 +269,9 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - 30s after The Utra (or Creative button): message to the troopers of the SS MANILA SQUAD. Starzilla swallowed Jack's and Cooper's paper (didn't chew) and turned evil. The player is a trooper (army-green look).
 - Boss: giant evil Starzilla on the plains (red breath shots, stomps). Numbers: EVIL_STARZILLA in patrick.js.
 - Win: it falls and spits out two paper balls; they unfold into Jack Cooper (alive) and Cooper. Jack's look comes back. +40 samples.
+
+## The Tripods Wake Up (Dec 14)
+- 30s after Get Jack Back (or Creative button): story scene. The tripods only slept 100 years; the bombs hit 3 days ago.
+- 3 new deadly tripods: sharp back, 3 lights in front, shield bubble, red lasers. Capsules land near Jack and release six-legged crawlers that chase and bite.
+- ANTI-TRIPOD SHIELD CANNON: 3 hits drop a shield, the next hit calls a NUKE.
+- With all 3 gone, E at the PORTAL (purple dot): HARDIN powers it up. A world with no tripods, untouched by the war. TO BE CONTINUED. Numbers: WAKING in patrick.js.

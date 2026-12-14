@@ -446,3 +446,16 @@ export const EVIL_STARZILLA = {
   stompDamage: 14,
   arrivesAfter: 30,    // seconds after The Utra
 };
+
+// THE TRIPODS WAKE UP (Patrick, Dec 14): sharp backs, 3 lights in front, capsules full of six-legged crawlers.
+// The ANTI-TRIPOD SHIELD CANNON drops their shield, then a NUKE finishes them. HARDIN powers the portal.
+export const WAKING = {
+  tripods: 3,
+  shotEvery: 1.4,        // seconds between laser shots (deadly!)
+  shieldHits: 3,         // shield cannon hits to put down a tripod's shield
+  capsuleEvery: 15,      // seconds between crawler capsules
+  crawlersPerCapsule: 3,
+  crawlerHealth: 20, crawlerBite: 3,
+  laserDamage: 11,      // Patrick: "these tripods are so deadly"
+  arrivesAfter: 30,      // seconds after Jack is back
+};
