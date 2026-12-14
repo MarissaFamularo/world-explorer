@@ -468,3 +468,12 @@ export const TRIPOD_PRISON = {
   guardTime: 25,           // seconds Jack is a prisoner before the Prime aims its laser
   lavaHeight: 3,           // how high the lava rises in the ending
 };
+
+// THE MARTIAN RESCUE + GOOD TRIPOD BASE (Patrick, Dec 14): a Martian who feels bad for what the tripods did saves Jack.
+export const MARTIAN_RESCUE = {
+  goodEyeColor: '#5aff7a',  // the good Martian tripods glow green
+  martianColor: '#8fd06a',  // Martian skin
+  martians: 6,              // Martians hanging out at the base
+  humans: 6,                // humans hanging out at the base
+  parkedTripods: 4,         // friendly tripods parked at the base
+};

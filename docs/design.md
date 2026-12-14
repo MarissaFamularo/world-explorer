@@ -291,3 +291,12 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - Jack is a prisoner in a cell. THE ULTRA POD PRIME (from KBS: purple dome, gold crown, purple eye) guards the yard.
 - After a while it turns to Jack's cell, charges its purple laser, and lava pours in. TO BE CONTINUED.
 - Settings: TRIPOD_PRISON in patrick.js (colors, guardTime, lavaHeight). Journal page: Lava.
+
+## The Martian Rescue + Good Tripod Base (Dec 14)
+- 5 seconds after the tripod prison ending (or Creative: "THE MARTIAN RESCUE").
+- A Martian tripod (red dome, green eye, a Martian pilot in a glass bubble) steps over the prison wall, fires its green laser at the Ultra Pod Prime and destroys it.
+- It grabs Jack in a green cage and escapes over the wall. The pilot feels bad for what the tripods did to the humans.
+- It takes Jack to the GOOD TRIPOD BASE: Martians and humans walk around and hang out together; 4 friendly tripods are parked there.
+- TRIPOD WORKSHOP (green gear): press E and the Martians teach Jack to build a tripod. Jack gets his OWN TRIPOD: press E next to it to pilot it (lasers, STOMP, CAGE).
+- Why they learn: to get revenge on Mars and the other planets (next part, Patrick).
+- Settings: MARTIAN_RESCUE in patrick.js. Journal page: Mars.

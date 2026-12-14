@@ -105,3 +105,11 @@ Detail (how the mech is torn apart): "Lasers."
 Description: "Jack gets imprisoned in a cave. Then sent to a prison. And gets his mech destroyed"
 Detail (what guards the prison): "An uber pod from KBs and it is about to kill jack with a laser and a lot of lava"
 Detail: "And it's you to laser at Jack."
+
+## 2026-12-14 — The Martian rescue
+"And then a Martin tripod shoots the utra pod prime and destroys it and then the tripod grabs jack and escapes"
+Detail (why it helps): "This one is piloted by a Marvin that fells bad for letting the tripods do this"
+Description: "Almost in tripod, it aims its laser at the Ultrapod Prime, fires it, destroys the Ultrapod Prime, then grabs Jack and escapes. Because it's piloted by a Morrison who feels bad by what the tripods did to the humans."
+Detail (where it takes Jack): "To a good tripod base were the martins hang out with the humans and teach them how to make and pilot there own"
+Detail: "And hang out"
+Detail (why they learn): "So they get revenge on mars and the Ofer 🪐"

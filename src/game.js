@@ -3,7 +3,7 @@
 // researches them back at camp, and builds better tech.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRIPOD_PRISON as TPR, TRI_ZONES as TZ, FIRE_MECHS as FM, WEATHER as WX, WALKING_HIVE as WH, COOPER as CP, VENTURE as VS, TITANIUM as TI, BABY_UNKHON as BU, PLANET_4547G as PG, UTRA as UT, EVIL_STARZILLA as ES, WAKING as WK } from './patrick.js';
+import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRIPOD_PRISON as TPR, MARTIAN_RESCUE as MRS, TRI_ZONES as TZ, FIRE_MECHS as FM, WEATHER as WX, WALKING_HIVE as WH, COOPER as CP, VENTURE as VS, TITANIUM as TI, BABY_UNKHON as BU, PLANET_4547G as PG, UTRA as UT, EVIL_STARZILLA as ES, WAKING as WK } from './patrick.js';
 
 // ---------------------------------------------------------------- setup
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -4589,7 +4589,7 @@ function buildTripodPrison() {
     for (let k = 0; k < 12; k++) { const s = Math.floor(k / 3), off = (k % 3) * 4 - 4, b = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 9, 5), barM);
       const ox = s === 0 ? off : s === 1 ? off : s === 2 ? -6 : 6, oz = s === 0 ? -6 : s === 1 ? 6 : off; b.position.set(cx + ox, y + 4.5, cz + oz); scene.add(b); } }
   const lava = new THREE.Mesh(new THREE.CircleGeometry(52, 40), lavaM.clone()); lava.rotation.x = -Math.PI / 2; lava.position.set(TPP.x, py - 3, TPP.z); lava.visible = false; scene.add(lava); tp.lava = lava;
-  tp.prime = makePrime(); tp.prime.pos.set(TPP.x, py, TPP.z - 12);
+  tp.prime = makePrime(); tp.prime.pos.set(TPP.x, py, TPP.z - 12); if (mr.stage >= 2) { tp.primeDead = true; tp.prime.g.visible = false; }
 }
 function startTripodPrison() {
   if (tp.stage === 1 || tp.stage === 2) return; buildTripodPrison(); tp.stage = 1; tp.pendT = -1; jack.inSpace = false;
@@ -4630,15 +4630,111 @@ function updateTripodPrison(dt, time) {
     if (T > 19.5) { cine = null; setCine(false); tp.stage = 3; if (tp.charge) { P.eye.remove(tp.charge); tp.charge = null; } tp.pours.forEach(b => scene.remove(b)); tp.pours = []; tp.lava.visible = false; tp.lava.position.y = py - 3;
       jack.pos.set(NW.x, heightAt(NW.x, NW.z + 5) + 1, NW.z + 5); jack.samples += 20;
       if (!tp.fact) { tp.fact = true; FACTS.push({ title: 'Lava', text: 'Real lava is melted rock, from about 700 to 1,200 °C (1,300 to 2,200 °F). Steel melts near 1,400 °C, so most lava is a little too cool to melt steel prison bars.' }); factsKnown = FACTS.length; }
-      toast('⛓️ THE TRIPOD PRISON... TO BE CONTINUED. +20 samples. New journal page: Lava.', 9); }
+      toast('⛓️ THE TRIPOD PRISON... TO BE CONTINUED. +20 samples. New journal page: Lava.', 9); if (mr.stage === 0) mr.pendT = 5; }
     return; }
-  if (!P || tp.stage < 2) return;
+  if (mr.pendT > 0 && !cine) { mr.pendT -= dt; if (mr.pendT <= 0) startMartianRescue(); }
+  if (!P || tp.stage < 2 || tp.primeDead) return;
   // the Prime guards: walks a slow circle in the yard, eye on the cells
   tp.patrolA += dt * 0.12; const tx = TPP.x + Math.cos(tp.patrolA) * 14, tz = TPP.z + Math.sin(tp.patrolA) * 14;
   P.pos.x += (tx - P.pos.x) * Math.min(1, dt); P.pos.z += (tz - P.pos.z) * Math.min(1, dt); P.pos.y = heightAt(P.pos.x, P.pos.z); P.yaw = tp.patrolA + Math.PI; P.g.rotation.y = P.yaw; tzWalk(P, dt);
   if (tp.stage !== 2) return;
   const c = tpCell(), dx = jack.pos.x - c.x, dz = jack.pos.z - c.z, r = Math.hypot(dx, dz); if (r > 5) { jack.pos.x = c.x + dx * 5 / r; jack.pos.z = c.z + dz * 5 / r; } // locked in the cell
   tp.t += dt; if (tp.t > TPR.guardTime && !cine) { cine = { kind: 'tpend', t: 0, step: -1 }; setCine(true, 'THE ULTRA POD PRIME turns toward Jack&#39;s cell.'.replace(/&#39;/g, '’')); playSiren && playSiren(); }
+}
+
+// ---------------------------------------------------------------- THE MARTIAN RESCUE + GOOD TRIPOD BASE (Patrick, Dec 14)
+// "A Martian tripod aims its laser at the Ultra Pod Prime, fires it, destroys it, then grabs Jack and escapes. It's piloted by a Martian who feels bad for what the tripods did to the humans."
+// It takes Jack "to a good tripod base where the Martians hang out with the humans and teach them how to make and pilot their own."
+const mr = { pendT: 0, stage: 0, built: false, own: false, tri: null, npcs: [], parked: [], zone: null, shop: null };
+const GB = { x: NW.x, z: NW.z + 260 };
+function makeMartian() {
+  const g = new THREE.Group(), skin = new THREE.MeshLambertMaterial({ color: MRS.martianColor, flatShading: true }), eyeM = new THREE.MeshBasicMaterial({ color: '#111111' });
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.45, 1.3, 6), skin); body.position.y = 1.2; g.add(body);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.62, 10, 8), skin); head.scale.set(1, 1.15, 1); head.position.y = 2.35; g.add(head);
+  for (const sx of [-0.25, 0.25]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.17, 8, 6), eyeM); e.scale.set(1, 1.4, 0.6); e.position.set(sx, 2.4, 0.55); g.add(e); }
+  const arms = []; for (const sx of [-1, 1]) { const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.7, 5), skin); leg.position.set(sx * 0.18, 0.35, 0); g.add(leg); const arm = new THREE.Group(); arm.position.set(sx * 0.4, 1.7, 0); const am = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.9, 5), skin); am.position.y = -0.45; arm.add(am); g.add(arm); arms.push(arm); }
+  return { g, arms };
+}
+function makeMartianTri() {
+  const g = new THREE.Group(), metal = new THREE.MeshLambertMaterial({ color: '#7a3a2a', flatShading: true }), dark = new THREE.MeshLambertMaterial({ color: '#3a1d17', flatShading: true });
+  const head = new THREE.Group(); head.position.y = 30; g.add(head);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(5.5, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), metal), rim = new THREE.Mesh(new THREE.CylinderGeometry(6.5, 5.5, 1.6, 14), dark);
+  const eye = new THREE.Mesh(new THREE.SphereGeometry(1.3, 10, 8), new THREE.MeshBasicMaterial({ color: MRS.goodEyeColor })); eye.position.set(0, -0.2, 6.2);
+  const bubble = new THREE.Mesh(new THREE.SphereGeometry(2.4, 12, 8), new THREE.MeshLambertMaterial({ color: '#bfefff', transparent: true, opacity: 0.35 })); bubble.position.y = 6;
+  const pilot = makeMartian(); pilot.g.scale.setScalar(1.3); pilot.g.position.y = 3.9; head.add(dome, rim, eye, bubble, pilot.g);
+  const cage = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 4, 10, 1, true), new THREE.MeshBasicMaterial({ color: MRS.goodEyeColor, wireframe: true })); cage.position.y = -6; cage.visible = false; head.add(cage);
+  const legs = []; for (let i = 0; i < 3; i++) { const a = i * 2.1, leg = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.65, 32, 6), i % 2 ? metal : dark); leg.position.set(Math.cos(a) * 6, 15, Math.sin(a) * 6); leg.rotation.set(Math.sin(a) * 0.38, 0, -Math.cos(a) * 0.38); g.add(leg); legs.push(leg); }
+  scene.add(g); return { g, head, eye, cage, legs, pos: g.position, yaw: 0 };
+}
+function buildGoodBase() {
+  if (mr.built) return; mr.built = true; buildNewWorld();
+  const y0 = heightAt(GB.x, GB.z), padM = new THREE.MeshLambertMaterial({ color: '#8a8478', flatShading: true }), wallM = new THREE.MeshLambertMaterial({ color: '#5a6a7a', flatShading: true });
+  const pad = new THREE.Mesh(new THREE.CylinderGeometry(48, 50, 2, 32), padM); pad.position.set(GB.x, y0 + 0.2, GB.z); scene.add(pad);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(49, 0.6, 6, 48), new THREE.MeshBasicMaterial({ color: MRS.goodEyeColor })); ring.rotation.x = Math.PI / 2; ring.position.set(GB.x, y0 + 1.4, GB.z); scene.add(ring);
+  // the TRIPOD WORKSHOP: a big hangar with a green gear sign
+  const sx = GB.x, sz = GB.z - 30, shop = new THREE.Mesh(new THREE.BoxGeometry(26, 16, 14), wallM); shop.position.set(sx, y0 + 9, sz); scene.add(shop);
+  const door = new THREE.Mesh(new THREE.BoxGeometry(10, 11, 0.4), new THREE.MeshLambertMaterial({ color: '#2a2f38' })); door.position.set(sx, y0 + 6.5, sz + 7.1); scene.add(door);
+  const gear = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.9, 6, 10), new THREE.MeshBasicMaterial({ color: MRS.goodEyeColor })); gear.position.set(sx, y0 + 14, sz + 7.3); scene.add(gear); mr.shop = { x: sx, z: sz + 10, gear };
+  // parked friendly tripods
+  mr.parked = []; for (let i = 0; i < MRS.parkedTripods; i++) { const a = 0.9 + i * (Math.PI * 1.4 / Math.max(1, MRS.parkedTripods - 1)), t = makeMartianTri(), x = GB.x + Math.cos(a) * 34, z = GB.z + Math.sin(a) * 34; t.pos.set(x, heightAt(x, z) + 0.6, z); t.yaw = Math.atan2(GB.x - x, GB.z - z); t.g.rotation.y = t.yaw; mr.parked.push(t); }
+  // Martians and humans hanging out
+  mr.npcs = []; const shirts = ['#d94f4f', '#4f8fd9', '#e0b03a', '#7ac74f', '#b05fd0', '#ff8c3a'];
+  for (let i = 0; i < MRS.martians + MRS.humans; i++) { const isM = i < MRS.martians, n = isM ? makeMartian() : makePerson(shirts[i % shirts.length]); const a = rand(0, 6.3), r = rand(5, 26), x = GB.x + Math.cos(a) * r, z = GB.z + Math.sin(a) * r;
+    n.g.position.set(x, heightAt(x, z) + 1.2, z); scene.add(n.g); mr.npcs.push({ ...n, target: new THREE.Vector3(x, 0, z), wait: rand(0, 4), walk: 0, isM }); }
+}
+function spawnOwnTripod() {
+  if (mr.zone) return; const x = GB.x + 18, z = GB.z - 10, pod = makeTriPod(); pod.g.visible = true; pod.state = 'idle'; pod.pos.set(x, heightAt(x, z) + 0.6, z); pod.yaw = Math.PI; pod.lights.forEach(l => l.material.color.set(MRS.goodEyeColor));
+  const ring = new THREE.Mesh(new THREE.RingGeometry(10, 12, 32), new THREE.MeshBasicMaterial({ color: MRS.goodEyeColor, transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.set(x, heightAt(x, z) + 1.4, z); scene.add(ring);
+  mr.zone = { x, z, ring, pod, backT: 0, seen: true, mine: true }; triZones.push(mr.zone);
+}
+function startMartianRescue() {
+  buildTripodPrison(); mr.stage = 1; tp.stage = 3; jack.inSpace = false; const c = tpCell(), py = heightAt(TPP.x, TPP.z), P = tp.prime; tp.primeDead = false; P.g.visible = true; P.g.rotation.set(0, 0, 0);
+  jack.pos.set(c.x, heightAt(c.x, c.z) + 1, c.z); jack.vel.set(0, 0, 0); P.pos.set(c.x, heightAt(c.x, c.z - 18), c.z - 18); P.yaw = 0; P.g.rotation.y = 0;
+  if (!tp.charge) { tp.charge = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ color: TPR.eyeColor, transparent: true, opacity: 0.8 })); P.eye.add(tp.charge); }
+  tp.lava.visible = true; tp.lava.position.y = py + 1;
+  if (!mr.tri) mr.tri = makeMartianTri(); const t = mr.tri; t.g.visible = true; t.pos.set(TPP.x + 95, heightAt(TPP.x + 95, TPP.z + 10), TPP.z + 10); t.yaw = -Math.PI / 2; t.g.rotation.y = t.yaw;
+  cine = { kind: 'mrescue', t: 0, step: -1 }; setCine(true, 'WAIT... another tripod is stepping over the prison wall!'); playSiren && playSiren();
+}
+function mrWalk(t, gx, gz, speed, dt) { const dx = gx - t.pos.x, dz = gz - t.pos.z, d = Math.hypot(dx, dz); if (d > 1) { t.pos.x += dx / d * Math.min(d, speed * dt); t.pos.z += dz / d * Math.min(d, speed * dt); t.yaw = Math.atan2(dx, dz); } t.pos.y = heightAt(t.pos.x, t.pos.z); t.g.rotation.y = t.yaw; tzWalk(t, dt); }
+function nearMRShop() { return mr.stage >= 2 && mr.built && !mr.own && !cine && Math.hypot(jack.pos.x - mr.shop.x, jack.pos.z - mr.shop.z) < 10; }
+function nearOwnTri() { return mr.zone && !tzCtrl && !cine && mr.zone.pod.state === 'idle' && Math.hypot(jack.pos.x - mr.zone.pod.pos.x, jack.pos.z - mr.zone.pod.pos.z) < 16; }
+function startMRBuild() { cine = { kind: 'mrbuild', t: 0, step: -1 }; setCine(true, 'The Martians show Jack how to BUILD a tripod...'); }
+function updateMartianRescue(dt, time) {
+  if (mr.stage >= 2 && !mr.built && inNewWorldAt(jack.pos.x, jack.pos.z)) { buildTripodPrison(); buildGoodBase(); if (mr.own) spawnOwnTripod(); }
+  if (mr.built && mr.shop) mr.shop.gear.rotation.z += dt;
+  if (cine && cine.kind === 'mrescue') { const T = (cine.t += dt), t = mr.tri, P = tp.prime, c = tpCell(), py = heightAt(TPP.x, TPP.z); jack.vel.set(0, 0, 0);
+    if (tp.charge) tp.charge.scale.setScalar(2 + Math.sin(T * 20) * 0.2);
+    if (T < 4) mrWalk(t, TPP.x + 30, TPP.z + 5, 18, dt);
+    else if (T < 14) { t.yaw = Math.atan2((tp.primeDead ? c.x : P.pos.x) - t.pos.x, (tp.primeDead ? c.z : P.pos.z) - t.pos.z); if (T > 8) mrWalk(t, c.x + 2, c.z - 2, 10, dt); else { t.g.rotation.y = t.yaw; tzWalk(t, dt); } }
+    if (T >= 4 && cine.step < 4) { cine.step = 4; setCine(true, 'It aims its LASER at the ULTRA POD PRIME... and FIRES!'); }
+    tpClearBeams(); if (T >= 4.5 && T < 6.5) { const a = t.head.getWorldPosition(new THREE.Vector3()), b = P.head.getWorldPosition(new THREE.Vector3()); tp.beams.push(tpBeam(a, b, MRS.goodEyeColor, 0.7)); roarShake = 0.5; if (Math.random() < 0.3) boom(b.clone().add(new THREE.Vector3(rand(-3, 3), rand(-2, 3), rand(-3, 3))), 5); }
+    if (T >= 6.5 && !tp.primeDead) { tp.primeDead = true; P.deadT = 0; tzHideIK(P); if (tp.charge) { P.eye.remove(tp.charge); tp.charge = null; } const hp = P.head.getWorldPosition(new THREE.Vector3()); flash(250); roarShake = 2.5; for (let i = 0; i < 7; i++) boom(hp.clone().add(new THREE.Vector3(rand(-10, 10), rand(-8, 8), rand(-10, 10))), 14); setCine(true, 'The ULTRA POD PRIME is DESTROYED!'); playRoar && playRoar(0.7); }
+    if (tp.primeDead && P.g.visible) { P.deadT += dt; P.g.rotation.z = Math.min(1.4, P.deadT); P.g.position.y = P.pos.y - Math.min(18, P.deadT * 5); if (P.deadT > 5) P.g.visible = false; }
+    if (T >= 9.5 && cine.step < 9.5) { cine.step = 9.5; setCine(true, 'Then it GRABS JACK!'); t.cage.visible = true; }
+    if (T >= 9.5) { const hp = t.head.getWorldPosition(new THREE.Vector3()); jack.pos.lerp(new THREE.Vector3(hp.x, hp.y - 7, hp.z), Math.min(1, dt * 2)); }
+    if (T >= 13 && cine.step < 13) { cine.step = 13; setCine(true, 'The pilot is a MARTIAN. He feels bad for what the tripods did to the humans.'); }
+    if (T >= 14) { mrWalk(t, TPP.x - 150, TPP.z + 120, 26, dt); tp.lava.position.y = Math.max(py - 3, tp.lava.position.y - dt); }
+    if (T >= 17 && cine.step < 17) { cine.step = 17; setCine(true, 'It ESCAPES over the wall with Jack!'); }
+    if (T > 21) { tpClearBeams(); tp.lava.visible = false; buildGoodBase(); flash(600); t.cage.visible = false; const lx = GB.x + 12, lz = GB.z + 14; t.pos.set(GB.x - 14, heightAt(GB.x - 14, GB.z + 20) + 0.6, GB.z + 20); t.yaw = 0; tzHideIK(t);
+      jack.pos.set(lx, heightAt(lx, lz) + 1.5, lz); jack.vel.set(0, 0, 0); cine = { kind: 'mrbase', t: 0, step: -1 }; setCine(true, 'The Martian takes Jack to a GOOD TRIPOD BASE.'); }
+    return; }
+  if (cine && cine.kind === 'mrbase') { const T = (cine.t += dt);
+    if (T >= 4 && cine.step < 4) { cine.step = 4; setCine(true, 'Here, the MARTIANS and the HUMANS hang out together.'); }
+    if (T >= 8 && cine.step < 8) { cine.step = 8; setCine(true, 'The Martians teach the humans how to BUILD and PILOT their own tripods.'); }
+    if (T > 12.5) { cine = null; setCine(false); mr.stage = 2; jack.health = Math.max(jack.health, jack.maxHealth * 0.6); jack.samples += 20;
+      if (!seenDeep.has('mars')) { seenDeep.add('mars'); FACTS.push({ title: '🔴 Mars', text: 'Mars is red because its dust has a lot of <b>iron oxide</b>, which is rust. A day on Mars is 24 hours and 37 minutes, almost the same as Earth. Mars has the tallest volcano in the solar system, <b>Olympus Mons</b>, about 2.5 times as tall as Mount Everest.' }); factsKnown = FACTS.length; }
+      toast('🛸 The GOOD TRIPOD BASE. +20 samples. Go to the TRIPOD WORKSHOP (green gear) and press E to build your OWN tripod!', 9); }
+    return; }
+  if (cine && cine.kind === 'mrbuild') { const T = (cine.t += dt);
+    if (T >= 3.5 && cine.step < 3.5) { cine.step = 3.5; setCine(true, 'Legs... a head... lights... and a seat for the pilot.'); spawnOwnTripod(); boom(new THREE.Vector3(mr.zone.x, heightAt(mr.zone.x, mr.zone.z) + 20, mr.zone.z), 8); }
+    if (T >= 7 && cine.step < 7) { cine.step = 7; setCine(true, 'Jack has his OWN TRIPOD!'); }
+    if (T > 10) { cine = null; setCine(false); mr.own = true; mr.stage = 3; toast('🔺 Your OWN TRIPOD! Walk up to it and press E to PILOT it. FIRE = lasers, plus STOMP and CAGE.', 9); }
+    return; }
+  if (!mr.built) return;
+  for (const n of mr.npcs) { const p = n.g.position, dx = n.target.x - p.x, dz = n.target.z - p.z, d = Math.hypot(dx, dz);
+    if (d < 0.6) { n.wait -= dt; n.arms.forEach((a, i) => a.rotation.x = Math.sin(time * 3 + i * 2) * 0.25); if (n.wait <= 0) { const a = rand(0, 6.3), r = rand(5, 28); n.target.set(GB.x + Math.cos(a) * r, 0, GB.z + Math.sin(a) * r); n.wait = rand(2, 6); }
+      const o = mr.npcs.find(m => m !== n && m.isM !== n.isM && m.g.position.distanceTo(p) < 6); if (o) n.g.rotation.y = Math.atan2(o.g.position.x - p.x, o.g.position.z - p.z); continue; }
+    p.x += dx / d * 2.2 * dt; p.z += dz / d * 2.2 * dt; p.y = heightAt(p.x, p.z) + 1.2; n.g.rotation.y = Math.atan2(dx, dz); n.walk += dt * 8; n.arms.forEach((a, i) => a.rotation.x = Math.sin(n.walk + i * Math.PI) * 0.6); }
 }
 
 // ---------------------------------------------------------------- THE TRIPODS WAKE UP (Patrick, Dec 14)
@@ -5301,6 +5397,12 @@ function hollowCamera() {
     const o = cine.t * 0.1; camera.position.set(jack.pos.x + Math.sin(o) * 9, jack.pos.y + 4, jack.pos.z + Math.cos(o) * 9); camera.lookAt(jack.pos.x, jack.pos.y + 2.2, jack.pos.z);
   } else if (cine.kind === 'nw') {
     const a = cine.t * 0.06; camera.position.set(NW.x + Math.sin(a) * 120, heightAt(NW.x, NW.z) + 40 + cine.t * 2, NW.z + Math.cos(a) * 120); camera.lookAt(NW.x, heightAt(NW.x, NW.z) + 10 + (cine.t > 8 ? cine.t * 6 : 0), NW.z);
+  } else if (cine.kind === 'mrescue') {
+    const py = heightAt(TPP.x, TPP.z), t = mr.tri; if (cine.t < 14) { camera.position.set(TPP.x - 30, py + 40, TPP.z + 75); camera.lookAt(TPP.x + 12, py + 18, TPP.z + 12); } else { camera.position.set(t.pos.x + 50, t.pos.y + 30, t.pos.z - 40); camera.lookAt(t.pos.x, t.pos.y + 24, t.pos.z); }
+  } else if (cine.kind === 'mrbase') {
+    const a = 0.5 + cine.t * 0.07, y = heightAt(GB.x, GB.z); camera.position.set(GB.x + Math.sin(a) * 60, y + 26, GB.z + Math.cos(a) * 60); camera.lookAt(GB.x, y + 6, GB.z);
+  } else if (cine.kind === 'mrbuild') {
+    const y = heightAt(GB.x, GB.z); camera.position.set(GB.x + 40, y + 22, GB.z + 30); camera.lookAt(GB.x + 18, y + 16, GB.z - 10);
   } else if (cine.kind === 'tpmech') {
     const M = tp.mechCopy ? tp.mechCopy.position : jack.pos; camera.position.set(jack.pos.x - 22, jack.pos.y + 14, jack.pos.z - 30); camera.lookAt(M.x, M.y + 10, M.z);
   } else if (cine.kind === 'tpcave') {
@@ -6114,6 +6216,8 @@ function action() {
   { const b = nearBeacon(); if (b) { lightBeacon(b); return; } }
   if (nearPGButton()) { pgButton(); return; }
   if (nearWKPortalGo()) { goNewWorld(); return; }
+  if (nearMRShop()) { startMRBuild(); return; }
+  if (nearOwnTri()) { startTriControl(mr.zone.pod); return; }
   if (nearNWPortalHome()) { flash(400); jack.pos.set(wk.px + 6, heightAt(wk.px + 6, wk.pz + 16) + 1, wk.pz + 16); jack.vel.set(0, 0, 0); toast('🌀 Back on Earth.', 3); return; }
   if (nearWKPortal()) { cine = { kind: 'wkportal', t: 0, step: -1 }; setCine(true, 'The PORTAL... but it has no power. Then someone walks up...'); return; }
   { const q = nearUtPortal(); if (q) { openUtPortal(q); return; } }
@@ -6548,6 +6652,8 @@ function updateHUD() {
     else if (nearUtPortal()) p = '🌀 Press E (✋) to open the REALITY PORTAL';
     else if (nearUtTri()) p = '🔺 Press E (✋) to ask the space tripod to TEAM UP';
     else if (nearWKPortalGo()) p = '🌀 Press E (✋) to go through the PORTAL to the new world';
+    else if (nearMRShop()) p = '⚙️ Press E (✋) to have the Martians teach you to BUILD a tripod';
+    else if (nearOwnTri()) p = '🔺 Press E (✋) to PILOT your own tripod';
     else if (nearNWPortalHome()) p = '🌀 Press E (✋) to go back to Earth';
     else if (nearWKPortal()) p = '🌀 Press E (✋) at the PORTAL';
     else if (nearPGButton()) p = '📡 Press E (✋) to find out who sent the signal';
@@ -6612,7 +6718,8 @@ function updateHUD() {
   for (const t of tripods) if (!t.dead && Math.hypot(t.pos.x - jack.pos.x, t.pos.z - jack.pos.z) < 160) dot(t.pos.x, t.pos.z, '#ff2a2a', 6);
   if (hive.state !== 'none' && hive.state !== 'done') { dot(hive.pos.x, hive.pos.z, '#c02060', 9); dot(VOLCANO.x, VOLCANO.z, '#ff8a1a', 6); }
   if (cp.stage >= 1 && cp.stage < 3) dot(cp.x, cp.z, '#ff3a3a', 8);
-  if (tp.prime && tp.stage >= 2) dot(tp.prime.pos.x, tp.prime.pos.z, '#c04aff', 8);
+  if (mr.built) dot(GB.x, GB.z, '#5aff7a', 8);
+  if (tp.prime && tp.stage >= 2 && !tp.primeDead) dot(tp.prime.pos.x, tp.prime.pos.z, '#c04aff', 8);
   if (nw.stage === 2) { for (const t of nw.tris) if (!t.dead) dot(t.pos.x, t.pos.z, '#ff2a2a', 7); for (const pr of nw.probes) if (!pr.landed) dot(pr.x, pr.z, '#ff8a2a', 6); }
   if (wk.stage === 2) { for (const t of wk.tris) if (!t.dead) dot(t.pos.x, t.pos.z, '#ff2a2a', 7); for (const c of wk.crawlers) dot(c.pos.x, c.pos.z, '#c08040', 3); dot(wk.px, wk.pz, '#b04aff', 7); }
   if (es.stage === 2 && es.boss && !es.boss.dead) dot(es.boss.pos.x, es.boss.pos.z, '#ff2a4a', 10);
@@ -6687,7 +6794,7 @@ function loop() {
     updateRaid(dt, time);
     updateShots(dt);
     updateSpace(dt, time);
-    updateWeather(dt, time); updateTitanium(dt); update47(dt); update47Cine(dt); updateBabyUnkhon(dt, time); updatePG(dt, time); updateUtra(dt, time); updateEvilStar(dt, time); updateWaking(dt, time); updateNewWorld(dt, time); updateTripodPrison(dt, time);
+    updateWeather(dt, time); updateTitanium(dt); update47(dt); update47Cine(dt); updateBabyUnkhon(dt, time); updatePG(dt, time); updateUtra(dt, time); updateEvilStar(dt, time); updateWaking(dt, time); updateNewWorld(dt, time); updateTripodPrison(dt, time); updateMartianRescue(dt, time);
     updateMegaMission(dt, time);
     updateHive(dt, time);
     updateCooper(dt, time);
@@ -6736,6 +6843,7 @@ const SUMMONS = [
   ['🐙 THE WALKING HIVE comes out of the sea', () => null, () => { if (hive.state !== 'none' && hive.state !== 'done') return; hive.state = 'none'; summonHive(); }],
   ['📡 COOPER&#39;S MESSAGE (crashed Planet Ship)', () => null, () => { if (!cp.stage) cooperMessage(); }],
   ['📡 Go to the crashed Planet Ship', () => null, () => { if (!cp.stage) { cp.stage = 1; } jack.pos.set(cp.x + 90, heightAt(cp.x + 90, cp.z) + 2, cp.z); }],
+  ['🛸 THE MARTIAN RESCUE (good tripod base)', () => null, () => { mr.stage = 0; startMartianRescue(); }],
   ['⛓️ THE TRIPOD PRISON (Ultra Pod Prime)', () => null, () => { tp.stage = 0; startTripodPrison(); }],
   ['🌿 Go through the portal to the NEW WORLD (Tripobes)', () => null, () => { if (nw.stage === 3) nw.stage = 0; goNewWorld(); }],
   ['🔺 THE TRIPODS WAKE UP (portal)', () => null, () => { wk.stage = 0; startWaking(); }],
@@ -6805,7 +6913,7 @@ function saveGame() {
       babyEaten: baby.eaten, babyTamed: baby.tamed, soldiers: soldiers.length, armyMode, tamedTitans: titans.filter(t => t.tamed).length, aquarium: [...aquarium.caught],
       survivors: survivors.map(sv => sv.state === 'home' || sv.state === 'island' ? sv.state : 'hiding'),
       facts: FACTS.slice(0, factsKnown).map(f => [f.title, f.text]),
-      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, cooper: cp.stage, titanium: [tis.have, tis.book], k47: [...k47.found], babyUnkhon: bu.stage === 3, p4547g: pg.stage === 3, utra: ut.stage === 3, jackBack: es.stage === 3, waking: wk.stage === 3, newWorld: nw.stage === 3, tripodPrison: tp.stage === 3, venture: vs.stage === 3, hiveDone: hive.state === 'done', fireMech: fm.stage, mega: [mm.stage, [...mm.have]], myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
+      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, cooper: cp.stage, titanium: [tis.have, tis.book], k47: [...k47.found], babyUnkhon: bu.stage === 3, p4547g: pg.stage === 3, utra: ut.stage === 3, jackBack: es.stage === 3, waking: wk.stage === 3, newWorld: nw.stage === 3, tripodPrison: tp.stage === 3, martianRescue: [mr.stage >= 2 ? Math.max(2, mr.stage) : 0, mr.own], venture: vs.stage === 3, hiveDone: hive.state === 'done', fireMech: fm.stage, mega: [mm.stage, [...mm.have]], myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (e) { /* saving isn't allowed here; the game still works */ }
@@ -6846,6 +6954,7 @@ function applySave(d) {
   if (d.waking) wk.stage = 3;
   if (d.newWorld) nw.stage = 3;
   if (d.tripodPrison) tp.stage = 3;
+  if (d.martianRescue && d.martianRescue[0] >= 2) { mr.stage = d.martianRescue[0]; mr.own = !!d.martianRescue[1]; }
   if (d.p4547g) { pg.stage = 3; pg.rock.position.x = pg.bx + 2.5; }
   if (d.titanium) { if (d.titanium[0]) wearTitanium(); if (d.titanium[1]) { tis.book = true; tis.bookOnly.visible = false; } }
   if (d.venture) vs.stage = 3;
