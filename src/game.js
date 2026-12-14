@@ -3,7 +3,7 @@
 // researches them back at camp, and builds better tech.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRI_ZONES as TZ, FIRE_MECHS as FM, WEATHER as WX, WALKING_HIVE as WH, COOPER as CP, VENTURE as VS, TITANIUM as TI, BABY_UNKHON as BU, PLANET_4547G as PG, UTRA as UT } from './patrick.js';
+import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRI_ZONES as TZ, FIRE_MECHS as FM, WEATHER as WX, WALKING_HIVE as WH, COOPER as CP, VENTURE as VS, TITANIUM as TI, BABY_UNKHON as BU, PLANET_4547G as PG, UTRA as UT, EVIL_STARZILLA as ES } from './patrick.js';
 
 // ---------------------------------------------------------------- setup
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -4490,6 +4490,48 @@ function updateCooper(dt, time) {
   if (d < 14 && (cp.stompT -= dt) <= 0) { cp.stompT = 2; hurtJack(CP.stompDamage); roarShake = 0.6; boom(B.pos.clone().setY(B.pos.y + 1), 3); toast('💥 STOMP!', 1.2); }
 }
 
+// ---------------------------------------------------------------- GET JACK BACK: the evil Starzilla (Patrick, Dec 13)
+const es = { stage: 0, waitT: 0, boss: null, cool: 2, stompT: 4, msgT: 0, saved: null, papers: [] };
+function trooperLook(on) {
+  if (on) { es.saved = { suit: jack.mats.suit.color.getHex(), armor: jack.mats.armor.color.getHex(), visor: jack.mats.visor.color.getHex() }; jack.mats.suit.color.set('#4a5d3a'); jack.mats.armor.color.set('#3d4f30'); jack.mats.visor.color.set('#59c8ff'); }
+  else if (es.saved) { jack.mats.suit.color.setHex(es.saved.suit); jack.mats.armor.color.setHex(es.saved.armor); jack.mats.visor.color.setHex(es.saved.visor); es.saved = null; }
+}
+function startEvilStar() {
+  if (es.stage === 1 || es.stage === 2) return; es.stage = 1;
+  if (jack.inSpace) { jack.inSpace = false; } jack.pos.set(20, heightAt(20, 60) + 2, 60); jack.vel.set(0, 0, 0); jack.group.visible = true;
+  if (es.boss) scene.remove(es.boss.g); const B = makePGFoe('star'); B.g.scale.setScalar(ES.size); B.hp = B.max = ES.health; B.size = 8 * ES.size; const x = 160, z = -160; B.pos.set(x, heightAt(x, z), z); es.boss = B;
+  trooperLook(true);
+  cine = { kind: 'esmsg', t: 0, step: -1 }; setCine(true, '📡 "Hey, it&#39;s me. It&#39;s serious."'.replace(/&#39;/g, '’'));
+}
+function hitES(b) {
+  if (es.stage !== 2 || !es.boss || es.boss.dead) return false; const B = es.boss, p = b.mesh.position;
+  if (Math.hypot(p.x - B.pos.x, p.z - B.pos.z) < 22 && p.y < B.pos.y + 75) { B.hp -= b.dmg; boom(p.clone(), 2);
+    if (B.hp <= 0) { B.dead = true; cine = { kind: 'esend', t: 0, step: -1 }; setCine(true, 'The evil Starzilla falls...'); playRoar(1.3); roarShake = 2; }
+    else if (es.msgT <= 0) { es.msgT = 5; toast(`⭐ Evil Starzilla: ${Math.round(B.hp / B.max * 100)}%`, 2); }
+    return true; }
+  return false;
+}
+function updateEvilStar(dt, time) {
+  es.msgT -= dt;
+  if (es.stage === 0 && ut.stage === 3 && started && !cine) { es.waitT += dt; if (es.waitT > ES.arrivesAfter) startEvilStar(); }
+  const B = es.boss; if (!B) return;
+  if (cine && cine.kind === 'esmsg') { const T = (cine.t += dt), lines = [[3, 'To the troopers of the SS MANILA SQUAD: something happened to our commander, JACK COOPER.'], [7.5, 'He was shredded into PAPER. And Starzilla SWALLOWED the paper... Jack&#39;s AND Cooper&#39;s. It did not chew.'], [12.5, 'Starzilla has gone EVIL. But the good news: he might still be ALIVE in there. Not confirmed yet.'], [17, 'You are a TROOPER now. We might have to just... defeat Starzilla. Let&#39;s go.']];
+    for (const [at, txt] of lines) if (T >= at && cine.step < at) { cine.step = at; setCine(true, txt.replace(/&#39;/g, '’')); if (at === 7.5) { playRoar(1.2); roarShake = 1; } }
+    if (T > 21) { cine = null; setCine(false); es.stage = 2; toast('⭐ Defeat the giant EVIL STARZILLA (big red dot) to get Jack and Cooper back! Stay away from its feet.', 8); } return; }
+  if (cine && cine.kind === 'esend') { const T = (cine.t += dt); B.g.rotation.z = Math.min(1.4, T * 0.5); B.pos.y = heightAt(B.pos.x, B.pos.z) - Math.min(10, T * 3);
+    if (T > 4 && cine.step < 4) { cine.step = 4; setCine(true, 'It coughs... and SPITS OUT two balls of paper!'); for (let i = 0; i < 2; i++) { const m = new THREE.Mesh(new THREE.DodecahedronGeometry(2.5), new THREE.MeshLambertMaterial({ color: '#f4f1e6', flatShading: true })); m.position.set(B.pos.x + 20 + i * 8, heightAt(B.pos.x + 20, B.pos.z) + 30, B.pos.z + 10 + i * 6); scene.add(m); es.papers.push(m); } }
+    for (const m of es.papers) { const gy = heightAt(m.position.x, m.position.z) + 2.5; m.position.y = Math.max(gy, m.position.y - dt * 20); m.rotation.x += dt * 3; }
+    if (T > 8 && cine.step < 8) { cine.step = 8; setCine(true, 'The paper UNFOLDS... it is JACK COOPER! He is ALIVE!'); flash(300); trooperLook(false); const m0 = es.papers[0]; if (m0) { jack.pos.set(m0.position.x, heightAt(m0.position.x, m0.position.z), m0.position.z); jack.vel.set(0, 0, 0); m0.visible = false; } }
+    if (T > 12 && cine.step < 12) { cine.step = 12; setCine(true, 'And COOPER is back too. The SS Manila Squad has its commander again.'); }
+    if (T > 16) { cine = null; setCine(false); es.stage = 3; es.papers.forEach(m => scene.remove(m)); es.papers = []; B.g.visible = false; jack.samples += 40; toast('⭐ JACK IS BACK! +40 samples.', 8); } return; }
+  if (es.stage !== 2 || B.dead) return;
+  const dx = jack.pos.x - B.pos.x, dz = jack.pos.z - B.pos.z, d = Math.hypot(dx, dz); B.yaw = Math.atan2(dx, dz); B.g.rotation.y = B.yaw;
+  if (d > 30 && !jack.dead) { B.pos.x += dx / d * 9 * dt; B.pos.z += dz / d * 9 * dt; } B.pos.y = heightAt(B.pos.x, B.pos.z);
+  if (jack.dead || jack.inSpace) return;
+  if ((B.cool -= dt) <= 0 && d < 200) { B.cool = 2.2; enemyShot(B.pos.clone().add(new THREE.Vector3(Math.sin(B.yaw) * 14, 58, Math.cos(B.yaw) * 14)), jack.pos.clone().add(new THREE.Vector3(0, 1.5, 0)), 90, '#ff2a4a', 1.6, ES.breathDamage); }
+  if ((es.stompT -= dt) <= 0 && d < 40) { es.stompT = 3; roarShake = 1; boom(B.pos.clone().add(new THREE.Vector3(dx / d * 15, 1, dz / d * 15)), 8); if (d < 26) hurtJack(ES.stompDamage); }
+}
+
 // ---------------------------------------------------------------- THE UTRA (Patrick, Dec 13)
 const ut = { stage: 0, waitT: 0, g: null, hp: UT.health, spots: [[60, -700], [700, 200], [-560, 420]], spot: 0, roarT: 6, jumpT: 0, shotT: 3, rings: [], portals: [], ships: [], tris: [], msgT: 0, jumping: 0 };
 function makeUtra() {
@@ -5017,6 +5059,8 @@ function hollowCamera() {
     camera.position.set(jack.pos.x - 12, jack.pos.y + 4, jack.pos.z - 12); camera.lookAt(jack.pos.x + 200, jack.pos.y + (cine.t < 8 ? 120 : 300), jack.pos.z + 200);
   } else if (cine.kind === 'coopermsg') {
     const o = cine.t * 0.1; camera.position.set(jack.pos.x + Math.sin(o) * 9, jack.pos.y + 4, jack.pos.z + Math.cos(o) * 9); camera.lookAt(jack.pos.x, jack.pos.y + 2.2, jack.pos.z);
+  } else if (cine.kind === 'esmsg' || cine.kind === 'esend') {
+    const P = es.boss.pos, a = 0.6 + cine.t * 0.05; if (cine.kind === 'esend' && cine.t > 7.5 && es.papers[1]) { const q = es.papers[1].position; camera.position.set(q.x + 10, q.y + 5, q.z + 12); camera.lookAt(q.x - 4, q.y, q.z - 3); } else { camera.position.set(P.x + Math.sin(a) * 110, P.y + 40, P.z + Math.cos(a) * 110); camera.lookAt(P.x, P.y + 30, P.z); }
   } else if (cine.kind === 'utra' || cine.kind === 'utraend') {
     const P = ut.g.position; if (cine.kind === 'utraend' && cine.t > 11.5) { camera.position.set(jack.pos.x + 9, jack.pos.y + 5, jack.pos.z + 9); camera.lookAt(jack.pos.x, jack.pos.y + 2, jack.pos.z); } else { camera.position.set(P.x * 0.15, SPACE_Y + 60, P.z * 0.15); camera.lookAt(P.x, P.y, P.z); }
   } else if (cine.kind === 'pgmsg') {
@@ -6204,6 +6248,7 @@ function updateBolts(dt) {
     if (!hit) hit = hitBU(b);
     if (!hit) hit = hitPG(b);
     if (!hit) hit = hitUT(b);
+    if (!hit) hit = hitES(b);
     if (!hit) hit = hitCooper(b);
     if (!hit) for (const t of tripods) if (!t.dead && b.mesh.position.distanceTo(t.headPos) < 7) { hit = true; damageTripod(t, b.dmg); }
     if (!hit) for (const c of crawlers) if (!c.dead && b.mesh.position.distanceTo(tmp.set(c.pos.x, c.pos.y + c.h * 0.5, c.pos.z)) < c.r + 1) { hit = true; damageCrawler(c, b.dmg); break; }
@@ -6305,6 +6350,7 @@ function updateHUD() {
   for (const t of tripods) if (!t.dead && Math.hypot(t.pos.x - jack.pos.x, t.pos.z - jack.pos.z) < 160) dot(t.pos.x, t.pos.z, '#ff2a2a', 6);
   if (hive.state !== 'none' && hive.state !== 'done') { dot(hive.pos.x, hive.pos.z, '#c02060', 9); dot(VOLCANO.x, VOLCANO.z, '#ff8a1a', 6); }
   if (cp.stage >= 1 && cp.stage < 3) dot(cp.x, cp.z, '#ff3a3a', 8);
+  if (es.stage === 2 && es.boss && !es.boss.dead) dot(es.boss.pos.x, es.boss.pos.z, '#ff2a4a', 10);
   if (bu.stage === 2) { dot(bu.g.position.x, bu.g.position.z, BU.color, 10); for (const b of bu.beacons) if (!b.on) dot(b.x, b.z, '#ffd23a', 6); for (const t of bu.tris) if (t.state === 'wait' || t.state === 'enemy') dot(t.x, t.z, t.state === 'enemy' ? '#ff2a2a' : '#ff9a6a', 5); }
   if (vs.stage === 2) { for (const v of vs.ships) if (!v.dead) dot(v.pos.x, v.pos.z, '#ffffff', 8); for (const c of vs.cells) dot(c.position.x, c.position.z, '#d08aff', 4); }
   if (fm.stage === 0) dot(fm.camp.x, fm.camp.z, '#ffdd33', 5);
@@ -6376,7 +6422,7 @@ function loop() {
     updateRaid(dt, time);
     updateShots(dt);
     updateSpace(dt, time);
-    updateWeather(dt, time); updateTitanium(dt); update47(dt); update47Cine(dt); updateBabyUnkhon(dt, time); updatePG(dt, time); updateUtra(dt, time);
+    updateWeather(dt, time); updateTitanium(dt); update47(dt); update47Cine(dt); updateBabyUnkhon(dt, time); updatePG(dt, time); updateUtra(dt, time); updateEvilStar(dt, time);
     updateMegaMission(dt, time);
     updateHive(dt, time);
     updateCooper(dt, time);
@@ -6425,6 +6471,7 @@ const SUMMONS = [
   ['🐙 THE WALKING HIVE comes out of the sea', () => null, () => { if (hive.state !== 'none' && hive.state !== 'done') return; hive.state = 'none'; summonHive(); }],
   ['📡 COOPER&#39;S MESSAGE (crashed Planet Ship)', () => null, () => { if (!cp.stage) cooperMessage(); }],
   ['📡 Go to the crashed Planet Ship', () => null, () => { if (!cp.stage) { cp.stage = 1; } jack.pos.set(cp.x + 90, heightAt(cp.x + 90, cp.z) + 2, cp.z); }],
+  ['⭐ GET JACK BACK (evil Starzilla)', () => null, () => startEvilStar()],
   ['🌀 THE UTRA arrives', () => null, () => startUtra()],
   ['💀 Go to PLANET 4547G (deadliest planet)', () => null, () => { if (pg.stage === 0 || pg.stage === 3) { pg.stage = 1; pg.rock.position.set(pg.bx, spaceGroundY(PGB, pg.bx, pg.bz) + 3.6, pg.bz); } jack.inSpace = true; jack.pos.set(PGB.x - 60, SPACE_Y + 20, PGB.z + 30); jack.vel.set(0, 0, 0); }],
   ['⭐ BABY UNKHON arrives (giant starfish)', () => null, () => startBabyUnkhon()],
@@ -6490,7 +6537,7 @@ function saveGame() {
       babyEaten: baby.eaten, babyTamed: baby.tamed, soldiers: soldiers.length, armyMode, tamedTitans: titans.filter(t => t.tamed).length, aquarium: [...aquarium.caught],
       survivors: survivors.map(sv => sv.state === 'home' || sv.state === 'island' ? sv.state : 'hiding'),
       facts: FACTS.slice(0, factsKnown).map(f => [f.title, f.text]),
-      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, cooper: cp.stage, titanium: [tis.have, tis.book], k47: [...k47.found], babyUnkhon: bu.stage === 3, p4547g: pg.stage === 3, utra: ut.stage === 3, venture: vs.stage === 3, hiveDone: hive.state === 'done', fireMech: fm.stage, mega: [mm.stage, [...mm.have]], myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
+      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, cooper: cp.stage, titanium: [tis.have, tis.book], k47: [...k47.found], babyUnkhon: bu.stage === 3, p4547g: pg.stage === 3, utra: ut.stage === 3, jackBack: es.stage === 3, venture: vs.stage === 3, hiveDone: hive.state === 'done', fireMech: fm.stage, mega: [mm.stage, [...mm.have]], myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (e) { /* saving isn't allowed here; the game still works */ }
@@ -6527,6 +6574,7 @@ function applySave(d) {
   if (d.k47) load47(d.k47);
   if (d.babyUnkhon) { bu.stage = 3; bu.waitT = 0; }
   if (d.utra) ut.stage = 3;
+  if (d.jackBack) es.stage = 3;
   if (d.p4547g) { pg.stage = 3; pg.rock.position.x = pg.bx + 2.5; }
   if (d.titanium) { if (d.titanium[0]) wearTitanium(); if (d.titanium[1]) { tis.book = true; tis.bookOnly.visible = false; } }
   if (d.venture) vs.stage = 3;

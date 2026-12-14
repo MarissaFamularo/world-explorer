@@ -437,3 +437,12 @@ export const UTRA = {
   tripodLaser: 15,
   arrivesAfter: 30,        // seconds after Planet 4547G
 };
+
+// GET JACK BACK (Patrick, Dec 13): Starzilla swallowed Jack's paper and Cooper's paper (didn't chew!). You play a trooper of the SS MANILA SQUAD.
+export const EVIL_STARZILLA = {
+  size: 4,             // 4 times an evil Starzilla on 4547G
+  health: 2500,
+  breathDamage: 10,
+  stompDamage: 14,
+  arrivesAfter: 30,    // seconds after The Utra
+};

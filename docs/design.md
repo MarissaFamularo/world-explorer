@@ -264,3 +264,8 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - Fight in space: ROAR shock-wave rings every 12s (jump over them), red shots, REALITY JUMP to a new spot every 22s.
 - Win: open 4 REALITY PORTALS (station, Moon, alien planet, Station Aegis) to bring ships from other realities; ask the 3 space tripods on the Moon to team up (one rejects us: antimatter).
 - Ending: The Utra breaks apart, but its last roar shreds Jack into paper. TO BE CONTINUED. Numbers: UTRA in patrick.js. Creative button.
+
+## Get Jack Back (Dec 13)
+- 30s after The Utra (or Creative button): message to the troopers of the SS MANILA SQUAD. Starzilla swallowed Jack's and Cooper's paper (didn't chew) and turned evil. The player is a trooper (army-green look).
+- Boss: giant evil Starzilla on the plains (red breath shots, stomps). Numbers: EVIL_STARZILLA in patrick.js.
+- Win: it falls and spits out two paper balls; they unfold into Jack Cooper (alive) and Cooper. Jack's look comes back. +40 samples.

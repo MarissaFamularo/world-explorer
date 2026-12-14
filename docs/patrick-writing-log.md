@@ -77,3 +77,10 @@ Name: "The utra"
 Detail: "With its roar big a moth to shatter entire planet"
 Detail (looks): "Random" (Claude picked: giant dark purple monster, one huge eye, glowing red cracks, long arms, purple flash reality jumps)
 Ending: "And then jack gets sredded" / "Into paper"
+
+## 2026-12-13 — Finding Jack after the paper
+"All my crew after Jack was shredded into paper. Well, now we just gotta get him. Signs say he's turned into a giant evil Starzilla. Some of them say his memory's been wiped out. Some say he's completely lost his mind."
+Detail (who you play): "A solder"
+Detail: "Starzilla ate the paper but didn’t chew"
+Description: "Oh, my crew still accidentally swallowed. You don't want to know. Cooper's paper and Jack's. So he is now Storyzilla. But here's the good news. He didn't kill him. So he might be alive. Well, he might be. Not confirmed yet"
+Detail (how): "Hey, it's me. It's serious. Store this. Storeless. What are the troopers of the SS Manila Squad? So something happened with our commander, Jack Cooper, and we're gonna need him back. But he was shredded to paper a long time ago. Don't know how we're gonna get him back, but I think we might have to just kill Storyzilla."
