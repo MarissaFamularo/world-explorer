@@ -307,3 +307,11 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - Phobos is a space body (grey rock, giant Stickney crater, low gravity). 6 evil sharp-back tripods; 3 good tripods fight them with green lasers, and Jack shoots too.
 - When all evil tripods are destroyed, the ships fire down into Phobos until it glows, cracks and explodes into rocks. PHOBOS IS DESTROYED. Jack returns to the base.
 - Settings: PHOBOS in patrick.js. Journal page: Phobos. Saved: phobos.
+
+## Pandora (Dec 14; planet from KBS)
+- After Phobos, press E on the ship dock again (or Creative: "Go to PANDORA"). Everybody goes to Pandora.
+- Pandora is a space body: sky-blue colors, two suns, crystal forests, big trees, a blue lake, and the Kree-Lin village (blue Kree-Lin with gold crests, huts with blue roofs).
+- 10 dark KREE-LIN TRIPODS fall from the sky with blue lights. Shoot them down BEFORE they hit the ground. Landed ones are much stronger, walk toward the village and shoot at Jack and the huts; the Kree-Lin run away from them.
+- The good tripods help but are weak against landed tripods ("some of our tripods aren't strong enough").
+- When every tripod is destroyed, the Kree-Lin are safe. Ending: "Once we get back, we're making an Ultra Pod Prime, even stronger than the enemy one. Get to it." TO BE CONTINUED.
+- Settings: PANDORA in patrick.js. Journal page: Two suns. Saved: pandora.

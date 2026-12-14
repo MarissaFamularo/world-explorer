@@ -120,3 +120,9 @@ Detail: "Phobos orbits the new world"
 Detail: "The margins kill all tripods"
 Description: "The good tripods go to Phobos to destroy all the evil tripods and destroy the moon entirely. It orbits the new world 4548b, near 4547 and 4546b."
 Detail (how they get there): "Ships"
+
+## 2026-12-14 — Pandora
+Detail (next planet): "Pandor throm KBs"
+Detail: "Enimies and now the good tripods started exstermanacin" (in the game: no wiping out a people; battles are with armies and titans)
+Detail: "Wait not the knee Lin tripods are hurting the kremlin lin" / "No there are more tripods"
+Description: "Everybody went to Pandora. They found the Krillin tripod hurting the Krillin. So we decided to shoot the tripods down before they can hit the ground. Some of them hit the ground. That's bad. Some of our tripods aren't strong enough. So once we get back, we're making an ultra pod prime. So it's even stronger than the enemy ultra pods prime. So what are we waiting for? Get to it."

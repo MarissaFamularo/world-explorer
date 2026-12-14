@@ -3,7 +3,7 @@
 // researches them back at camp, and builds better tech.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRIPOD_PRISON as TPR, MARTIAN_RESCUE as MRS, PHOBOS as PHO, TRI_ZONES as TZ, FIRE_MECHS as FM, WEATHER as WX, WALKING_HIVE as WH, COOPER as CP, VENTURE as VS, TITANIUM as TI, BABY_UNKHON as BU, PLANET_4547G as PG, UTRA as UT, EVIL_STARZILLA as ES, WAKING as WK } from './patrick.js';
+import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRIPOD_PRISON as TPR, MARTIAN_RESCUE as MRS, PHOBOS as PHO, PANDORA as PAN, TRI_ZONES as TZ, FIRE_MECHS as FM, WEATHER as WX, WALKING_HIVE as WH, COOPER as CP, VENTURE as VS, TITANIUM as TI, BABY_UNKHON as BU, PLANET_4547G as PG, UTRA as UT, EVIL_STARZILLA as ES, WAKING as WK } from './patrick.js';
 
 // ---------------------------------------------------------------- setup
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -1323,6 +1323,9 @@ spaceBodies.push({ id: 'p4547', name: 'PLANET 4547B', emoji: '🌋', x: 430, z: 
 // PLANET 4547G (Patrick): the deadliest planet in the entire universe. Cracked black rock full of lava.
 spaceBodies.push({ id: 'p4547g', name: 'PLANET 4547G', emoji: '💀', x: 300, z: 420, R: 160, k: 0.3, g: 1, color: '#2a2224',
   fact: '<b>Planet 4547G</b> is the deadliest planet in the universe. Its ground is CRACKING. On real planets, the hard outside layer (the <b>crust</b>) is broken into giant pieces called <b>tectonic plates</b>. Where they pull apart, hot melted rock called <b>magma</b> comes up through the cracks.' });
+// PANDORA (from KBS, Patrick): sky-blue air, two suns, crystal forests, big trees, the Kree-Lin
+spaceBodies.push({ id: 'pandora', name: 'PANDORA', emoji: '💙', x: -470, z: -400, R: 130, k: 0.35, g: 1, color: '#3a9a7a',
+  fact: '<b>Pandora</b> (from KBS) has sky-blue air and TWO suns. The Kree-Lin live here and tame titans.' });
 // PHOBOS (Patrick): a lumpy grey moon of the new world 4548b
 spaceBodies.push({ id: 'phobos', name: 'PHOBOS', emoji: '🌑', x: -520, z: 180, R: 110, k: 0.4, g: SPC.moonGravity, color: '#7a6a5a',
   fact: '<b>Phobos</b> is a small, lumpy moon with a giant crater called <b>Stickney</b>. Its gravity is so weak that a strong jump could almost throw you into space.' });
@@ -4822,6 +4825,94 @@ function updatePhobos(dt, time) {
   if (!evil.length && !cine) { cine = { kind: 'phend', t: 0, step: -1 }; setCine(true, 'ALL the evil tripods on Phobos are DESTROYED.'); }
 }
 
+// ---------------------------------------------------------------- PANDORA (Patrick, Dec 14; the planet is from KBS)
+// "Everybody went to Pandora. They found the Kree-Lin tripods hurting the Kree-Lin. So we decided to shoot the tripods down before they can hit the ground.
+//  Some of them hit the ground. That's bad. Some of our tripods aren't strong enough. So once we get back, we're making an Ultra Pod Prime, even stronger than the enemy one."
+const pa = { stage: 0, built: false, foes: [], good: [], folk: [], spawned: 0, dropT: 0, landed: 0, beams: [] };
+function makeKreeLin() {
+  const g = new THREE.Group(), skin = new THREE.MeshLambertMaterial({ color: PAN.kreeLinColor, flatShading: true }), cloth = new THREE.MeshLambertMaterial({ color: '#e8d6a0', flatShading: true });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.5, 0.4), cloth); body.position.y = 1.8; g.add(body);
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.65, 0.5), skin); head.position.y = 2.95; g.add(head);
+  const crest = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.7, 4), new THREE.MeshLambertMaterial({ color: '#ffd23a' })); crest.position.y = 3.55; g.add(crest);
+  const arms = []; for (const sx of [-1, 1]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.1, 0.22), skin); leg.position.set(sx * 0.17, 0.55, 0); g.add(leg); const arm = new THREE.Group(); arm.position.set(sx * 0.42, 2.45, 0); const am = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.1, 0.18), skin); am.position.y = -0.5; arm.add(am); g.add(arm); arms.push(arm); }
+  scene.add(g); return { g, arms };
+}
+function buildPandora() {
+  if (pa.built) return; pa.built = true; const B = PAB, gy = (x, z) => spaceGroundY(B, x, z);
+  const lake = new THREE.Mesh(new THREE.CircleGeometry(30 * PAN.lakeSize, 28), new THREE.MeshBasicMaterial({ color: PAN.lakeColor })); lake.rotation.x = -Math.PI / 2; lake.position.set(B.x + 40, gy(B.x + 40, B.z - 30) + 0.4, B.z - 30); scene.add(lake);
+  const trunkM = new THREE.MeshLambertMaterial({ color: '#4a3a5a', flatShading: true }), leafM = new THREE.MeshLambertMaterial({ color: PAN.bigTreeColor, flatShading: true }), crysM = new THREE.MeshLambertMaterial({ color: '#8affff', emissive: '#1a6a7a', flatShading: true });
+  for (let i = 0; i < PAN.bigTrees; i++) { const a = rand(0, 6.3), r = rand(45, B.R - 15), x = B.x + Math.cos(a) * r, z = B.z + Math.sin(a) * r, h = rand(14, 30), t = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 1.6, h, 6), trunkM); t.position.set(x, gy(x, z) + h / 2, z); scene.add(t);
+    for (let k = 0; k < 3; k++) { const l = new THREE.Mesh(new THREE.IcosahedronGeometry(rand(3.5, 6), 0), leafM); l.position.set(rand(-3, 3), h / 2 + rand(-2, 3), rand(-3, 3)); t.add(l); } }
+  for (let i = 0; i < 26; i++) { const a = rand(0, 6.3), r = rand(30, B.R - 10), x = B.x + Math.cos(a) * r, z = B.z + Math.sin(a) * r, c = new THREE.Mesh(new THREE.OctahedronGeometry(rand(1.5, 4), 0), crysM); c.scale.y = 2.2; c.position.set(x, gy(x, z) + 3, z); scene.add(c); } // crystal forests
+  const hutM = new THREE.MeshLambertMaterial({ color: '#c8a86a', flatShading: true }), roofM = new THREE.MeshLambertMaterial({ color: '#2a7aff', flatShading: true });
+  pa.huts = []; for (let i = 0; i < PAN.villageHuts; i++) { const a = i / PAN.villageHuts * Math.PI * 2, x = B.x + Math.cos(a) * 22, z = B.z + 20 + Math.sin(a) * 22, h = new THREE.Mesh(new THREE.CylinderGeometry(3, 3.4, 4, 8), hutM), rf = new THREE.Mesh(new THREE.ConeGeometry(4.4, 4, 8), roofM); h.position.set(x, gy(x, z) + 2, z); rf.position.y = 4; h.add(rf); scene.add(h); pa.huts.push(h); }
+  pa.folk = []; for (let i = 0; i < PAN.kreeLin; i++) { const k = makeKreeLin(), a = rand(0, 6.3), r = rand(4, 16), x = B.x + Math.cos(a) * r, z = B.z + 20 + Math.sin(a) * r; k.g.position.set(x, gy(x, z), z); pa.folk.push({ ...k, home: new THREE.Vector3(x, 0, z), walk: rand(0, 6) }); }
+  // TWO SUNS in Pandora's sky
+  [['#ffe36a', 70, 260, -320], ['#fff4d0', 40, 380, -180]].forEach(([c, r, ox, oz]) => { const s = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), new THREE.MeshBasicMaterial({ color: c })); s.position.set(B.x + ox, SPACE_Y + 260, B.z + oz); scene.add(s); });
+}
+function nearPaDock() { return ph.stage === 3 && pa.stage === 0 && ph.dock && !cine && !jack.inSpace && Math.hypot(jack.pos.x - ph.dock.x, jack.pos.z - ph.dock.z) < 12; }
+function startPandora() {
+  if (!mr.built) { buildTripodPrison(); buildGoodBase(); } if (mr.stage < 2) mr.stage = 2; buildPhobosParts(); buildPandora();
+  if (pa.stage === 3) pa.stage = 0; jack.inSpace = false; jack.pos.set(ph.dock.x, heightAt(ph.dock.x, ph.dock.z) + 1.5, ph.dock.z); jack.vel.set(0, 0, 0);
+  ph.ships.forEach(s => { if (!s.userData.cargo) { const t = makeMartianTri(); s.add(t.g); t.g.position.set(0, -36, 0); s.userData.cargo = t; } });
+  pa.stage = 0.5; cine = { kind: 'pago', t: 0, step: -1 }; setCine(true, 'EVERYBODY goes to PANDORA.');
+}
+function paPlace() {
+  ph.ships.forEach((s, i) => { if (s.userData.cargo) { s.remove(s.userData.cargo.g); s.userData.cargo = null; } s.position.set(PAB.x - 50 + i * 50, SPACE_Y + 80, PAB.z + 90); s.rotation.set(0, 0, 0); });
+  const jx = PAB.x, jz = PAB.z + 55; jack.inSpace = true; jack.pos.set(jx, spaceGroundY(PAB, jx, jz) + 2, jz); jack.vel.set(0, 0, 0);
+  pa.good.forEach(t => scene.remove(t.g)); pa.foes.forEach(f => scene.remove(f.g)); pa.good = []; pa.foes = []; pa.spawned = 0; pa.landed = 0; pa.dropT = 2;
+  for (let i = 0; i < PAN.goodTripods; i++) { const t = makeMartianTri(), x = jx + (i - 1) * 34, z = jz - (i === 1 ? 26 : 6); t.pos.set(x, spaceGroundY(PAB, x, z), z); t.yaw = Math.PI; t.g.rotation.y = t.yaw; pa.good.push({ ...t, cool: rand(0.5, 2) }); }
+}
+function makeKLTri() { const t = makeSharpTri(), m = new THREE.MeshLambertMaterial({ color: PAN.foeColor, flatShading: true }); t.shield.visible = false; t.g.traverse(o => { if (o.isMesh && o.material.type === 'MeshLambertMaterial') o.material = m; }); t.head.children.forEach(c => { if (c.material && c.material.type === 'MeshBasicMaterial' && c !== t.shield) c.material = new THREE.MeshBasicMaterial({ color: '#4ad0ff' }); });
+  const heat = new THREE.Mesh(new THREE.ConeGeometry(6, 18, 10), new THREE.MeshBasicMaterial({ color: '#ff8a2a', transparent: true, opacity: 0.7 })); heat.position.y = -2; t.g.add(heat); t.heat = heat; return t; }
+function paHit(f, dmg, at) { if (f.dead) return; f.hp -= dmg; f.head.scale.setScalar(1.1); if (f.hp <= 0) { f.dead = true; f.deadT = 0; jack.samples += f.landedNow ? 5 : 3; for (let i = 0; i < 3; i++) boom(at.clone().add(new THREE.Vector3(rand(-5, 5), rand(-4, 5), rand(-5, 5))), 10); roarShake = 0.8;
+    toast(f.landedNow ? '💥 A landed tripod is DESTROYED!' : '💥 Shot down BEFORE it hit the ground!', 2.5); } }
+function hitPA(b) { if (pa.stage !== 1) return false; const p = b.mesh.position; for (const f of pa.foes) { if (f.dead) continue; const hp = f.head.getWorldPosition(new THREE.Vector3()); if (p.distanceTo(hp) < 12) { paHit(f, b.dmg, hp); return true; } } return false; }
+function updatePandora(dt, time) {
+  pa.beams = pa.beams.filter(bm => { bm.life -= dt; if (bm.life <= 0) { scene.remove(bm.m); return false; } return true; });
+  if (pa.stage === 3 && !pa.built && jack.inSpace && Math.hypot(jack.pos.x - PAB.x, jack.pos.z - PAB.z) < PAB.R + 200) buildPandora();
+  if (cine && cine.kind === 'pago') { const T = (cine.t += dt), y0 = heightAt(GB.x, GB.z);
+    if (T >= 1.5) jack.pos.y = Math.min(y0 + 36, jack.pos.y + dt * 12);
+    if (T >= 3) ph.ships.forEach(s => { s.position.y += dt * (20 + (T - 3) * 25); s.rotation.x = -0.4; });
+    if (T >= 3 && cine.step < 3) { cine.step = 3; setCine(true, 'The ships carry the good tripods to PANDORA, from KBS.'); roarShake = 0.8; }
+    if (T > 7) { flash(600); paPlace(); pa.stage = 1; cine = { kind: 'paland', t: 0, step: -1 }; setCine(true, 'PANDORA. Sky-blue air, two suns, crystal forests... and the Kree-Lin village.'); }
+    return; }
+  if (cine && cine.kind === 'paland') { const T = (cine.t += dt); jack.vel.set(0, 0, 0);
+    if (T >= 4 && cine.step < 4) { cine.step = 4; setCine(true, 'KREE-LIN TRIPODS are falling from the sky... they are hurting the Kree-Lin!'); playSiren && playSiren(); }
+    if (T >= 8 && cine.step < 8) { cine.step = 8; setCine(true, 'Shoot them down BEFORE they hit the ground!'); }
+    if (T > 11) { cine = null; setCine(false); toast('☄️ Shoot the falling tripods before they LAND! Landed ones are much stronger.', 7); } return; }
+  if (cine && cine.kind === 'paend') { const T = (cine.t += dt); jack.vel.set(0, 0, 0);
+    const lines = [[4, 'But some of them hit the ground. That&#39;s bad. Some of our tripods aren&#39;t strong enough.'], [9, 'So once we get back, we&#39;re making an ULTRA POD PRIME...'], [13, '...even STRONGER than the enemy Ultra Pod Prime.'], [17, 'So what are we waiting for? GET TO IT.']];
+    for (const [at, txt] of lines) if (T >= at && cine.step < at) { cine.step = at; setCine(true, txt.replace(/&#39;/g, '’')); }
+    if (T > 21) { cine = null; setCine(false); pa.stage = 3; pa.good.forEach(t => scene.remove(t.g)); pa.foes.forEach(f => { tzHideIK(f); scene.remove(f.g); }); pa.good = []; pa.foes = [];
+      jack.inSpace = false; const lx = GB.x + 12, lz = GB.z + 14; jack.pos.set(lx, heightAt(lx, lz) + 1.5, lz); jack.vel.set(0, 0, 0); jack.samples += 40; const y0 = heightAt(GB.x, GB.z); ph.ships.forEach((s, i) => { s.position.set(ph.dock.x - 10 + i * 22, y0 + 40, ph.dock.z + 30); s.rotation.set(0, -0.5, 0); });
+      if (!seenDeep.has('suns2')) { seenDeep.add('suns2'); FACTS.push({ title: '☀️☀️ Two suns', text: 'Pandora has TWO suns. Real planets like that exist! About half of the stars in our galaxy have a partner star. Scientists found a planet called <b>Kepler-16b</b> that goes around two suns at once, so its sky has two sunsets.' }); factsKnown = FACTS.length; }
+      toast('🛡️ The Kree-Lin are SAFE. +40 samples. Next: build our own ULTRA POD PRIME... TO BE CONTINUED.', 9); }
+    return; }
+  if (pa.built) for (const k of pa.folk) { // the Kree-Lin run from landed tripods, then go home
+    const p = k.g.position; let fx = 0, fz = 0; for (const f of pa.foes) if (!f.dead && f.landedNow) { const d = Math.hypot(p.x - f.pos.x, p.z - f.pos.z); if (d < 45) { fx += (p.x - f.pos.x) / d; fz += (p.z - f.pos.z) / d; } }
+    let gx = k.home.x, gz = k.home.z; if (fx || fz) { gx = p.x + fx * 10; gz = p.z + fz * 10; } const dx = gx - p.x, dz = gz - p.z, d = Math.hypot(dx, dz);
+    if (d > 0.5) { const sp = fx || fz ? 7 : 2; p.x += dx / d * sp * dt; p.z += dz / d * sp * dt; k.g.rotation.y = Math.atan2(dx, dz); k.walk += dt * sp * 2; k.arms.forEach((a, i) => a.rotation.x = Math.sin(k.walk + i * Math.PI) * 0.7); }
+    const r = Math.hypot(p.x - PAB.x, p.z - PAB.z); if (r > PAB.R - 8) { p.x = PAB.x + (p.x - PAB.x) * (PAB.R - 8) / r; p.z = PAB.z + (p.z - PAB.z) * (PAB.R - 8) / r; } p.y = spaceGroundY(PAB, p.x, p.z); }
+  if (pa.stage !== 1 || cine) return;
+  if (pa.spawned < PAN.fallingTripods && (pa.dropT -= dt) <= 0) { pa.dropT = PAN.dropEvery; pa.spawned++; const f = makeKLTri(), a = rand(0, 6.3), r = rand(10, 60), x = PAB.x + Math.cos(a) * r, z = PAB.z + 10 + Math.sin(a) * r;
+    f.pos.set(x, spaceGroundY(PAB, x, z) + PAN.dropHeight, z); f.hp = PAN.fallHealth; f.falling = true; f.cool = 2; pa.foes.push(f); toast('☄️ A Kree-Lin tripod is FALLING! Shoot it down!', 2); }
+  for (const f of pa.foes) { if (f.dead) { f.deadT += dt; if (f.falling) f.pos.y -= dt * 40; else { f.g.rotation.z = Math.min(1.4, f.deadT); f.pos.y -= dt * 4; } f.g.position.copy(f.pos); if (f.deadT > 5) f.g.visible = false; continue; }
+    f.head.scale.lerp(new THREE.Vector3(1, 1, 1), Math.min(1, dt * 5));
+    if (f.falling) { const gy = spaceGroundY(PAB, f.pos.x, f.pos.z); f.pos.y -= dt * PAN.fallSpeed; f.g.rotation.y += dt * 0.8; f.heat.material.opacity = 0.5 + Math.random() * 0.4;
+      if (f.pos.y <= gy) { f.pos.y = gy; f.falling = false; f.landedNow = true; f.heat.visible = false; f.hp = PAN.landedHealth; pa.landed++; boom(f.pos.clone().setY(gy + 3), 12); roarShake = 1.2; toast('⚠️ One HIT THE GROUND. That&#39;s bad! Landed tripods are much stronger.'.replace(/&#39;/g, '’'), 3); }
+      f.g.position.copy(f.pos); continue; }
+    // landed: walks toward the village, shoots at Jack, the good tripods and the huts
+    const vx = PAB.x, vz = PAB.z + 20, dx = vx - f.pos.x, dz = vz - f.pos.z, d = Math.hypot(dx, dz) || 1; if (d > 20) { f.pos.x += dx / d * 4 * dt; f.pos.z += dz / d * 4 * dt; } f.pos.y = spaceGroundY(PAB, f.pos.x, f.pos.z); f.yaw = Math.atan2(dx, dz); f.g.position.copy(f.pos); f.g.rotation.y = f.yaw;
+    if ((f.cool -= dt) <= 0 && !jack.dead) { f.cool = PAN.shotEvery; const from = f.head.getWorldPosition(new THREE.Vector3()), dj = from.distanceTo(jack.pos);
+      if (dj < 120 && Math.random() < 0.6) { enemyShot(from, jack.pos.clone().add(new THREE.Vector3(0, 1.5, 0)), 90, '#4ad0ff', 0.7, PAN.laserDamage); shots[shots.length - 1].space = true; }
+      else if (pa.huts.length) { const h = pa.huts[Math.floor(rand(0, pa.huts.length))]; pa.beams.push({ m: tpBeam(from, h.position.clone(), '#4ad0ff', 0.4), life: 0.15 }); boom(h.position.clone().setY(h.position.y + 3), 4); } } }
+  for (const g of pa.good) { let tg = null, best = 1e9; for (const f of pa.foes) { if (f.dead) continue; const d = Math.hypot(f.pos.x - g.pos.x, f.pos.z - g.pos.z) + (f.falling ? 0 : 40); if (d < best) { best = d; tg = f; } }
+    if (!tg) continue; g.yaw = Math.atan2(tg.pos.x - g.pos.x, tg.pos.z - g.pos.z); g.g.rotation.y = g.yaw;
+    if ((g.cool -= dt) <= 0 && best < 220) { g.cool = PAN.goodShotEvery; const a = g.head.getWorldPosition(new THREE.Vector3()), b = tg.head.getWorldPosition(new THREE.Vector3()); pa.beams.push({ m: tpBeam(a, b, MRS.goodEyeColor, 0.5), life: 0.2 }); paHit(tg, tg.falling ? PAN.goodDamage : PAN.goodDamage * PAN.weakVsLanded, b); } }
+  if (pa.spawned >= PAN.fallingTripods && pa.foes.every(f => f.dead)) { cine = { kind: 'paend', t: 0, step: -1 }; setCine(true, 'The last Kree-Lin tripod is DOWN. The Kree-Lin are SAFE.'); }
+}
+
 // ---------------------------------------------------------------- THE TRIPODS WAKE UP (Patrick, Dec 14)
 const wk = { stage: 0, waitT: 0, tris: [], crawlers: [], caps: [], portal: null, px: -260, pz: 280, msgT: 0, hardin: null };
 function makeSharpTri() {
@@ -5059,6 +5150,7 @@ function updateUtra(dt, time) {
 // Kill them all, then find who sent the signal... it was just a ROCK on the signal button. "What a waste of time."
 const PGB = spaceBodies.find(b => b.id === 'p4547g');
 const PHB = spaceBodies.find(b => b.id === 'phobos');
+const PAB = spaceBodies.find(b => b.id === 'pandora');
 { const cm = new THREE.MeshLambertMaterial({ color: '#5e5246' }); PHB.extra = []; for (let i = 0; i < 9; i++) { const a = rand(0, 6.3), r = i === 0 ? 0 : rand(25, PHB.R - 20), x = PHB.x + Math.cos(a) * r + (i === 0 ? 40 : 0), z = PHB.z + Math.sin(a) * r - (i === 0 ? 30 : 0), c = new THREE.Mesh(new THREE.TorusGeometry(i === 0 ? 22 : rand(4, 9), i === 0 ? 3 : rand(0.8, 1.6), 6, 18), cm); c.rotation.x = Math.PI / 2; c.position.set(x, spaceGroundY(PHB, x, z) + 0.3, z); scene.add(c); PHB.extra.push(c); } }
 const pg = { stage: 0, waitT: 0, foes: [], button: null, rock: null, msgT: 0, hurtT: 0 };
 {
@@ -5484,6 +5576,12 @@ function hollowCamera() {
     const o = cine.t * 0.1; camera.position.set(jack.pos.x + Math.sin(o) * 9, jack.pos.y + 4, jack.pos.z + Math.cos(o) * 9); camera.lookAt(jack.pos.x, jack.pos.y + 2.2, jack.pos.z);
   } else if (cine.kind === 'nw') {
     const a = cine.t * 0.06; camera.position.set(NW.x + Math.sin(a) * 120, heightAt(NW.x, NW.z) + 40 + cine.t * 2, NW.z + Math.cos(a) * 120); camera.lookAt(NW.x, heightAt(NW.x, NW.z) + 10 + (cine.t > 8 ? cine.t * 6 : 0), NW.z);
+  } else if (cine.kind === 'pago') {
+    const y = heightAt(GB.x, GB.z), s0 = ph.ships[1] || ph.ships[0]; camera.position.set(ph.dock.x + 70, y + 30 + Math.max(0, cine.t - 3) * 8, ph.dock.z + 90); camera.lookAt(s0.position.x, s0.position.y - 15, s0.position.z);
+  } else if (cine.kind === 'paland') {
+    const a = 0.4 + cine.t * 0.05; camera.position.set(PAB.x + Math.sin(a) * 110, SPACE_Y + 45, PAB.z + Math.cos(a) * 110); camera.lookAt(PAB.x, SPACE_Y + (cine.t > 4 ? 40 : 5), PAB.z + 10);
+  } else if (cine.kind === 'paend') {
+    camera.position.set(jack.pos.x + 14, jack.pos.y + 7, jack.pos.z + 14); camera.lookAt(jack.pos.x, jack.pos.y + 2, jack.pos.z);
   } else if (cine.kind === 'phgo') {
     const y = heightAt(GB.x, GB.z), s0 = ph.ships[1] || ph.ships[0]; camera.position.set(ph.dock.x + 70, y + 30 + Math.max(0, cine.t - 4) * 8, ph.dock.z + 90); camera.lookAt(s0.position.x, s0.position.y - 15, s0.position.z);
   } else if (cine.kind === 'phland') {
@@ -6310,6 +6408,7 @@ function action() {
   if (nearPGButton()) { pgButton(); return; }
   if (nearWKPortalGo()) { goNewWorld(); return; }
   if (nearPhDock()) { startPhobos(); return; }
+  if (nearPaDock()) { startPandora(); return; }
   if (nearMRShop()) { startMRBuild(); return; }
   if (nearOwnTri()) { startTriControl(mr.zone.pod); return; }
   if (nearNWPortalHome()) { flash(400); jack.pos.set(wk.px + 6, heightAt(wk.px + 6, wk.pz + 16) + 1, wk.pz + 16); jack.vel.set(0, 0, 0); toast('🌀 Back on Earth.', 3); return; }
@@ -6707,6 +6806,7 @@ function updateBolts(dt) {
     if (!hit) hit = hitWK(b);
     if (!hit) hit = hitNW(b);
     if (!hit) hit = hitPH(b);
+    if (!hit) hit = hitPA(b);
     if (!hit) hit = hitCooper(b);
     if (!hit) for (const t of tripods) if (!t.dead && b.mesh.position.distanceTo(t.headPos) < 7) { hit = true; damageTripod(t, b.dmg); }
     if (!hit) for (const c of crawlers) if (!c.dead && b.mesh.position.distanceTo(tmp.set(c.pos.x, c.pos.y + c.h * 0.5, c.pos.z)) < c.r + 1) { hit = true; damageCrawler(c, b.dmg); break; }
@@ -6747,6 +6847,7 @@ function updateHUD() {
     else if (nearUtPortal()) p = '🌀 Press E (✋) to open the REALITY PORTAL';
     else if (nearUtTri()) p = '🔺 Press E (✋) to ask the space tripod to TEAM UP';
     else if (nearWKPortalGo()) p = '🌀 Press E (✋) to go through the PORTAL to the new world';
+    else if (nearPaDock()) p = '🚀 Press E (✋) to take the SHIPS to PANDORA';
     else if (nearPhDock()) p = '🚀 Press E (✋) to take the SHIPS to PHOBOS';
     else if (nearMRShop()) p = '⚙️ Press E (✋) to have the Martians teach you to BUILD a tripod';
     else if (nearOwnTri()) p = '🔺 Press E (✋) to PILOT your own tripod';
@@ -6802,6 +6903,7 @@ function updateHUD() {
     if (megaArm.visible && mm.stage >= 1) dot(megaArm.position.x, megaArm.position.z, '#40e0ff', 7);
     for (const c of chests) if (c.alive && Math.hypot(c.g.position.x - jack.pos.x, c.g.position.z - jack.pos.z) < 160) dot(c.g.position.x, c.g.position.z, '#ffd23f', 4);
   } else if (jack.inSpace) {
+    if (pa.stage === 1) for (const f of pa.foes) if (!f.dead) dot(f.pos.x, f.pos.z, f.falling ? '#ff8a2a' : '#ff2a2a', 6);
     if (ph.stage === 1) for (const t of ph.evil) if (!t.dead) dot(t.pos.x, t.pos.z, '#ff2a2a', 6);
     for (const b of spaceBodies) dot(b.x, b.z, b.id === 'p4547g' ? '#ff3a3a' : b.color, 6);
     if (ut.stage === 2) { dot(ut.g.position.x, ut.g.position.z, '#b04aff', 12); for (const q of ut.portals) if (!q.open) dot(q.x, q.z, '#7dffea', 5); for (const t of ut.tris) if (t.state === 'wait' || t.state === 'enemy') dot(t.x, t.z, '#ff6a3a', 4); }
@@ -6892,7 +6994,7 @@ function loop() {
     updateRaid(dt, time);
     updateShots(dt);
     updateSpace(dt, time);
-    updateWeather(dt, time); updateTitanium(dt); update47(dt); update47Cine(dt); updateBabyUnkhon(dt, time); updatePG(dt, time); updateUtra(dt, time); updateEvilStar(dt, time); updateWaking(dt, time); updateNewWorld(dt, time); updateTripodPrison(dt, time); updateMartianRescue(dt, time); updatePhobos(dt, time);
+    updateWeather(dt, time); updateTitanium(dt); update47(dt); update47Cine(dt); updateBabyUnkhon(dt, time); updatePG(dt, time); updateUtra(dt, time); updateEvilStar(dt, time); updateWaking(dt, time); updateNewWorld(dt, time); updateTripodPrison(dt, time); updateMartianRescue(dt, time); updatePhobos(dt, time); updatePandora(dt, time);
     updateMegaMission(dt, time);
     updateHive(dt, time);
     updateCooper(dt, time);
@@ -6941,6 +7043,7 @@ const SUMMONS = [
   ['🐙 THE WALKING HIVE comes out of the sea', () => null, () => { if (hive.state !== 'none' && hive.state !== 'done') return; hive.state = 'none'; summonHive(); }],
   ['📡 COOPER&#39;S MESSAGE (crashed Planet Ship)', () => null, () => { if (!cp.stage) cooperMessage(); }],
   ['📡 Go to the crashed Planet Ship', () => null, () => { if (!cp.stage) { cp.stage = 1; } jack.pos.set(cp.x + 90, heightAt(cp.x + 90, cp.z) + 2, cp.z); }],
+  ['💙 Go to PANDORA (save the Kree-Lin)', () => null, () => startPandora()],
   ['🌑 Attack PHOBOS (good tripods + ships)', () => null, () => startPhobos()],
   ['🛸 THE MARTIAN RESCUE (good tripod base)', () => null, () => { mr.stage = 0; startMartianRescue(); }],
   ['⛓️ THE TRIPOD PRISON (Ultra Pod Prime)', () => null, () => { tp.stage = 0; startTripodPrison(); }],
@@ -7012,7 +7115,7 @@ function saveGame() {
       babyEaten: baby.eaten, babyTamed: baby.tamed, soldiers: soldiers.length, armyMode, tamedTitans: titans.filter(t => t.tamed).length, aquarium: [...aquarium.caught],
       survivors: survivors.map(sv => sv.state === 'home' || sv.state === 'island' ? sv.state : 'hiding'),
       facts: FACTS.slice(0, factsKnown).map(f => [f.title, f.text]),
-      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, cooper: cp.stage, titanium: [tis.have, tis.book], k47: [...k47.found], babyUnkhon: bu.stage === 3, p4547g: pg.stage === 3, utra: ut.stage === 3, jackBack: es.stage === 3, waking: wk.stage === 3, newWorld: nw.stage === 3, tripodPrison: tp.stage === 3, phobos: ph.stage === 3, martianRescue: [mr.stage >= 2 ? Math.max(2, mr.stage) : 0, mr.own], venture: vs.stage === 3, hiveDone: hive.state === 'done', fireMech: fm.stage, mega: [mm.stage, [...mm.have]], myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
+      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, cooper: cp.stage, titanium: [tis.have, tis.book], k47: [...k47.found], babyUnkhon: bu.stage === 3, p4547g: pg.stage === 3, utra: ut.stage === 3, jackBack: es.stage === 3, waking: wk.stage === 3, newWorld: nw.stage === 3, tripodPrison: tp.stage === 3, phobos: ph.stage === 3, pandora: pa.stage === 3, martianRescue: [mr.stage >= 2 ? Math.max(2, mr.stage) : 0, mr.own], venture: vs.stage === 3, hiveDone: hive.state === 'done', fireMech: fm.stage, mega: [mm.stage, [...mm.have]], myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (e) { /* saving isn't allowed here; the game still works */ }
@@ -7054,6 +7157,7 @@ function applySave(d) {
   if (d.newWorld) nw.stage = 3;
   if (d.tripodPrison) tp.stage = 3;
   if (d.phobos) { ph.stage = 3; phDestroyBody(); }
+  if (d.pandora) pa.stage = 3;
   if (d.martianRescue && d.martianRescue[0] >= 2) { mr.stage = d.martianRescue[0]; mr.own = !!d.martianRescue[1]; }
   if (d.p4547g) { pg.stage = 3; pg.rock.position.x = pg.bx + 2.5; }
   if (d.titanium) { if (d.titanium[0]) wearTitanium(); if (d.titanium[1]) { tis.book = true; tis.bookOnly.visible = false; } }

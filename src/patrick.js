@@ -487,3 +487,18 @@ export const PHOBOS = {
   goodDamage: 10, goodShotEvery: 2,
   laserDamage: 7, shotEvery: 2,
 };
+
+// PANDORA (Patrick, Dec 14; the planet is from KBS): shoot the Kree-Lin tripods down before they hit the ground.
+export const PANDORA = {
+  kreeLinColor: '#2a7aff',  // the Kree-Lin are BLUE (from KBS)
+  lakeColor: '#1a6aff', lakeSize: 1, bigTreeColor: '#3ad8a0', bigTrees: 30, villageHuts: 7, kreeLin: 10,
+  foeColor: '#2a2440',      // the Kree-Lin tripods
+  fallingTripods: 10,       // how many fall from the sky
+  dropEvery: 4,             // seconds between them
+  dropHeight: 260, fallSpeed: 24,
+  fallHealth: 60,           // shoot them while they fall
+  landedHealth: 140,        // "Some of them hit the ground. That's bad."
+  goodTripods: 3, goodDamage: 6, goodShotEvery: 3,
+  weakVsLanded: 0.35,       // "Some of our tripods aren't strong enough"
+  laserDamage: 5, shotEvery: 2.2,
+};
