@@ -459,3 +459,12 @@ export const WAKING = {
   laserDamage: 11,      // Patrick: "these tripods are so deadly"
   arrivesAfter: 30,      // seconds after Jack is back
 };
+
+// THE TRIPOD PRISON (Patrick, Dec 14): Jack's mech is torn apart by lasers, Jack is locked in a cave, then sent to a prison guarded by the ULTRA POD PRIME.
+export const TRIPOD_PRISON = {
+  primeColor: '#3a2a4a',   // Ultra Pod Prime body (from KBS)
+  crownColor: '#d8b23a',   // its gold crown ring
+  eyeColor: '#c04aff',     // purple eye + laser
+  guardTime: 25,           // seconds Jack is a prisoner before the Prime aims its laser
+  lavaHeight: 3,           // how high the lava rises in the ending
+};

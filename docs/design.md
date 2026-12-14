@@ -283,3 +283,11 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - Shoot the tripods: shield cannon first, then the nuke.
 - When one tripod is left, it puts Jack in a cage and squeezes it. Jack is almost DESTROYED. TO BE CONTINUED.
 - A portal home goes back to Earth.
+
+## The Tripod Prison (Dec 14)
+- Starts a few seconds after Jack is captured in the new world (or Creative: "THE TRIPOD PRISON").
+- A tripod finds Jack's mech and tears it apart with LASERS.
+- Jack is locked in a dark CAVE, then sent to the TRIPOD PRISON: high walls, 4 towers with red lights, a lava moat, 6 barred cells.
+- Jack is a prisoner in a cell. THE ULTRA POD PRIME (from KBS: purple dome, gold crown, purple eye) guards the yard.
+- After a while it turns to Jack's cell, charges its purple laser, and lava pours in. TO BE CONTINUED.
+- Settings: TRIPOD_PRISON in patrick.js (colors, guardTime, lavaHeight). Journal page: Lava.

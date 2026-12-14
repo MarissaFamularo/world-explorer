@@ -3,7 +3,7 @@
 // researches them back at camp, and builds better tech.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRI_ZONES as TZ, FIRE_MECHS as FM, WEATHER as WX, WALKING_HIVE as WH, COOPER as CP, VENTURE as VS, TITANIUM as TI, BABY_UNKHON as BU, PLANET_4547G as PG, UTRA as UT, EVIL_STARZILLA as ES, WAKING as WK } from './patrick.js';
+import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRIPOD_PRISON as TPR, TRI_ZONES as TZ, FIRE_MECHS as FM, WEATHER as WX, WALKING_HIVE as WH, COOPER as CP, VENTURE as VS, TITANIUM as TI, BABY_UNKHON as BU, PLANET_4547G as PG, UTRA as UT, EVIL_STARZILLA as ES, WAKING as WK } from './patrick.js';
 
 // ---------------------------------------------------------------- setup
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -4541,7 +4541,7 @@ function updateNewWorld(dt, time) {
     if (t && T < 6) { const hp = t.head.getWorldPosition(new THREE.Vector3()); jack.pos.lerp(new THREE.Vector3(hp.x, hp.y - 6, hp.z), dt * 1.5); jack.vel.set(0, 0, 0); if (nw.cage) nw.cage.position.set(jack.pos.x, jack.pos.y + 1.5, jack.pos.z); }
     if (T > 4 && cine.step < 4) { cine.step = 4; setCine(true, 'The tripod squeezes the cage... Jack is almost DESTROYED!'); roarShake = 1.5; jack.hurtFlash = 1; }
     if (T > 8 && cine.step < 8) { cine.step = 8; setCine(true, 'TO BE CONTINUED...'); }
-    if (T > 12) { cine = null; setCine(false); nw.stage = 3; if (nw.cage) scene.remove(nw.cage); nw.tris.forEach(t => { tzHideIK(t); t.g.visible = false; t.dead = true; }); jack.pos.set(NW.x, heightAt(NW.x, NW.z + 5) + 1, NW.z + 5); jack.health = Math.max(5, jack.maxHealth * 0.1); jack.samples += 30; toast('🕸️ Jack was CAPTURED and almost destroyed... but he is still alive (10% health). +30 samples. The portal home is here.', 9); } return; }
+    if (T > 12) { cine = null; setCine(false); nw.stage = 3; if (nw.cage) scene.remove(nw.cage); nw.tris.forEach(t => { tzHideIK(t); t.g.visible = false; t.dead = true; }); jack.pos.set(NW.x, heightAt(NW.x, NW.z + 5) + 1, NW.z + 5); jack.health = Math.max(5, jack.maxHealth * 0.1); jack.samples += 30; if (tp.stage === 0) tp.pendT = 6; toast('🕸️ Jack was CAPTURED and almost destroyed... but he is still alive (10% health). +30 samples. The portal home is here.', 9); } return; }
   if (nw.stage !== 2) return;
   for (const pr of nw.probes) { if (pr.landed) { if (pr.openT >= 0) { pr.openT += dt; if (pr.openT > 1.2) { pr.openT = -1; const t = makeSharpTri(); t.pos.set(pr.x + 6, heightAt(pr.x + 6, pr.z), pr.z); nw.tris.push(t); boom(new THREE.Vector3(pr.x, heightAt(pr.x, pr.z) + 8, pr.z), 8); toast('🔺 A TRIPOD climbs out of the TRIPOBE!', 3); } } continue; }
     const gy = heightAt(pr.x, pr.z) + 10; pr.g.position.y -= dt * 90; pr.g.rotation.y += dt; pr.glow.material.opacity = 0.6 + Math.random() * 0.4;
@@ -4554,6 +4554,91 @@ function updateNewWorld(dt, time) {
   const allOut = nw.probes.length && nw.probes.every(p => p.openT === -1);
   if (allOut && alive.length === 1 && !cine && !jack.dead) { nw.capBy = alive[0]; const cg = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 4, 8, 1, true), new THREE.MeshBasicMaterial({ color: '#ffb02e', wireframe: true })); scene.add(cg); nw.cage = cg;
     cine = { kind: 'nwcap', t: 0, step: -1 }; setCine(true, 'The last tripod drops a CAGE... Jack is CAPTURED!'); playSiren && playSiren(); }
+}
+
+// ---------------------------------------------------------------- THE TRIPOD PRISON (Patrick, Dec 14)
+// "Jack gets imprisoned in a cave. Then sent to a prison. And gets his mech destroyed" - torn apart by LASERS. Guard: an Ultra Pod Prime from KBS, about to laser Jack, with a lot of lava.
+const tp = { stage: 0, pendT: -1, built: false, t: 0, prime: null, pieces: [], beams: [], lava: null, pours: [], charge: null, mechCopy: null, shooter: null, patrolA: 0, fact: false };
+const TPC = { x: NW.x - 250, z: NW.z + 150 }, TPP = { x: NW.x + 250, z: NW.z - 150 };
+function tpCell() { return { x: TPP.x, z: TPP.z + 30 }; }
+function tpBeam(a, b, color, w = 0.35) { const d = a.distanceTo(b), m = new THREE.Mesh(new THREE.CylinderGeometry(w, w, d, 6), new THREE.MeshBasicMaterial({ color })); m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); scene.add(m); return m; }
+function makePrime() {
+  const p = makeSharpTri(), body = new THREE.MeshLambertMaterial({ color: TPR.primeColor, flatShading: true }), gold = new THREE.MeshLambertMaterial({ color: TPR.crownColor, flatShading: true });
+  p.head.children.forEach(c => c.visible = false); p.shield.visible = false; p.legs.forEach(l => l.material = body);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(7, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), body), rim = new THREE.Mesh(new THREE.CylinderGeometry(8, 6.5, 2, 14), new THREE.MeshLambertMaterial({ color: '#1a1222', flatShading: true }));
+  const crown = new THREE.Mesh(new THREE.TorusGeometry(7.5, 0.8, 6, 18), gold); crown.rotation.x = Math.PI / 2; crown.position.y = 3.5;
+  const eye = new THREE.Mesh(new THREE.SphereGeometry(1.8, 10, 8), new THREE.MeshBasicMaterial({ color: TPR.eyeColor })); eye.position.set(0, -0.3, 7.6);
+  p.head.add(dome, rim, crown, eye); p.eye = eye; return p;
+}
+function buildTripodPrison() {
+  if (tp.built) return; tp.built = true; buildNewWorld();
+  const rock = new THREE.MeshLambertMaterial({ color: '#4a4440', flatShading: true }), wallM = new THREE.MeshLambertMaterial({ color: '#2a2c33', flatShading: true }), barM = new THREE.MeshLambertMaterial({ color: '#8a8f99' }), lavaM = new THREE.MeshBasicMaterial({ color: '#ff5a1a' });
+  // the CAVE: a rock hill, dark inside, bars across the opening
+  const cy = heightAt(TPC.x, TPC.z), hill = new THREE.Mesh(new THREE.DodecahedronGeometry(22, 1), rock); hill.scale.set(1.3, 0.8, 1.3); hill.position.set(TPC.x, cy + 4, TPC.z); scene.add(hill);
+  const inside = new THREE.Mesh(new THREE.SphereGeometry(16, 12, 8), new THREE.MeshLambertMaterial({ color: '#2a2220', side: THREE.BackSide, flatShading: true })); inside.position.set(TPC.x, cy + 2, TPC.z); scene.add(inside); const floor = new THREE.Mesh(new THREE.CircleGeometry(16, 20), new THREE.MeshLambertMaterial({ color: '#3a322c' })); floor.rotation.x = -Math.PI / 2; floor.position.set(TPC.x, cy + 1.2, TPC.z); scene.add(floor);
+  for (let i = -3; i <= 3; i++) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 8, 5), barM); b.position.set(TPC.x + i * 1.4, cy + 4, TPC.z + 13); scene.add(b); }
+  // the PRISON: high wall ring, 4 towers with red lights, a lava moat, 6 barred cells
+  const py = heightAt(TPP.x, TPP.z);
+  for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2, x = TPP.x + Math.cos(a) * 55, z = TPP.z + Math.sin(a) * 55, w = new THREE.Mesh(new THREE.BoxGeometry(18, 22, 3), wallM); w.position.set(x, heightAt(x, z) + 9, z); w.rotation.y = -a + Math.PI / 2; scene.add(w); }
+  tp.towers = [];
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.4, x = TPP.x + Math.cos(a) * 55, z = TPP.z + Math.sin(a) * 55, y = heightAt(x, z), t = new THREE.Mesh(new THREE.CylinderGeometry(4, 5, 32, 8), wallM); t.position.set(x, y + 14, z); scene.add(t);
+    const l = new THREE.Mesh(new THREE.SphereGeometry(1.6, 8, 6), new THREE.MeshBasicMaterial({ color: '#ff2a2a' })); l.position.set(x, y + 31, z); scene.add(l); tp.towers.push(new THREE.Vector3(x, y + 30, z)); }
+  const moat = new THREE.Mesh(new THREE.RingGeometry(60, 68, 40), lavaM); moat.rotation.x = -Math.PI / 2; moat.position.set(TPP.x, py + 0.6, TPP.z); scene.add(moat);
+  for (let i = 0; i < 6; i++) { const a = Math.PI / 2 + i / 6 * Math.PI * 2, cx = TPP.x + Math.cos(a) * 30, cz = TPP.z + Math.sin(a) * 30, y = heightAt(cx, cz);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(12, 1, 12), wallM); roof.position.set(cx, y + 9, cz); scene.add(roof);
+    for (let k = 0; k < 12; k++) { const s = Math.floor(k / 3), off = (k % 3) * 4 - 4, b = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 9, 5), barM);
+      const ox = s === 0 ? off : s === 1 ? off : s === 2 ? -6 : 6, oz = s === 0 ? -6 : s === 1 ? 6 : off; b.position.set(cx + ox, y + 4.5, cz + oz); scene.add(b); } }
+  const lava = new THREE.Mesh(new THREE.CircleGeometry(52, 40), lavaM.clone()); lava.rotation.x = -Math.PI / 2; lava.position.set(TPP.x, py - 3, TPP.z); lava.visible = false; scene.add(lava); tp.lava = lava;
+  tp.prime = makePrime(); tp.prime.pos.set(TPP.x, py, TPP.z - 12);
+}
+function startTripodPrison() {
+  if (tp.stage === 1 || tp.stage === 2) return; buildTripodPrison(); tp.stage = 1; tp.pendT = -1; jack.inSpace = false;
+  const x = NW.x + 40, z = NW.z + 40; jack.pos.set(x, heightAt(x, z) + 1, z); jack.vel.set(0, 0, 0);
+  const m = mech.group.clone(); m.visible = true; m.scale.setScalar(1); m.position.set(x + 14, heightAt(x + 14, z), z); m.rotation.set(0, -Math.PI / 2, 0); scene.add(m); tp.mechCopy = m; tp.pieces = [];
+  const s = makeSharpTri(); s.shield.visible = false; s.pos.set(x + 60, heightAt(x + 60, z + 30), z + 30); s.yaw = Math.atan2(-46, -30); s.g.rotation.y = s.yaw; tp.shooter = s;
+  cine = { kind: 'tpmech', t: 0, step: -1 }; setCine(true, 'Jack&#39;s MECH is still here in the new world... but a tripod found it.'.replace(/&#39;/g, '’'));
+}
+function tpClearBeams() { tp.beams.forEach(b => scene.remove(b)); tp.beams = []; }
+function updateTripodPrison(dt, time) {
+  if (tp.stage === 3 && !tp.built && inNewWorldAt(jack.pos.x, jack.pos.z)) buildTripodPrison();
+  if (tp.pendT >= 0 && !cine) { tp.pendT -= dt; if (tp.pendT < 0) startTripodPrison(); }
+  const P = tp.prime, py = heightAt(TPP.x, TPP.z);
+  if (cine && cine.kind === 'tpmech') { const T = (cine.t += dt), M = tp.mechCopy, S = tp.shooter; tzWalk(S, dt); tpClearBeams();
+    if (T >= 3 && cine.step < 3) { cine.step = 3; setCine(true, 'LASERS! The tripod tears Jack&#39;s MECH APART!'.replace(/&#39;/g, '’')); playSiren && playSiren(); }
+    if (T >= 3 && T < 6.5) { const from = S.head.getWorldPosition(new THREE.Vector3()); for (let i = 0; i < 2; i++) tp.beams.push(tpBeam(from, M.position.clone().add(new THREE.Vector3(rand(-3, 3), rand(6, 16), rand(-3, 3))), '#ff3030', 0.4)); roarShake = 0.4; if (Math.random() < 0.3) boom(M.position.clone().add(new THREE.Vector3(rand(-3, 3), rand(5, 16), rand(-3, 3))), 4); }
+    if (T >= 6.5 && cine.step < 6.5) { cine.step = 6.5; setCine(true, 'The mech is torn to pieces!'); flash(150); roarShake = 2; boom(M.position.clone().setY(M.position.y + 12), 16);
+      tp.pieces = M.children.map(c => ({ c, v: new THREE.Vector3(rand(-8, 8), rand(6, 16), rand(-8, 8)), r: new THREE.Vector3(rand(-4, 4), rand(-4, 4), rand(-4, 4)) })); }
+    for (const pc of tp.pieces) { pc.v.y -= 20 * dt; pc.c.position.addScaledVector(pc.v, dt); if (pc.c.position.y < 0.5) { pc.c.position.y = 0.5; pc.v.set(pc.v.x * 0.5, 0, pc.v.z * 0.5); pc.r.multiplyScalar(0.9); } pc.c.rotation.x += pc.r.x * dt; pc.c.rotation.z += pc.r.z * dt; }
+    if (T >= 10 && cine.step < 10) { cine.step = 10; setCine(true, 'Jack&#39;s mech is DESTROYED. The tripods take Jack away...'.replace(/&#39;/g, '’')); }
+    if (T > 14) { tpClearBeams(); tzHideIK(S); scene.remove(S.g); tp.shooter = null; flash(500); const cy = heightAt(TPC.x, TPC.z); jack.pos.set(TPC.x, cy + 1, TPC.z); jack.vel.set(0, 0, 0);
+      cine = { kind: 'tpcave', t: 0, step: -1 }; setCine(true, 'Jack is locked inside a dark CAVE.'); }
+    return; }
+  if (cine && cine.kind === 'tpcave') { const T = (cine.t += dt); jack.vel.set(0, 0, 0);
+    if (T >= 4.5 && cine.step < 4.5) { cine.step = 4.5; setCine(true, 'Footsteps outside... the tripods are coming back for him.'); roarShake = 0.6; }
+    if (T >= 8.5 && cine.step < 8.5) { cine.step = 8.5; setCine(true, 'They send Jack to the TRIPOD PRISON.'); }
+    if (T > 12) { if (tp.mechCopy) { scene.remove(tp.mechCopy); tp.mechCopy = null; } tp.pieces = []; flash(500); const c = tpCell(); jack.pos.set(c.x, heightAt(c.x, c.z) + 1, c.z); jack.vel.set(0, 0, 0);
+      cine = null; setCine(false); tp.stage = 2; tp.t = 0; toast('⛓️ Jack is a PRISONER. THE ULTRA POD PRIME from KBS guards the TRIPOD PRISON.', 8); }
+    return; }
+  if (cine && cine.kind === 'tpend') { const T = (cine.t += dt), c = tpCell(); jack.vel.set(0, 0, 0);
+    const gx = c.x, gz = c.z - 18; P.pos.x += (gx - P.pos.x) * Math.min(1, dt * 0.8); P.pos.z += (gz - P.pos.z) * Math.min(1, dt * 0.8); P.pos.y = heightAt(P.pos.x, P.pos.z); P.yaw = Math.atan2(c.x - P.pos.x, c.z - P.pos.z); P.g.rotation.y = P.yaw; tzWalk(P, dt);
+    if (T >= 4 && cine.step < 4) { cine.step = 4; setCine(true, 'Its eye glows PURPLE. It aims its LASER at Jack...'); const ch = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ color: TPR.eyeColor, transparent: true, opacity: 0.8 })); P.eye.add(ch); tp.charge = ch; playRoar && playRoar(0.5); }
+    if (tp.charge) { const s = 1 + Math.min(T - 4, 10) * 0.35 + Math.sin(T * 20) * 0.15; tp.charge.scale.setScalar(s); }
+    if (T >= 8 && cine.step < 8) { cine.step = 8; setCine(true, 'And LAVA pours into the prison!'); tp.lava.visible = true; tp.pours = tp.towers.map(v => tpBeam(v, new THREE.Vector3(v.x, py - 1, v.z), '#ff7a1a', 1.6)); roarShake = 1; }
+    if (tp.lava.visible) tp.lava.position.y = Math.min(py + TPR.lavaHeight, tp.lava.position.y + dt * 1.6);
+    if (T >= 12 && cine.step < 12) { cine.step = 12; setCine(true, 'The Ultra Pod Prime is about to destroy Jack...'); jack.hurtFlash = 1; }
+    if (T >= 15.5 && cine.step < 15.5) { cine.step = 15.5; setCine(true, 'TO BE CONTINUED...'); }
+    if (T > 19.5) { cine = null; setCine(false); tp.stage = 3; if (tp.charge) { P.eye.remove(tp.charge); tp.charge = null; } tp.pours.forEach(b => scene.remove(b)); tp.pours = []; tp.lava.visible = false; tp.lava.position.y = py - 3;
+      jack.pos.set(NW.x, heightAt(NW.x, NW.z + 5) + 1, NW.z + 5); jack.samples += 20;
+      if (!tp.fact) { tp.fact = true; FACTS.push({ title: 'Lava', text: 'Real lava is melted rock, from about 700 to 1,200 °C (1,300 to 2,200 °F). Steel melts near 1,400 °C, so most lava is a little too cool to melt steel prison bars.' }); factsKnown = FACTS.length; }
+      toast('⛓️ THE TRIPOD PRISON... TO BE CONTINUED. +20 samples. New journal page: Lava.', 9); }
+    return; }
+  if (!P || tp.stage < 2) return;
+  // the Prime guards: walks a slow circle in the yard, eye on the cells
+  tp.patrolA += dt * 0.12; const tx = TPP.x + Math.cos(tp.patrolA) * 14, tz = TPP.z + Math.sin(tp.patrolA) * 14;
+  P.pos.x += (tx - P.pos.x) * Math.min(1, dt); P.pos.z += (tz - P.pos.z) * Math.min(1, dt); P.pos.y = heightAt(P.pos.x, P.pos.z); P.yaw = tp.patrolA + Math.PI; P.g.rotation.y = P.yaw; tzWalk(P, dt);
+  if (tp.stage !== 2) return;
+  const c = tpCell(), dx = jack.pos.x - c.x, dz = jack.pos.z - c.z, r = Math.hypot(dx, dz); if (r > 5) { jack.pos.x = c.x + dx * 5 / r; jack.pos.z = c.z + dz * 5 / r; } // locked in the cell
+  tp.t += dt; if (tp.t > TPR.guardTime && !cine) { cine = { kind: 'tpend', t: 0, step: -1 }; setCine(true, 'THE ULTRA POD PRIME turns toward Jack&#39;s cell.'.replace(/&#39;/g, '’')); playSiren && playSiren(); }
 }
 
 // ---------------------------------------------------------------- THE TRIPODS WAKE UP (Patrick, Dec 14)
@@ -5216,6 +5301,12 @@ function hollowCamera() {
     const o = cine.t * 0.1; camera.position.set(jack.pos.x + Math.sin(o) * 9, jack.pos.y + 4, jack.pos.z + Math.cos(o) * 9); camera.lookAt(jack.pos.x, jack.pos.y + 2.2, jack.pos.z);
   } else if (cine.kind === 'nw') {
     const a = cine.t * 0.06; camera.position.set(NW.x + Math.sin(a) * 120, heightAt(NW.x, NW.z) + 40 + cine.t * 2, NW.z + Math.cos(a) * 120); camera.lookAt(NW.x, heightAt(NW.x, NW.z) + 10 + (cine.t > 8 ? cine.t * 6 : 0), NW.z);
+  } else if (cine.kind === 'tpmech') {
+    const M = tp.mechCopy ? tp.mechCopy.position : jack.pos; camera.position.set(jack.pos.x - 22, jack.pos.y + 14, jack.pos.z - 30); camera.lookAt(M.x, M.y + 10, M.z);
+  } else if (cine.kind === 'tpcave') {
+    const y = heightAt(TPC.x, TPC.z); camera.position.set(TPC.x + 7, y + 5, TPC.z + 9); camera.lookAt(jack.pos.x, jack.pos.y + 1.5, jack.pos.z);
+  } else if (cine.kind === 'tpend') {
+    const hp = tp.prime.head.getWorldPosition(new THREE.Vector3()), dx = jack.pos.x - hp.x, dz = jack.pos.z - hp.z, d = Math.hypot(dx, dz) || 1; camera.position.set(jack.pos.x + dx / d * 16 + 6, jack.pos.y + 13, jack.pos.z + dz / d * 16); camera.lookAt(hp.x, hp.y - 12, hp.z);
   } else if (cine.kind === 'nwcap') {
     camera.position.set(jack.pos.x + 25, jack.pos.y + 6, jack.pos.z + 25); camera.lookAt(jack.pos.x, jack.pos.y + 4, jack.pos.z);
   } else if (cine.kind === 'waking') {
@@ -6521,6 +6612,7 @@ function updateHUD() {
   for (const t of tripods) if (!t.dead && Math.hypot(t.pos.x - jack.pos.x, t.pos.z - jack.pos.z) < 160) dot(t.pos.x, t.pos.z, '#ff2a2a', 6);
   if (hive.state !== 'none' && hive.state !== 'done') { dot(hive.pos.x, hive.pos.z, '#c02060', 9); dot(VOLCANO.x, VOLCANO.z, '#ff8a1a', 6); }
   if (cp.stage >= 1 && cp.stage < 3) dot(cp.x, cp.z, '#ff3a3a', 8);
+  if (tp.prime && tp.stage >= 2) dot(tp.prime.pos.x, tp.prime.pos.z, '#c04aff', 8);
   if (nw.stage === 2) { for (const t of nw.tris) if (!t.dead) dot(t.pos.x, t.pos.z, '#ff2a2a', 7); for (const pr of nw.probes) if (!pr.landed) dot(pr.x, pr.z, '#ff8a2a', 6); }
   if (wk.stage === 2) { for (const t of wk.tris) if (!t.dead) dot(t.pos.x, t.pos.z, '#ff2a2a', 7); for (const c of wk.crawlers) dot(c.pos.x, c.pos.z, '#c08040', 3); dot(wk.px, wk.pz, '#b04aff', 7); }
   if (es.stage === 2 && es.boss && !es.boss.dead) dot(es.boss.pos.x, es.boss.pos.z, '#ff2a4a', 10);
@@ -6595,7 +6687,7 @@ function loop() {
     updateRaid(dt, time);
     updateShots(dt);
     updateSpace(dt, time);
-    updateWeather(dt, time); updateTitanium(dt); update47(dt); update47Cine(dt); updateBabyUnkhon(dt, time); updatePG(dt, time); updateUtra(dt, time); updateEvilStar(dt, time); updateWaking(dt, time); updateNewWorld(dt, time);
+    updateWeather(dt, time); updateTitanium(dt); update47(dt); update47Cine(dt); updateBabyUnkhon(dt, time); updatePG(dt, time); updateUtra(dt, time); updateEvilStar(dt, time); updateWaking(dt, time); updateNewWorld(dt, time); updateTripodPrison(dt, time);
     updateMegaMission(dt, time);
     updateHive(dt, time);
     updateCooper(dt, time);
@@ -6644,6 +6736,7 @@ const SUMMONS = [
   ['🐙 THE WALKING HIVE comes out of the sea', () => null, () => { if (hive.state !== 'none' && hive.state !== 'done') return; hive.state = 'none'; summonHive(); }],
   ['📡 COOPER&#39;S MESSAGE (crashed Planet Ship)', () => null, () => { if (!cp.stage) cooperMessage(); }],
   ['📡 Go to the crashed Planet Ship', () => null, () => { if (!cp.stage) { cp.stage = 1; } jack.pos.set(cp.x + 90, heightAt(cp.x + 90, cp.z) + 2, cp.z); }],
+  ['⛓️ THE TRIPOD PRISON (Ultra Pod Prime)', () => null, () => { tp.stage = 0; startTripodPrison(); }],
   ['🌿 Go through the portal to the NEW WORLD (Tripobes)', () => null, () => { if (nw.stage === 3) nw.stage = 0; goNewWorld(); }],
   ['🔺 THE TRIPODS WAKE UP (portal)', () => null, () => { wk.stage = 0; startWaking(); }],
   ['⭐ GET JACK BACK (evil Starzilla)', () => null, () => startEvilStar()],
@@ -6712,7 +6805,7 @@ function saveGame() {
       babyEaten: baby.eaten, babyTamed: baby.tamed, soldiers: soldiers.length, armyMode, tamedTitans: titans.filter(t => t.tamed).length, aquarium: [...aquarium.caught],
       survivors: survivors.map(sv => sv.state === 'home' || sv.state === 'island' ? sv.state : 'hiding'),
       facts: FACTS.slice(0, factsKnown).map(f => [f.title, f.text]),
-      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, cooper: cp.stage, titanium: [tis.have, tis.book], k47: [...k47.found], babyUnkhon: bu.stage === 3, p4547g: pg.stage === 3, utra: ut.stage === 3, jackBack: es.stage === 3, waking: wk.stage === 3, newWorld: nw.stage === 3, venture: vs.stage === 3, hiveDone: hive.state === 'done', fireMech: fm.stage, mega: [mm.stage, [...mm.have]], myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
+      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, cooper: cp.stage, titanium: [tis.have, tis.book], k47: [...k47.found], babyUnkhon: bu.stage === 3, p4547g: pg.stage === 3, utra: ut.stage === 3, jackBack: es.stage === 3, waking: wk.stage === 3, newWorld: nw.stage === 3, tripodPrison: tp.stage === 3, venture: vs.stage === 3, hiveDone: hive.state === 'done', fireMech: fm.stage, mega: [mm.stage, [...mm.have]], myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (e) { /* saving isn't allowed here; the game still works */ }
@@ -6752,6 +6845,7 @@ function applySave(d) {
   if (d.jackBack) es.stage = 3;
   if (d.waking) wk.stage = 3;
   if (d.newWorld) nw.stage = 3;
+  if (d.tripodPrison) tp.stage = 3;
   if (d.p4547g) { pg.stage = 3; pg.rock.position.x = pg.bx + 2.5; }
   if (d.titanium) { if (d.titanium[0]) wearTitanium(); if (d.titanium[1]) { tis.book = true; tis.bookOnly.visible = false; } }
   if (d.venture) vs.stage = 3;

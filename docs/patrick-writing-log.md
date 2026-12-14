@@ -98,3 +98,10 @@ Detail (looks): "A bige world with a lot of grass"
 Description: "Alright, crew, we got through the portal and now there's a big world filled with grass. Hopefully the tripods didn't find it. Well, we're detecting tripobes inside the systems. Wait, tripobes? Oh no. That can't be bad. Bad, right? Oh, that's bad. Tripobes carry tripods. Well, that's great."
 Detail (how it ends): "Jack gets capers and almost destroyed"
 Detail: "And he shoots the tri pods"
+
+## 2026-12-14 — The tripod prison
+"And then jacks mech gets torn apart and then jack is a slave" (in the game: a prisoner)
+Detail (how the mech is torn apart): "Lasers."
+Description: "Jack gets imprisoned in a cave. Then sent to a prison. And gets his mech destroyed"
+Detail (what guards the prison): "An uber pod from KBs and it is about to kill jack with a laser and a lot of lava"
+Detail: "And it's you to laser at Jack."
