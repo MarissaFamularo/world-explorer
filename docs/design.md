@@ -276,3 +276,10 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - ANTI-TRIPOD SHIELD CANNON: 3 hits drop a shield, the next hit calls a NUKE.
 - With all 3 gone, E at the PORTAL (purple dot): HARDIN powers it up. A world with no tripods, untouched by the war. TO BE CONTINUED. Numbers: WAKING in patrick.js.
 - Part 2 (Dec 14): ANTI-TRIPOD AIRSTRIKES every 20s drop 5 nukes on crawlers (they bounce off shields). After 40s, EMERGENCY BROADCAST FROM 8272: the portal is ready, get there now (portal works even with tripods alive), and new tripods spawn every 35s (max 5).
+
+## The New World and the Tripobes (Dec 14)
+- After Hardin powers the portal, press E at it (or use the Creative button) to go through to the NEW WORLD: a big grass world far from Earth.
+- The tripods found it too. They send TRIPOBES, probes that fall from the sky and open, and a tripod climbs out of each one.
+- Shoot the tripods: shield cannon first, then the nuke.
+- When one tripod is left, it puts Jack in a cage and squeezes it. Jack is almost DESTROYED. TO BE CONTINUED.
+- A portal home goes back to Earth.
