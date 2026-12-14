@@ -4499,7 +4499,7 @@ function makeSharpTri() {
   const spike = new THREE.Mesh(new THREE.ConeGeometry(2.6, 9, 4), dark); spike.rotation.x = -2.2; spike.position.set(0, 2.5, -6.5); head.add(spike); // the SHARP BACK
   for (const sx of [-1.8, 0, 1.8]) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.7, 8, 6), new THREE.MeshBasicMaterial({ color: '#fff3b0' })); l.position.set(sx, 0.3, 7.6); head.add(l); } // 3 lights, all in front
   const legs = []; for (let i = 0; i < 3; i++) { const a = i * 2.1, leg = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.65, 32, 6), i % 2 ? body : dark); leg.position.set(Math.cos(a) * 6, 15, Math.sin(a) * 6); leg.rotation.set(Math.sin(a) * 0.38, 0, -Math.cos(a) * 0.38); g.add(leg); legs.push(leg); }
-  const shield = new THREE.Mesh(new THREE.SphereGeometry(13, 14, 10), new THREE.MeshBasicMaterial({ color: '#7fe9ff', wireframe: true, transparent: true, opacity: 0.35 })); shield.position.y = 30; g.add(shield);
+  const shield = new THREE.Mesh(new THREE.SphereGeometry(13, 14, 10), new THREE.MeshBasicMaterial({ color: '#7fe9ff', wireframe: true, transparent: true, opacity: 0.35 })); head.add(shield);
   scene.add(g); return { g, head, shield, legs, pos: g.position, yaw: 0, shieldHits: WK.shieldHits, dead: false, deadT: 0, cool: rand(1, 3), capT: rand(5, WK.capsuleEvery), goal: null };
 }
 function makeWkCrawler(x, z) {
@@ -4512,7 +4512,7 @@ function makeWkCrawler(x, z) {
 function startWaking() {
   if (wk.stage === 1 || wk.stage === 2 || wk.stage === 3) return; wk.stage = 1;
   if (jack.inSpace) jack.inSpace = false; jack.pos.set(20, heightAt(20, 60) + 2, 60); jack.vel.set(0, 0, 0);
-  wk.tris.forEach(t => scene.remove(t.g)); wk.crawlers.forEach(c => scene.remove(c.g)); wk.tris = []; wk.crawlers = [];
+  wk.tris.forEach(t => { tzHideIK(t); scene.remove(t.g); }); wk.crawlers.forEach(c => scene.remove(c.g)); wk.tris = []; wk.crawlers = [];
   for (let i = 0; i < WK.tripods; i++) { const t = makeSharpTri(), a = i * 2.1 + 0.5, x = Math.cos(a) * 170, z = Math.sin(a) * 170; t.pos.set(x, heightAt(x, z), z); wk.tris.push(t); }
   if (!wk.portal) { const g = new THREE.Group(), y = heightAt(wk.px, wk.pz), ringM = new THREE.MeshLambertMaterial({ color: '#3a3a44', flatShading: true });
     const ring = new THREE.Mesh(new THREE.TorusGeometry(10, 1.6, 8, 28), ringM); ring.position.y = 12; g.add(ring);
@@ -4528,7 +4528,7 @@ function hitWK(b) {
   for (const t of wk.tris) { if (t.dead) continue; const hp = t.head.getWorldPosition(new THREE.Vector3());
     if (p.distanceTo(hp) < 14) {
       if (t.shieldHits > 0) { t.shieldHits--; boom(p.clone(), 3); t.shield.material.opacity = 0.1 + 0.25 * t.shieldHits / WK.shieldHits; toast(t.shieldHits > 0 ? `🛡️ ANTI-TRIPOD SHIELD CANNON hit! Shield: ${t.shieldHits} more` : '🛡️ SHIELD DOWN! Hit it again to call in the NUKE!', 3); if (t.shieldHits <= 0) t.shield.visible = false; }
-      else { t.dead = true; t.deadT = 0; flash(400); roarShake = 2; for (let i = 0; i < 6; i++) boom(hp.clone().add(new THREE.Vector3(rand(-10, 10), rand(-6, 10), rand(-10, 10))), 14); const left = wk.tris.filter(t => !t.dead).length; jack.samples += 8; toast(left ? `☢️ NUKE! The tripod is gone. ${left} left.` : '☢️ NUKE! All the tripods are gone. Get to the PORTAL (purple dot)!', 6); }
+      else { t.dead = true; t.deadT = 0; tzHideIK(t); t.legs.forEach(l => l.visible = true); flash(400); roarShake = 2; for (let i = 0; i < 6; i++) boom(hp.clone().add(new THREE.Vector3(rand(-10, 10), rand(-6, 10), rand(-10, 10))), 14); const left = wk.tris.filter(t => !t.dead).length; jack.samples += 8; toast(left ? `☢️ NUKE! The tripod is gone. ${left} left.` : '☢️ NUKE! All the tripods are gone. Get to the PORTAL (purple dot)!', 6); }
       return true; } }
   return false;
 }
@@ -4550,7 +4550,7 @@ function updateWaking(dt, time) {
     if (t.dead) { t.deadT += dt; t.g.position.y -= dt * 6; t.g.rotation.z = Math.min(1.3, t.deadT); if (t.deadT > 6) t.g.visible = false; continue; }
     if (!t.goal || Math.hypot(t.goal[0] - t.pos.x, t.goal[1] - t.pos.z) < 10) t.goal = Math.hypot(jack.pos.x - t.pos.x, jack.pos.z - t.pos.z) < 160 ? [jack.pos.x, jack.pos.z] : randLand(80);
     const dx = t.goal[0] - t.pos.x, dz = t.goal[1] - t.pos.z, d = Math.hypot(dx, dz) || 1; t.pos.x += dx / d * 7 * dt; t.pos.z += dz / d * 7 * dt; t.pos.y = heightAt(t.pos.x, t.pos.z); t.yaw = Math.atan2(dx, dz); t.g.rotation.y = t.yaw;
-    t.legs.forEach((l, i) => { l.rotation.y = Math.sin(time * 2 + i * 2) * 0.15; });
+    tzWalk(t, dt); // legs bend at the knees and step one at a time, like the Tri Zone tripods (KBS)
     const dj = Math.hypot(jack.pos.x - t.pos.x, jack.pos.z - t.pos.z);
     if (!jack.dead && !jack.inSpace && dj < 120 && (t.cool -= dt) <= 0) { t.cool = WK.shotEvery; enemyShot(t.head.getWorldPosition(new THREE.Vector3()), jack.pos.clone().add(new THREE.Vector3(0, 1.5, 0)), 90, '#ff3030', 0.7, WK.laserDamage); }
     if (!jack.dead && !jack.inSpace && dj < 160 && (t.capT -= dt) <= 0) { t.capT = WK.capsuleEvery; const cap = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 3, 8), new THREE.MeshLambertMaterial({ color: '#555a66' })); cap.position.copy(t.head.getWorldPosition(new THREE.Vector3())); scene.add(cap); wk.caps.push({ m: cap, to: [jack.pos.x + rand(-12, 12), jack.pos.z + rand(-12, 12)], t: 0 }); toast('⚠️ A CAPSULE! Crawlers are coming out!', 3); }
