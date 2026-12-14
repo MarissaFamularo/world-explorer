@@ -70,3 +70,10 @@ Earlier details: "And then comes baby unkhon" / "It's from kbs" / "Well it's not
 "Alright crew, we're picking up signals from 4547G. And that's bad news, because 4547G is the deadliest planet in the entire universe. Those scroll stalkers and evil stores else. So, the last planet ship we sent there, it didn't even crash. It was smashed to an oblivion. And no response. All of its gear and armor was destroyed. But for some reason they sent us to go there. But also, this is a risk. So, take this easy, pilots. Don't mess up, and let's go."
 Detail (the mission): "Who sent that? Who sent that? It was just a rock that hit the signal button. And then Jack says, what a waste of time."
 Detail (what it looks like): "It's time cracking. Alright, crew. So that means lava kites you could just, well, climb out of the ground. So we need to kill all of them. All of the evil Storyzillas and kaiju. So get to work before we DEAD."
+
+## 2026-12-13 — The thing 10 times the size of the sun
+"Alright girls, something's coming for every single planet, that's bad. And I think it's 10 times the size of the sun. So we're gonna need to improvise. We've sent every single reality we know of to attack. Cause this thing has reality jump sets installed. So, if we don't defeat it, we're all gonna be destroyed. So, this Ant made erasers and try to make tripods. If they reject us, we destroy them. Alright crew, get the battle, kill that thing, and we're good."
+Name: "The utra"
+Detail: "With its roar big a moth to shatter entire planet"
+Detail (looks): "Random" (Claude picked: giant dark purple monster, one huge eye, glowing red cracks, long arms, purple flash reality jumps)
+Ending: "And then jack gets sredded" / "Into paper"

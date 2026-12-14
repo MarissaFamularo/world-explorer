@@ -3,7 +3,7 @@
 // researches them back at camp, and builds better tech.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRI_ZONES as TZ, FIRE_MECHS as FM, WEATHER as WX, WALKING_HIVE as WH, COOPER as CP, VENTURE as VS, TITANIUM as TI, BABY_UNKHON as BU, PLANET_4547G as PG } from './patrick.js';
+import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRI_ZONES as TZ, FIRE_MECHS as FM, WEATHER as WX, WALKING_HIVE as WH, COOPER as CP, VENTURE as VS, TITANIUM as TI, BABY_UNKHON as BU, PLANET_4547G as PG, UTRA as UT } from './patrick.js';
 
 // ---------------------------------------------------------------- setup
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -4490,6 +4490,107 @@ function updateCooper(dt, time) {
   if (d < 14 && (cp.stompT -= dt) <= 0) { cp.stompT = 2; hurtJack(CP.stompDamage); roarShake = 0.6; boom(B.pos.clone().setY(B.pos.y + 1), 3); toast('💥 STOMP!', 1.2); }
 }
 
+// ---------------------------------------------------------------- THE UTRA (Patrick, Dec 13)
+const ut = { stage: 0, waitT: 0, g: null, hp: UT.health, spots: [[60, -700], [700, 200], [-560, 420]], spot: 0, roarT: 6, jumpT: 0, shotT: 3, rings: [], portals: [], ships: [], tris: [], msgT: 0, jumping: 0 };
+function makeUtra() {
+  const g = new THREE.Group(), body = new THREE.MeshLambertMaterial({ color: UT.color, emissive: '#12041a', flatShading: true }), crack = new THREE.MeshBasicMaterial({ color: UT.crackColor });
+  const core = new THREE.Mesh(new THREE.IcosahedronGeometry(120, 1), body); g.add(core);
+  for (let i = 0; i < 40; i++) { const c = new THREE.Mesh(new THREE.BoxGeometry(rand(3, 6), rand(30, 70), 3), crack); const v = new THREE.Vector3(rand(-1, 1), rand(-1, 1), rand(0.1, 1)).normalize(); c.position.copy(v.multiplyScalar(119)); c.lookAt(0, 0, 0); c.rotateZ(rand(0, 3)); g.add(c); }
+  const eye = new THREE.Mesh(new THREE.SphereGeometry(42, 20, 14), new THREE.MeshBasicMaterial({ color: UT.eyeColor })); eye.position.z = 95; g.add(eye);
+  const pupil = new THREE.Mesh(new THREE.SphereGeometry(18, 14, 10), new THREE.MeshBasicMaterial({ color: '#0a0008' })); pupil.position.z = 130; g.add(pupil);
+  g.userData.arms = [];
+  for (let i = 0; i < 8; i++) { const arm = new THREE.Group(); arm.rotation.z = i * Math.PI / 4; const seg = new THREE.Mesh(new THREE.ConeGeometry(22, 260, 7), body); seg.position.y = 210; arm.add(seg); const tip = new THREE.Mesh(new THREE.SphereGeometry(10, 8, 6), crack); tip.position.y = 340; arm.add(tip); g.add(arm); g.userData.arms.push(arm); }
+  g.visible = false; scene.add(g); return g;
+}
+{
+  // REALITY PORTALS: open them to bring ships from every reality
+  const bodies = ['station', 'moon', 'alien', 'aegis'].map(id => spaceBodies.find(b => b.id === id)).filter(Boolean);
+  for (const b of bodies) { const off = b.id === 'station' ? 22 : b.R * 0.35, x = b.x + off, z = b.z - off * 0.3, y = spaceGroundY(b, x, z);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(5, 0.8, 8, 24), new THREE.MeshBasicMaterial({ color: '#b04aff' })); ring.position.set(x, y + 6, z); ring.visible = false; scene.add(ring);
+    const fill = new THREE.Mesh(new THREE.CircleGeometry(4.4, 20), new THREE.MeshBasicMaterial({ color: '#7dffea', transparent: true, opacity: 0.35, side: THREE.DoubleSide })); ring.add(fill);
+    ut.portals.push({ ring, x, z, y, body: b.name, open: false }); }
+  // space tripods on the Moon. Will they team up?
+  const moon = spaceBodies.find(b => b.id === 'moon');
+  for (const [dx, dz, mood] of [[-40, 30, 'yes'], [30, 45, 'yes'], [10, -50, 'no']]) { const x = moon.x + dx, z = moon.z + dz, y = spaceGroundY(moon, x, z), g = new THREE.Group(), bodyM = new THREE.MeshLambertMaterial({ color: '#6a6a7a', flatShading: true }), dark = new THREE.MeshLambertMaterial({ color: '#2a2a33', flatShading: true });
+    const head = new THREE.Mesh(new THREE.SphereGeometry(4, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), bodyM); head.position.y = 20; const eyeM = new THREE.MeshBasicMaterial({ color: '#ff3030' }), eye = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), eyeM); eye.position.set(0, 19.8, 4.4); g.add(head, eye);
+    for (let i = 0; i < 3; i++) { const a = i * 2.1, leg = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, 22, 6), i % 2 ? bodyM : dark); leg.position.set(Math.cos(a) * 4, 10, Math.sin(a) * 4); leg.rotation.set(Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35); g.add(leg); }
+    g.position.set(x, y, z); g.visible = false; scene.add(g);
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 1, 6, 1, true), new THREE.MeshBasicMaterial({ color: '#ff3a3a', transparent: true, opacity: 0.9, depthWrite: false })); beam.visible = false; scene.add(beam);
+    ut.tris.push({ g, eyeM, beam, x, z, y, mood, state: 'wait', hp: 300, shotT: 2 }); }
+}
+function utPos() { const s2 = ut.spots[ut.spot]; return new THREE.Vector3(s2[0], SPACE_Y + 160, s2[1]); }
+function startUtra() {
+  if (ut.stage === 1 || ut.stage === 2) return; ut.stage = 1; ut.hp = UT.health; ut.spot = 0;
+  if (!ut.g) ut.g = makeUtra(); ut.g.visible = true; ut.g.position.copy(utPos()); ut.g.scale.setScalar(0.01);
+  for (const p of ut.portals) { p.open = false; p.ring.visible = true; } ut.ships.forEach(sh => scene.remove(sh.g)); ut.ships = [];
+  for (const t of ut.tris) { t.state = 'wait'; t.hp = 300; t.g.visible = true; t.g.rotation.set(0, 0, 0); t.g.position.y = t.y; t.eyeM.color.set('#ff3030'); }
+  if (!jack.inSpace) { jack.inSpace = true; jack.pos.set(8, SPACE_Y + 4, 8); jack.vel.set(0, 0, 0); }
+  // a little planet for it to SHATTER with its roar
+  const pl = new THREE.Mesh(new THREE.SphereGeometry(30, 16, 12), new THREE.MeshLambertMaterial({ color: '#3a8a6a', flatShading: true })); pl.position.copy(utPos()).add(new THREE.Vector3(160, -40, 220)); scene.add(pl); ut.victim = pl;
+  cine = { kind: 'utra', t: 0, step: -1 }; setCine(true, 'Alright crew... something is coming for EVERY SINGLE PLANET.');
+}
+function nearUtPortal() { if (ut.stage !== 2 || !jack.inSpace) return null; return ut.portals.find(p => !p.open && Math.hypot(jack.pos.x - p.x, jack.pos.z - p.z) < 8) || null; }
+function nearUtTri() { if (ut.stage !== 2 || !jack.inSpace) return null; return ut.tris.find(t => t.state === 'wait' && Math.hypot(jack.pos.x - t.x, jack.pos.z - t.z) < 12) || null; }
+function openUtPortal(p) {
+  p.open = true; p.ring.material.color.set('#7dffea'); flash(200);
+  const g = makePlanetShip(); g.scale.setScalar(0.25); g.position.set(p.x, p.y + 40, p.z); scene.add(g);
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(2, 2, 1, 8, 1, true), new THREE.MeshBasicMaterial({ color: '#7dffea', transparent: true, opacity: 0.8, depthWrite: false })); beam.visible = false; scene.add(beam);
+  ut.ships.push({ g, beam, a: rand(0, 6.3) });
+  toast(`🌀 A REALITY PORTAL opens on ${p.body}! A ship from another reality joins the battle! (${ut.portals.filter(p => p.open).length}/${ut.portals.length})`, 6);
+}
+function askUtTri(t) {
+  if (t.mood === 'yes') { t.state = 'friend'; t.eyeM.color.set('#3aa0ff'); toast('🔺 The space tripod TEAMS UP! It fires its lasers at THE UTRA.', 5); }
+  else { t.state = 'enemy'; t.eyeM.color.set('#ff0000'); vs.ammo = Math.max(vs.ammo, 8); toast('🔺 It REJECTS us! Then we destroy it. Your blaster has ANTIMATTER: fire!', 6); }
+}
+function hitUT(b) {
+  if (ut.stage !== 2 || !jack.inSpace) return false; const p = b.mesh.position;
+  for (const t of ut.tris) if (t.state === 'enemy' && Math.hypot(p.x - t.x, p.z - t.z) < 6 && p.y < t.y + 24) { if (b.anti) { t.hp -= b.dmg * 2; boom(p.clone(), 3); if (t.hp <= 0) { t.state = 'dead'; boom(new THREE.Vector3(t.x, t.y + 20, t.z), 8); t.g.rotation.z = 1.3; toast('⚛️ The tripod that rejected us is DESTROYED.', 4); } } else if (ut.msgT <= 0) { ut.msgT = 3; toast('Use ANTIMATTER on it!', 3); } return true; }
+  if (ut.g && p.distanceTo(ut.g.position) < 140) { ut.hp -= b.dmg * 0.2; boom(p.clone(), 3); return true; }
+  return false;
+}
+function updateUtra(dt, time) {
+  ut.msgT -= dt;
+  if (ut.stage === 0 && pg.stage === 3 && started && !cine) { ut.waitT += dt; if (ut.waitT > UT.arrivesAfter) startUtra(); }
+  if (!ut.g || !ut.g.visible) return;
+  const G = ut.g; G.userData.arms.forEach((a, i) => { a.rotation.x = Math.sin(time * 0.8 + i) * 0.25; }); G.rotation.z += dt * 0.05;
+  for (let i = ut.rings.length - 1; i >= 0; i--) { const r = ut.rings[i]; r.t += dt; const R = r.t * 160; r.m.scale.setScalar(R); r.m.material.opacity = Math.max(0, 0.8 - r.t * 0.12);
+    if (!r.hit && jack.inSpace && !jack.dead) { const d = Math.hypot(jack.pos.x - r.m.position.x, jack.pos.z - r.m.position.z), b = spaceBodyAt(jack.pos.x, jack.pos.z), gy = b ? spaceGroundY(b, jack.pos.x, jack.pos.z) : SPACE_Y; if (Math.abs(d - R) < 8) { r.hit = true; if (jack.pos.y < gy + 3) { hurtJack(UT.roarDamage); roarShake = 1; toast('💥 The ROAR shock wave hit you! JUMP over the next one!', 3); } } }
+    if (r.t > 7) { scene.remove(r.m); ut.rings.splice(i, 1); } }
+  if (cine && cine.kind === 'utra') {
+    const T = (cine.t += dt); G.scale.setScalar(Math.min(1, 0.01 + T / 6));
+    const lines = [[3, 'It is 10 TIMES THE SIZE OF THE SUN. It is called... THE UTRA.'], [7, 'Its ROAR is big enough to SHATTER AN ENTIRE PLANET.'], [12, 'It has REALITY JUMP installed. We have sent every single reality we know of to attack.'], [16.5, 'Open the REALITY PORTALS. Make the tripods on the Moon team up. If they reject us, we destroy them.'], [21, 'Alright crew. Get to the battle, kill that thing, and we are good.']];
+    for (const [at, txt] of lines) if (T >= at && cine.step < at) { cine.step = at; setCine(true, txt); }
+    if (T > 8 && ut.victim) { roarShake = 2; playRoar(1.5); flash(300); const v = ut.victim.position.clone(); for (let i = 0; i < 12; i++) boom(v.clone().add(new THREE.Vector3(rand(-30, 30), rand(-30, 30), rand(-30, 30))), 25); scene.remove(ut.victim); ut.victim = null; }
+    if (T > 25) { cine = null; setCine(false); ut.stage = 2; G.scale.setScalar(1); toast('🌀 Open the 4 REALITY PORTALS (station, Moon, alien planet, Station Aegis) and ask the Moon tripods to TEAM UP! Jump over the ROAR waves!', 10); }
+    return;
+  }
+  if (cine && cine.kind === 'utraend') {
+    const T = (cine.t += dt); G.scale.setScalar(Math.max(0.01, 1 - T / 8)); if (Math.random() < dt * 6) boom(G.position.clone().add(new THREE.Vector3(rand(-150, 150), rand(-150, 150), rand(-150, 150))), 40);
+    if (T > 4 && cine.step < 4) { cine.step = 4; setCine(true, 'Every reality fired at once... THE UTRA is breaking apart!'); }
+    if (T > 9 && cine.step < 9) { cine.step = 9; setCine(true, 'Every planet is safe. We are good...'); }
+    if (T > 12 && cine.step < 12) { cine.step = 12; setCine(true, 'But with its LAST ROAR... Jack gets SHREDDED INTO PAPER!'); playRoar(1.5); roarShake = 2; jack.group.visible = false;
+      ut.paper = []; for (let i = 0; i < 40; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(rand(0.4, 0.9), rand(0.5, 1.1)), new THREE.MeshBasicMaterial({ color: i % 4 ? '#f4f1e6' : '#dcd6c4', side: THREE.DoubleSide })); m.position.copy(jack.pos).add(new THREE.Vector3(0, 1.5, 0)); m.userData.v = new THREE.Vector3(rand(-6, 6), rand(2, 9), rand(-6, 6)); m.userData.s = new THREE.Vector3(rand(-6, 6), rand(-6, 6), rand(-6, 6)); scene.add(m); ut.paper.push(m); } }
+    if (ut.paper) for (const m of ut.paper) { m.position.addScaledVector(m.userData.v, dt); m.userData.v.y -= dt * 2; m.rotation.x += m.userData.s.x * dt; m.rotation.y += m.userData.s.y * dt; }
+    if (T > 16 && cine.step < 16) { cine.step = 16; setCine(true, 'TO BE CONTINUED...'); }
+    if (T > 20) { cine = null; setCine(false); G.visible = false; ut.stage = 3; jack.samples += 50; ut.ships.forEach(sh => sh.beam.visible = false); ut.tris.forEach(t => t.beam.visible = false); (ut.paper || []).forEach(m => scene.remove(m)); ut.paper = null; jack.group.visible = true; toast('🌀 THE UTRA IS DEFEATED! +50 samples. (Jack got put back together.)', 8); }
+    return;
+  }
+  if (ut.stage !== 2) return;
+  // REALITY JUMP
+  ut.jumpT += dt; if (ut.jumpT > UT.jumpEvery) { ut.jumpT = 0; ut.jumping = 1; flash(250); boom(G.position.clone(), 60); ut.spot = (ut.spot + 1) % ut.spots.length; toast('🌀 REALITY JUMP! The Utra blinked to another spot!', 3); }
+  const P = utPos(); G.position.lerp(P, ut.jumping ? 1 : dt); ut.jumping = 0; G.lookAt(jack.pos);
+  // ROAR shock wave
+  if ((ut.roarT -= dt) <= 0) { ut.roarT = UT.roarEvery; playRoar(1.3); roarShake = 1.2; const m = new THREE.Mesh(new THREE.TorusGeometry(1, 0.02, 6, 64), new THREE.MeshBasicMaterial({ color: '#ff5aff', transparent: true, opacity: 0.8 })); m.rotation.x = Math.PI / 2; m.position.set(G.position.x, jack.inSpace ? jack.pos.y + 1 : SPACE_Y, G.position.z); scene.add(m); ut.rings.push({ m, t: 0, hit: false }); toast('🦖 THE UTRA ROARS! A shock wave is coming: JUMP!', 3); }
+  if ((ut.shotT -= dt) <= 0 && jack.inSpace && !jack.dead) { ut.shotT = 2.5; enemyShot(G.position.clone(), jack.pos.clone().add(new THREE.Vector3(0, 1.5, 0)), 160, UT.crackColor, 2, 8); shots[shots.length - 1].space = true; }
+  let dps = 0;
+  for (const sh of ut.ships) { sh.a += dt * 0.2; const sp = G.position.clone().add(new THREE.Vector3(Math.sin(sh.a) * 380, -40, Math.cos(sh.a) * 380)); sh.g.position.lerp(sp, dt * 0.5); sh.g.lookAt(G.position); const on = (time + sh.a) % 2 < 1.3; sh.beam.visible = on; if (on) { beamBetween(sh.beam, sh.g.position, G.position); dps += UT.shipLaser * 1.5; } }
+  for (const t of ut.tris) { if (t.state === 'friend') { const on = (time * 1.3 + t.x) % 2 < 1.2; t.beam.visible = on; if (on) { beamBetween(t.beam, new THREE.Vector3(t.x, t.y + 20, t.z), G.position); dps += UT.tripodLaser * 1.6; } } else t.beam.visible = false;
+    if (t.state === 'enemy' && jack.inSpace && !jack.dead && (t.shotT -= dt) <= 0 && Math.hypot(jack.pos.x - t.x, jack.pos.z - t.z) < 150) { t.shotT = 1.8; enemyShot(new THREE.Vector3(t.x, t.y + 20, t.z), jack.pos.clone().add(new THREE.Vector3(0, 1.5, 0)), 90, '#ff3030', 0.7, 7); shots[shots.length - 1].space = true; } }
+  ut.hp -= dps * dt;
+  if (ut.hp <= 0) { ut.hp = 0; cine = { kind: 'utraend', t: 0, step: -1 }; setCine(true, 'All the realities hit THE UTRA at once!'); playRoar(1.5); roarShake = 2; }
+  else if (ut.msgT <= -8) { ut.msgT = 0; toast(`🌀 THE UTRA health: ${Math.round(ut.hp / UT.health * 100)}%`, 2.5); }
+}
+
 // ---------------------------------------------------------------- PLANET 4547G (Patrick, Dec 13)
 // Signal from 4547G. The last Planet Ship was smashed to oblivion. Lava kaiju climb out of the cracks, Skull Stalkers, evil Starzillas.
 // Kill them all, then find who sent the signal... it was just a ROCK on the signal button. "What a waste of time."
@@ -4916,6 +5017,8 @@ function hollowCamera() {
     camera.position.set(jack.pos.x - 12, jack.pos.y + 4, jack.pos.z - 12); camera.lookAt(jack.pos.x + 200, jack.pos.y + (cine.t < 8 ? 120 : 300), jack.pos.z + 200);
   } else if (cine.kind === 'coopermsg') {
     const o = cine.t * 0.1; camera.position.set(jack.pos.x + Math.sin(o) * 9, jack.pos.y + 4, jack.pos.z + Math.cos(o) * 9); camera.lookAt(jack.pos.x, jack.pos.y + 2.2, jack.pos.z);
+  } else if (cine.kind === 'utra' || cine.kind === 'utraend') {
+    const P = ut.g.position; if (cine.kind === 'utraend' && cine.t > 11.5) { camera.position.set(jack.pos.x + 9, jack.pos.y + 5, jack.pos.z + 9); camera.lookAt(jack.pos.x, jack.pos.y + 2, jack.pos.z); } else { camera.position.set(P.x * 0.15, SPACE_Y + 60, P.z * 0.15); camera.lookAt(P.x, P.y, P.z); }
   } else if (cine.kind === 'pgmsg') {
     const a = cine.t * 0.05; camera.position.set(PGB.x + Math.sin(a) * 260, SPACE_Y + 90, PGB.z + Math.cos(a) * 260); camera.lookAt(PGB.x, SPACE_Y, PGB.z);
   } else if (cine.kind === 'pgend') {
@@ -5712,6 +5815,8 @@ function action() {
   { const w = nearWreck47(); if (w) { readWreck47(w); return; } }
   { const b = nearBeacon(); if (b) { lightBeacon(b); return; } }
   if (nearPGButton()) { pgButton(); return; }
+  { const q = nearUtPortal(); if (q) { openUtPortal(q); return; } }
+  { const t = nearUtTri(); if (t) { askUtTri(t); return; } }
   { const t = nearBUTri(); if (t) { askTripod(t); return; } }
   if (nearTiBook()) { readTiBook(); return; }
   if (nearShatterdome()) { useShatterdome(); return; }
@@ -6098,6 +6203,7 @@ function updateBolts(dt) {
     if (!hit) hit = hitVenture(b);
     if (!hit) hit = hitBU(b);
     if (!hit) hit = hitPG(b);
+    if (!hit) hit = hitUT(b);
     if (!hit) hit = hitCooper(b);
     if (!hit) for (const t of tripods) if (!t.dead && b.mesh.position.distanceTo(t.headPos) < 7) { hit = true; damageTripod(t, b.dmg); }
     if (!hit) for (const c of crawlers) if (!c.dead && b.mesh.position.distanceTo(tmp.set(c.pos.x, c.pos.y + c.h * 0.5, c.pos.z)) < c.r + 1) { hit = true; damageCrawler(c, b.dmg); break; }
@@ -6135,6 +6241,8 @@ function updateHUD() {
     if (launching) { $('prompt').textContent = ''; } else {
     if (jack.inSea) p = seaPrompt();
     else if (nearOutpost() && !piloting && !riding && !rodeo) { const o = nearOutpost(); p = o.built ? `🏕️ ${o.name} Outpost · Press E (✋) for FAST TRAVEL 🗺️` : `Press E (✋) to build an OUTPOST here (${OUTP.buildCost} ore) 🏕️`; }
+    else if (nearUtPortal()) p = '🌀 Press E (✋) to open the REALITY PORTAL';
+    else if (nearUtTri()) p = '🔺 Press E (✋) to ask the space tripod to TEAM UP';
     else if (nearPGButton()) p = '📡 Press E (✋) to find out who sent the signal';
     else if (nearBeacon()) p = `⭐ Press E (✋) to turn on the ${nearBeacon().name} STAR BEACON`;
     else if (nearBUTri()) p = '🔺 Press E (✋) to ask the tripod to TEAM UP';
@@ -6186,6 +6294,7 @@ function updateHUD() {
     for (const c of chests) if (c.alive && Math.hypot(c.g.position.x - jack.pos.x, c.g.position.z - jack.pos.z) < 160) dot(c.g.position.x, c.g.position.z, '#ffd23f', 4);
   } else if (jack.inSpace) {
     for (const b of spaceBodies) dot(b.x, b.z, b.id === 'p4547g' ? '#ff3a3a' : b.color, 6);
+    if (ut.stage === 2) { dot(ut.g.position.x, ut.g.position.z, '#b04aff', 12); for (const q of ut.portals) if (!q.open) dot(q.x, q.z, '#7dffea', 5); for (const t of ut.tris) if (t.state === 'wait' || t.state === 'enemy') dot(t.x, t.z, '#ff6a3a', 4); }
     if (pg.stage === 2) for (const f of pg.foes) if (!f.dead && f.rise <= 0 && f.g.visible) dot(f.pos.x, f.pos.z, '#ff2a2a', 4);
     dot(manta.group.position.x, manta.group.position.z, '#b98cff', 5);
   } else {
@@ -6267,7 +6376,7 @@ function loop() {
     updateRaid(dt, time);
     updateShots(dt);
     updateSpace(dt, time);
-    updateWeather(dt, time); updateTitanium(dt); update47(dt); update47Cine(dt); updateBabyUnkhon(dt, time); updatePG(dt, time);
+    updateWeather(dt, time); updateTitanium(dt); update47(dt); update47Cine(dt); updateBabyUnkhon(dt, time); updatePG(dt, time); updateUtra(dt, time);
     updateMegaMission(dt, time);
     updateHive(dt, time);
     updateCooper(dt, time);
@@ -6316,6 +6425,7 @@ const SUMMONS = [
   ['🐙 THE WALKING HIVE comes out of the sea', () => null, () => { if (hive.state !== 'none' && hive.state !== 'done') return; hive.state = 'none'; summonHive(); }],
   ['📡 COOPER&#39;S MESSAGE (crashed Planet Ship)', () => null, () => { if (!cp.stage) cooperMessage(); }],
   ['📡 Go to the crashed Planet Ship', () => null, () => { if (!cp.stage) { cp.stage = 1; } jack.pos.set(cp.x + 90, heightAt(cp.x + 90, cp.z) + 2, cp.z); }],
+  ['🌀 THE UTRA arrives', () => null, () => startUtra()],
   ['💀 Go to PLANET 4547G (deadliest planet)', () => null, () => { if (pg.stage === 0 || pg.stage === 3) { pg.stage = 1; pg.rock.position.set(pg.bx, spaceGroundY(PGB, pg.bx, pg.bz) + 3.6, pg.bz); } jack.inSpace = true; jack.pos.set(PGB.x - 60, SPACE_Y + 20, PGB.z + 30); jack.vel.set(0, 0, 0); }],
   ['⭐ BABY UNKHON arrives (giant starfish)', () => null, () => startBabyUnkhon()],
   ['🌋 Go to PLANET 4547B (4547j)', () => null, () => { jack.inSpace = true; jack.pos.set(P47.x - 40, SPACE_Y + 20, P47.z + 40); jack.vel.set(0, 0, 0); }],
@@ -6380,7 +6490,7 @@ function saveGame() {
       babyEaten: baby.eaten, babyTamed: baby.tamed, soldiers: soldiers.length, armyMode, tamedTitans: titans.filter(t => t.tamed).length, aquarium: [...aquarium.caught],
       survivors: survivors.map(sv => sv.state === 'home' || sv.state === 'island' ? sv.state : 'hiding'),
       facts: FACTS.slice(0, factsKnown).map(f => [f.title, f.text]),
-      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, cooper: cp.stage, titanium: [tis.have, tis.book], k47: [...k47.found], babyUnkhon: bu.stage === 3, p4547g: pg.stage === 3, venture: vs.stage === 3, hiveDone: hive.state === 'done', fireMech: fm.stage, mega: [mm.stage, [...mm.have]], myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
+      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, cooper: cp.stage, titanium: [tis.have, tis.book], k47: [...k47.found], babyUnkhon: bu.stage === 3, p4547g: pg.stage === 3, utra: ut.stage === 3, venture: vs.stage === 3, hiveDone: hive.state === 'done', fireMech: fm.stage, mega: [mm.stage, [...mm.have]], myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (e) { /* saving isn't allowed here; the game still works */ }
@@ -6416,6 +6526,7 @@ function applySave(d) {
   if (d.cooper) cooperLoad(d.cooper);
   if (d.k47) load47(d.k47);
   if (d.babyUnkhon) { bu.stage = 3; bu.waitT = 0; }
+  if (d.utra) ut.stage = 3;
   if (d.p4547g) { pg.stage = 3; pg.rock.position.x = pg.bx + 2.5; }
   if (d.titanium) { if (d.titanium[0]) wearTitanium(); if (d.titanium[1]) { tis.book = true; tis.bookOnly.visible = false; } }
   if (d.venture) vs.stage = 3;

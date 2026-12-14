@@ -258,3 +258,9 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - 30s after Baby Unkhon: signal cine from 4547G, "deadliest planet in the universe", last Planet Ship smashed to oblivion. New dark cracked lava planet in space (red radar dot); Creative button too.
 - Waves: 4 Skull Stalkers, then 3 lava kaiju climb out of the cracks, then 2 evil Starzillas. Numbers: PLANET_4547G in patrick.js.
 - All dead: E at the red signal button. It was just a ROCK on the button. JACK: "What a waste of time." +25 samples.
+
+## The Utra (Dec 13)
+- 30s after Planet 4547G: THE UTRA comes for every planet (looks picked by Claude, Patrick said "Random"): giant dark purple body, one huge yellow eye, glowing red cracks, 8 long arms. Its roar shatters a planet in the opening scene.
+- Fight in space: ROAR shock-wave rings every 12s (jump over them), red shots, REALITY JUMP to a new spot every 22s.
+- Win: open 4 REALITY PORTALS (station, Moon, alien planet, Station Aegis) to bring ships from other realities; ask the 3 space tripods on the Moon to team up (one rejects us: antimatter).
+- Ending: The Utra breaks apart, but its last roar shreds Jack into paper. TO BE CONTINUED. Numbers: UTRA in patrick.js. Creative button.

@@ -422,3 +422,18 @@ export const PLANET_4547G = {
   arrivesAfter: 30,   // seconds after Baby Unkhon is beaten
   // they come in WAVES: first Skull Stalkers, then lava kaiju climb out, then evil Starzillas
 };
+
+// THE UTRA (Patrick, Dec 13): "something's coming for every single planet... 10 times the size of the sun... reality jump...
+// its roar is big enough to shatter an entire planet". Looks: Patrick said "Random", so Claude picked them. Change anything!
+export const UTRA = {
+  color: '#3a1450',        // dark purple
+  crackColor: '#ff2a3a',   // glowing red cracks
+  eyeColor: '#ffe36a',
+  health: 9000,
+  roarEvery: 12,           // seconds between planet-shattering ROARS (a shock wave: jump over it!)
+  roarDamage: 15,
+  jumpEvery: 22,           // seconds between REALITY JUMPS
+  shipLaser: 30,           // damage per second from each allied reality ship
+  tripodLaser: 15,
+  arrivesAfter: 30,        // seconds after Planet 4547G
+};
