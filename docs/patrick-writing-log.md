@@ -90,3 +90,4 @@ Detail (how): "Hey, it's me. It's serious. Store this. Storeless. What are the t
 Detail (who powers the portal): "Someone else powers it it’s hardin"
 Detail: "And these tripods are so deadly"
 Detail: "Wait the tripods are like the last one there legs are" / "Yhea" (legs bend and step like the Tri Zone tripods)
+More (Dec 14): "All right, team. We've been designing these anti-tripod airstrikes that carry 5 nukes, but they can't pick the shield. They're great for destroying crawlers, but we have no army for that. So that means we could just use a link on these guys. But I'm not sure that'll work out, because exactly when we unlink, it goes evil again. So Sneeve will just power down the shields, destroy it, or get to the portal immediately. This is Emergency Broadcast from 8272. Everybody get to the portal. The portal is ready. Now, don't stay on the surface. Tripods are spawning. Get here now. Coordinates are Z2778 and XYY7."

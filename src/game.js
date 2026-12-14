@@ -4512,6 +4512,7 @@ function makeWkCrawler(x, z) {
 function startWaking() {
   if (wk.stage === 1 || wk.stage === 2 || wk.stage === 3) return; wk.stage = 1;
   if (jack.inSpace) jack.inSpace = false; jack.pos.set(20, heightAt(20, 60) + 2, 60); jack.vel.set(0, 0, 0);
+  wk.broadcast = false; wk.bT = 0; wk.airT = 12; wk.spawnT = 30;
   wk.tris.forEach(t => { tzHideIK(t); scene.remove(t.g); }); wk.crawlers.forEach(c => scene.remove(c.g)); wk.tris = []; wk.crawlers = [];
   for (let i = 0; i < WK.tripods; i++) { const t = makeSharpTri(), a = i * 2.1 + 0.5, x = Math.cos(a) * 170, z = Math.sin(a) * 170; t.pos.set(x, heightAt(x, z), z); wk.tris.push(t); }
   if (!wk.portal) { const g = new THREE.Group(), y = heightAt(wk.px, wk.pz), ringM = new THREE.MeshLambertMaterial({ color: '#3a3a44', flatShading: true });
@@ -4532,7 +4533,7 @@ function hitWK(b) {
       return true; } }
   return false;
 }
-function nearWKPortal() { return wk.stage === 2 && !jack.inSpace && wk.tris.every(t => t.dead) && Math.hypot(jack.pos.x - wk.px, jack.pos.z - wk.pz) < 14; }
+function nearWKPortal() { return wk.stage === 2 && !jack.inSpace && (wk.broadcast || wk.tris.every(t => t.dead)) && Math.hypot(jack.pos.x - wk.px, jack.pos.z - wk.pz) < 14; }
 function updateWaking(dt, time) {
   wk.msgT -= dt;
   if (wk.stage === 0 && es.stage === 3 && started && !cine) { wk.waitT += dt; if (wk.waitT > WK.arrivesAfter) startWaking(); }
@@ -4546,6 +4547,21 @@ function updateWaking(dt, time) {
     if (T > 11 && cine.step < 11) { cine.step = 11; setCine(true, 'TO BE CONTINUED...'); }
     if (T > 15) { cine = null; setCine(false); wk.stage = 3; jack.samples += 30; toast('🌀 HARDIN powered the PORTAL! +30 samples.', 8); } return; }
   if (wk.stage !== 2) return;
+  // ANTI-TRIPOD AIRSTRIKES: 5 nukes. Great on crawlers, but they can't get through a shield.
+  wk.airT = (wk.airT ?? 12) - dt;
+  if (wk.airT <= 0 && wk.crawlers.length) { wk.airT = 20; let bounced = false;
+    const spots = wk.crawlers.slice(0, 5).map(c => [c.pos.x, c.pos.z]); while (spots.length < 5) spots.push([jack.pos.x + rand(-40, 40), jack.pos.z + rand(-40, 40)]);
+    spots.forEach(([x, z], i) => setTimeout(() => { const y = heightAt(x, z); boom(new THREE.Vector3(x, y + 2, z), 12); roarShake = Math.max(roarShake, 0.6);
+      for (const c of wk.crawlers) if (!c.dead && Math.hypot(c.pos.x - x, c.pos.z - z) < 12) { c.dead = true; scene.remove(c.g); }
+      for (const t of wk.tris) if (!t.dead && t.shieldHits > 0 && Math.hypot(t.pos.x - x, t.pos.z - z) < 25) bounced = true; }, i * 350));
+    flash(150); toast('✈️ ANTI-TRIPOD AIRSTRIKE! 5 NUKES on the crawlers!', 4);
+    setTimeout(() => { if (bounced) toast('🛡️ The airstrike bounced off a tripod shield. Only the SHIELD CANNON can get through.', 4); }, 2000); }
+  // EMERGENCY BROADCAST FROM 8272: the portal is ready, and tripods keep spawning
+  wk.bT = (wk.bT || 0) + dt;
+  if (!wk.broadcast && wk.bT > 40) { wk.broadcast = true; playSiren && playSiren();
+    const msgs = ['📻 EMERGENCY BROADCAST FROM 8272: Everybody get to the PORTAL. The portal is READY.', '📻 Don&#39;t stay on the surface. TRIPODS ARE SPAWNING. Get here NOW.'.replace(/&#39;/g, '’'), `📻 Coordinates: X ${wk.px}, Z ${wk.pz} (the purple dot on the radar).`];
+    msgs.forEach((m, i) => setTimeout(() => toast(m, 5), i * 5200)); }
+  if (wk.broadcast && (wk.spawnT = (wk.spawnT ?? 30) - dt) <= 0 && wk.tris.filter(t => !t.dead).length < 5) { wk.spawnT = 35; const [x, z] = randLand(120), t = makeSharpTri(); t.pos.set(x, heightAt(x, z), z); wk.tris.push(t); toast('🔺 Another TRIPOD is spawning!', 3); }
   for (const t of wk.tris) {
     if (t.dead) { t.deadT += dt; t.g.position.y -= dt * 6; t.g.rotation.z = Math.min(1.3, t.deadT); if (t.deadT > 6) t.g.visible = false; continue; }
     if (!t.goal || Math.hypot(t.goal[0] - t.pos.x, t.goal[1] - t.pos.z) < 10) t.goal = Math.hypot(jack.pos.x - t.pos.x, jack.pos.z - t.pos.z) < 160 ? [jack.pos.x, jack.pos.z] : randLand(80);
