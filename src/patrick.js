@@ -514,3 +514,9 @@ export const SCATTERED = {
   ringAt: [40, 120, -230],        // where it floats, from the moon's middle
   ringAfter: 6,                   // seconds after 7278 wakes up
 };
+
+// THE JAMES McCULLEN (Patrick, Dec 16): a portal opens for 0.3 seconds, the ship goes down, escape pods launch, pod 0.1 lands with YOUNG COOPER (23).
+export const JAMES_McCULLEN = {
+  arrivesAfter: 20,        // seconds after Jack sees the ring world
+  cooperShirt: '#3a5a8a',  // young Cooper's flight suit
+};
