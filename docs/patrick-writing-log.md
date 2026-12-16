@@ -148,3 +148,11 @@ Detail (names): "But the malice is in kbs" (not found in KBS files) / "Well the 
 Detail (bad company): "The destroyers" (THE DESTROYERS)
 More: "Could you make this also when you head down to a planet? You need a rocket because you have to enter its atmosphere, and it shows it with an awesome effect. Like it shows the orange and the plasma like burning off as you enter the atmosphere. Also, there's atmosphere titans that are pretty annoying. They're small, but they come in like thousands. There's only one herd on the entire planet. So just be careful when you're walking around. Those things could jump scare you anyway."
 Detail: "They are not allways there" (herd shows up only sometimes)
+
+## 2026-12-16 — Black hole planet
+Next, every reality has a portal open under every living thing. Teleports them all to the same reality, a planet under a black hole. Black hole's pulling the planet in. Well, also there's some machines around the other realities that can make portals. If we use those things to our advantage, we might just be able to, well, destroy the black hole, but there's a 0.0.0.1% chance we can do that. So, this doesn't work, then we're all cooked.
+Detail (how the machines destroy it): "They don’t every one goes blind on the raider and they are in a wormhole going so fast it’s bending time"
+
+## 2026-12-16 — Doomsday Has Begun
+And for the next update, it's called Doomsday Has Begun. Where the sky turns green, the sun turns green, the fan turns green. Then a laser from the other side of the galaxy is shooting faster than light at Earth and all the other planets. If that thing were to hit anything, it would destroy the universe. So, they need to stop it somehow. But there's almost a 0.1% chance that we can make it. Right?
+Detail (how they stop it): "The tripods put three distinctesn aside to save the universe"

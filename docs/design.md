@@ -337,3 +337,14 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - ATMOSPHERE ENTRY: walking or flying from open space onto a world with air plays a rocket entry: the rocket drops from high above with an orange heat shield, plasma streaks, orange screen glow and shaking, then lands. Journal page: Entering an atmosphere.
 - ATMOSPHERE TITANS: they are not always there (50% chance each time Jack arrives). One herd of 1000 small titans on each world with air (coloured like that world's sky, darker). They graze; if Jack gets within 35, they JUMP SCARE him (roar, shake), swarm him for 7 s with small bites, then run off. 6 shots into the herd scares it away. Settings: ATMO_TITANS in patrick.js.
 - Names (Patrick): Jack's side = THE REBELLION; the bad company = THE DESTROYERS (instead of Titanfall's names).
+
+## THE BLACK HOLE (Patrick, Dec 16)
+- 25 s after young Cooper joins, a PORTAL opens under every living thing (Jack, Cooper, 7278, everyone). They all fall into the same reality: THE PLANET UNDER THE BLACK HOLE (space body `bhplanet`, x 60, z 740).
+- The black hole fills the sky: black ball, spinning disk of hot gas, glowing bent-light ring. Rocks get pulled up off the ground into it.
+- PULL meter rises; at 100% the planet is yanked closer (shake, damage) and drops back to 60%.
+- 3 PORTAL MACHINES from other realities (purple dots on the radar). Press E at each; each fires a beam at the black hole.
+- 0.0.0.1% chance: it does NOT destroy the black hole. A WORMHOLE opens, everyone goes BLIND on the radar (NO SIGNAL), and they go so fast it BENDS TIME (the outside year races ahead). TO BE CONTINUED.
+- Journal: Black holes; Bending time. Numbers in patrick.js BLACK_HOLE.
+
+## NEXT: DOOMSDAY HAS BEGUN (Patrick, Dec 16, not built yet)
+- Sky, sun and everything turn green. A laser from the other side of the galaxy, faster than light, aimed at Earth and the other planets; if it hits, it destroys the universe. About 0.1% chance. The tripods put their differences aside and team up to stop it.

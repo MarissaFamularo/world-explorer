@@ -3,7 +3,7 @@
 // researches them back at camp, and builds better tech.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRIPOD_PRISON as TPR, MARTIAN_RESCUE as MRS, PHOBOS as PHO, PANDORA as PAN, SCATTERED as SC7, JAMES_McCULLEN as JMC, ATMOSPHERES as ATMO, ATMO_TITANS as ATT, TRI_ZONES as TZ, FIRE_MECHS as FM, WEATHER as WX, WALKING_HIVE as WH, COOPER as CP, VENTURE as VS, TITANIUM as TI, BABY_UNKHON as BU, PLANET_4547G as PG, UTRA as UT, EVIL_STARZILLA as ES, WAKING as WK } from './patrick.js';
+import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRIPOD_PRISON as TPR, MARTIAN_RESCUE as MRS, PHOBOS as PHO, PANDORA as PAN, SCATTERED as SC7, JAMES_McCULLEN as JMC, ATMOSPHERES as ATMO, ATMO_TITANS as ATT, BLACK_HOLE as BHC, TRI_ZONES as TZ, FIRE_MECHS as FM, WEATHER as WX, WALKING_HIVE as WH, COOPER as CP, VENTURE as VS, TITANIUM as TI, BABY_UNKHON as BU, PLANET_4547G as PG, UTRA as UT, EVIL_STARZILLA as ES, WAKING as WK } from './patrick.js';
 
 // ---------------------------------------------------------------- setup
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -1332,6 +1332,9 @@ spaceBodies.push({ id: 'scmoon', name: 'THE MOON IN THE OTHER REALITY', emoji: '
 // PHOBOS (Patrick): a lumpy grey moon of the new world 4548b
 spaceBodies.push({ id: 'phobos', name: 'PHOBOS', emoji: '🌑', x: -520, z: 180, R: 110, k: 0.4, g: SPC.moonGravity, color: '#7a6a5a',
   fact: '<b>Phobos</b> is a small, lumpy moon with a giant crater called <b>Stickney</b>. Its gravity is so weak that a strong jump could almost throw you into space.' });
+// THE BLACK HOLE PLANET (Patrick, Dec 16): dark purple rock under a black hole
+spaceBodies.push({ id: 'bhplanet', name: 'THE PLANET UNDER THE BLACK HOLE', emoji: '🕳️', x: 60, z: 740, R: 130, k: 0.35, g: 1, color: '#3a2a4a',
+  fact: 'This planet is being pulled toward a <b>black hole</b>. Close to a black hole, gravity pulls much harder on the side nearer to it, so things get stretched. Scientists call it <b>tidal force</b>.' });
 for (const b of spaceBodies) b.cy = SPACE_Y - b.k * b.R; // sphere center, so the top is at SPACE_Y
 function spaceBodyAt(x, z) { return spaceBodies.find(b => Math.hypot(x - b.x, z - b.z) < b.R) || null; }
 function spaceGroundY(b, x, z) { const d = Math.hypot(x - b.x, z - b.z); return b.cy + b.k * Math.sqrt(Math.max(0, b.R * b.R - d * d)); }
@@ -5023,9 +5026,9 @@ function updateScattered(dt, time) {
     if (T >= 9.5 && cine.step < 9.5) { cine.step = 9.5; setCine(true, '7278 wakes up. Its visor glows. It will protect Jack.'); }
     if (T > 13.5) { cine = null; setCine(false); sc.stage = 3; sc.ringT = SC7.ringAfter; sc.mech.arms.forEach(a => a.rotation.x = 0); jack.samples += 25; toast('🤖 Jack found the rare mech 7278! It follows Jack. +25 samples. TO BE CONTINUED...', 9); }
     return; }
-  if (sc.stage >= 3 && sc.mech && jack.inSpace && Math.hypot(jack.pos.x - SCB.x, jack.pos.z - SCB.z) < SCB.R + 40) { const M = sc.mech, dx = jack.pos.x - M.pos.x, dz = jack.pos.z - M.pos.z, d = Math.hypot(dx, dz) || 1;
+  if (sc.stage >= 3 && sc.mech && jack.inSpace && Math.hypot(jack.pos.x - followB().x, jack.pos.z - followB().z) < followB().R + 40) { const M = sc.mech, dx = jack.pos.x - M.pos.x, dz = jack.pos.z - M.pos.z, d = Math.hypot(dx, dz) || 1;
     if (d > 16) { const sp = Math.min(9, d - 15); M.pos.x += dx / d * sp * dt; M.pos.z += dz / d * sp * dt; M.walk += dt * sp * 0.35; } M.g.rotation.y = Math.atan2(dx, dz);
-    M.pos.y = spaceGroundY(SCB, M.pos.x, M.pos.z); M.legs.forEach((l, i) => l.rotation.x = Math.sin(M.walk + i * Math.PI) * 0.4); M.arms.forEach((a, i) => a.rotation.x = -Math.sin(M.walk + i * Math.PI) * 0.25); }
+    M.pos.y = spaceGroundY(followB(), M.pos.x, M.pos.z); M.legs.forEach((l, i) => l.rotation.x = Math.sin(M.walk + i * Math.PI) * 0.4); M.arms.forEach((a, i) => a.rotation.x = -Math.sin(M.walk + i * Math.PI) * 0.25); }
 }
 
 // ---------------------------------------------------------------- THE JAMES McCULLEN (Patrick, Dec 16)
@@ -5074,8 +5077,8 @@ function updateJM(dt, time) {
     if (T >= 13.5 && cine.step < 13.5) { cine.step = 13.5; setCine(true, 'TO BE CONTINUED...'); }
     if (T > 17) { cine = null; setCine(false); jm.stage = 3; jack.samples += 25; toast('🧑‍🚀 YOUNG COOPER (23) is with Jack and 7278 now. +25 samples. TO BE CONTINUED...', 9); }
     return; }
-  if (jm.stage === 3 && jm.cooper && jack.inSpace && Math.hypot(jack.pos.x - SCB.x, jack.pos.z - SCB.z) < SCB.R + 40) { const c = jm.cooper, p = c.g.position, dx = jack.pos.x - p.x, dz = jack.pos.z - p.z, d = Math.hypot(dx, dz) || 1;
-    if (d > 5) { const sp = Math.min(7, d - 4); p.x += dx / d * sp * dt; p.z += dz / d * sp * dt; c.walk += dt * sp * 2; c.arms.forEach((a, i) => a.rotation.x = Math.sin(c.walk + i * Math.PI) * 0.6); } c.g.rotation.y = Math.atan2(dx, dz); p.y = spaceGroundY(SCB, p.x, p.z); }
+  if (jm.stage === 3 && jm.cooper && jack.inSpace && Math.hypot(jack.pos.x - followB().x, jack.pos.z - followB().z) < followB().R + 40) { const c = jm.cooper, p = c.g.position, dx = jack.pos.x - p.x, dz = jack.pos.z - p.z, d = Math.hypot(dx, dz) || 1;
+    if (d > 5) { const sp = Math.min(7, d - 4); p.x += dx / d * sp * dt; p.z += dz / d * sp * dt; c.walk += dt * sp * 2; c.arms.forEach((a, i) => a.rotation.x = Math.sin(c.walk + i * Math.PI) * 0.6); } c.g.rotation.y = Math.atan2(dx, dz); p.y = spaceGroundY(followB(), p.x, p.z); }
 }
 
 // ---------------------------------------------------------------- ATMOSPHERE ENTRY + ATMOSPHERE TITANS (Patrick, Dec 16)
@@ -5134,6 +5137,115 @@ function updateAtmosphere(dt, time) {
 function hitAtmo(b) { const here = jack.inSpace ? spaceBodyAt(jack.pos.x, jack.pos.z) : null, h = here && ent.herds[here.id]; if (!h || !h.mesh.visible) return false; const p = b.mesh.position;
   if (Math.hypot(p.x - h.cx, p.z - h.cz) < ATT.herdSize && Math.abs(p.y - spaceGroundY(here, p.x, p.z)) < 4) { boom(p.clone(), 3); if (h.mode !== 'flee') { h.hits = (h.hits || 0) + 1; if (h.hits >= ATT.shotsToScare) { h.hits = 0; h.mode = 'flee'; h.t = 0; h.dir = Math.atan2(h.cz - jack.pos.z, h.cx - jack.pos.x); toast('💨 The herd RUNS AWAY!', 2.5); jack.samples += 2; } } return true; }
   return false; }
+
+// ---------------------------------------------------------------- THE BLACK HOLE (Patrick, Dec 16)
+// "Every reality has a portal open under every living thing. Teleports them all to the same reality, a planet under a black hole. Black hole's pulling the planet in.
+//  There's some machines around the other realities that can make portals... we might just be able to destroy the black hole, but there's a 0.0.0.1% chance."
+// "They don't. Everyone goes blind on the radar and they are in a wormhole going so fast it's bending time."
+const BHP = spaceBodies.find(b => b.id === 'bhplanet');
+const bh = { stage: 0, waitT: -1, built: false, hole: null, disk: null, halo: null, rocks: [], machines: [], people: [], portals: [], pull: 0, blind: false, tunnel: null, meter: null, on: 0 };
+function followB() { return bh.stage >= 2 ? BHP : SCB; }
+function bhGY(x, z) { return spaceGroundY(BHP, x, z); }
+function buildBlackHole() {
+  if (bh.built) return; bh.built = true; const B = BHP, C = new THREE.Vector3(B.x, SPACE_Y + 480, B.z - 520), g = new THREE.Group(); g.position.copy(C); scene.add(g); bh.hole = g; bh.C = C;
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(BHC.holeSize, 32, 20), new THREE.MeshBasicMaterial({ color: '#000000', fog: false })));
+  // the disk of hot gas (white-hot inside, orange, then dark red outside)
+  const cv = document.createElement('canvas'); cv.width = cv.height = 256; const x = cv.getContext('2d'), gr = x.createRadialGradient(128, 128, 40, 128, 128, 128);
+  gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.38, '#fff6d8'); gr.addColorStop(0.5, '#ffd27a'); gr.addColorStop(0.7, BHC.diskColor); gr.addColorStop(0.9, '#8a2a10'); gr.addColorStop(1, 'rgba(60,10,0,0)');
+  x.fillStyle = gr; x.fillRect(0, 0, 256, 256); for (let i = 0; i < 300; i++) { x.fillStyle = `rgba(255,255,255,${Math.random() * 0.25})`; const a = Math.random() * 6.3, r = 50 + Math.random() * 75; x.fillRect(128 + Math.cos(a) * r, 128 + Math.sin(a) * r, 6, 1.5); }
+  const tex = new THREE.CanvasTexture(cv), diskM = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide, transparent: true, depthWrite: false, fog: false });
+  const disk = new THREE.Mesh(new THREE.CircleGeometry(BHC.holeSize * 3.2, 64), diskM); disk.rotation.x = Math.PI / 2 - 0.22; g.add(disk); bh.disk = disk;
+  // the bent light: the far side of the disk shows up as a glowing ring around the ball
+  const halo = new THREE.Mesh(new THREE.RingGeometry(BHC.holeSize * 1.02, BHC.holeSize * 1.5, 64), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide })); g.add(halo); bh.halo = halo;
+  const ph = new THREE.Mesh(new THREE.TorusGeometry(BHC.holeSize * 1.01, 1.6, 6, 64), new THREE.MeshBasicMaterial({ color: '#fff2c8', fog: false })); halo.add(ph);
+  // rocks on the ground, and rocks being pulled up into the sky
+  const rockM = new THREE.MeshLambertMaterial({ color: '#4a3a58', flatShading: true });
+  for (let i = 0; i < 35; i++) { const a = rand(0, 6.3), r = rand(15, B.R - 10), px = B.x + Math.cos(a) * r, pz = B.z + Math.sin(a) * r, m = new THREE.Mesh(new THREE.DodecahedronGeometry(rand(1, 4), 0), rockM); m.position.set(px, bhGY(px, pz) + 0.6, pz); scene.add(m); }
+  for (let i = 0; i < 40; i++) { const m = new THREE.Mesh(new THREE.DodecahedronGeometry(rand(0.6, 2.2), 0), rockM); scene.add(m); bh.rocks.push({ m, t: rand(0, 1), a: rand(0, 6.3), r: rand(10, B.R - 10) }); }
+  // the PORTAL MACHINES from the other realities
+  const frameM = new THREE.MeshLambertMaterial({ color: '#6a7078', flatShading: true }), conM = new THREE.MeshLambertMaterial({ color: '#2a2e36', flatShading: true });
+  for (let i = 0; i < BHC.machines; i++) { const a = i / BHC.machines * Math.PI * 2 + 0.5, px = B.x + Math.cos(a) * 75, pz = B.z + Math.sin(a) * 75, py = bhGY(px, pz), m = new THREE.Group();
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(7, 8, 2, 8), frameM); base.position.y = 1; m.add(base);
+    for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(1.5, 14, 1.5), frameM); p.position.set(sx * 6.5, 8, 0); m.add(p); }
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(5.5, 0.8, 8, 24), new THREE.MeshBasicMaterial({ color: '#5a5a66' })); ring.position.y = 9; m.add(ring);
+    const core = new THREE.Mesh(new THREE.CircleGeometry(5, 24), new THREE.MeshBasicMaterial({ color: '#c06aff', transparent: true, opacity: 0, side: THREE.DoubleSide })); ring.add(core);
+    const con = new THREE.Mesh(new THREE.BoxGeometry(3, 2.5, 2), conM); con.position.set(0, 3.2, 7); m.add(con);
+    m.position.set(px, py, pz); m.lookAt(C.x, py, C.z); scene.add(m); bh.machines.push({ g: m, ring, core, on: false, x: px, z: pz, beam: null }); }
+  // the PULL meter
+  const d = document.createElement('div'); Object.assign(d.style, { position: 'fixed', top: '64px', left: '50%', transform: 'translateX(-50%)', padding: '4px 12px', background: 'rgba(0,0,0,0.6)', color: '#ffb36a', font: 'bold 15px sans-serif', borderRadius: '8px', display: 'none', zIndex: 20 }); document.body.appendChild(d); bh.meter = d;
+}
+function startBlackHole() {
+  buildBlackHole(); bh.stage = 1; bh.pull = 0; jack.vel.set(0, 0, 0);
+  const ringM = new THREE.MeshBasicMaterial({ color: '#c06aff', side: THREE.DoubleSide, transparent: true, opacity: 0.9 }), spots = [jack.pos.clone()];
+  if (jm.cooper) spots.push(jm.cooper.g.position.clone()); if (sc.mech) spots.push(sc.mech.pos.clone());
+  for (let i = 0; i < 14; i++) { const a = rand(0, 6.3), r = rand(10, 60); spots.push(new THREE.Vector3(jack.pos.x + Math.cos(a) * r, 0, jack.pos.z + Math.sin(a) * r)); }
+  for (const p of spots) { const b = jack.inSpace ? spaceBodyAt(p.x, p.z) : null, y = b ? spaceGroundY(b, p.x, p.z) : (jack.inSpace ? p.y : heightAt(p.x, p.z)); const m = new THREE.Mesh(new THREE.RingGeometry(1.5, 3, 24), ringM); m.rotation.x = -Math.PI / 2; m.position.set(p.x, y + 0.15, p.z); m.scale.setScalar(0.01); scene.add(m); bh.portals.push(m); }
+  cine = { kind: 'bhport', t: 0, step: -1 }; setCine(true, 'Then, in EVERY reality, a PORTAL opens under every living thing...');
+}
+function bhLand() { // everyone falls through into the same reality
+  const B = BHP, lx = B.x + 20, lz = B.z + 60; jack.inSpace = true; jack.pos.set(lx, bhGY(lx, lz) + 1.5, lz); jack.vel.set(0, 0, 0);
+  if (jm.cooper) { const p = jm.cooper.g.position; p.set(lx + 4, bhGY(lx + 4, lz + 3), lz + 3); }
+  if (sc.mech) { sc.mech.pos.set(lx - 14, bhGY(lx - 14, lz + 6), lz + 6); }
+  const shirts = ['#c84a3a', '#3a8a4a', '#d8a83a', '#6a4ab8', '#3a7ac8', '#8a8a8a'];
+  for (let i = 0; i < BHC.people; i++) { const mart = i % 4 === 3, c = mart ? makeMartian() : makePerson(shirts[i % shirts.length]), a = rand(0, 6.3), r = rand(8, 30), px = lx + Math.cos(a) * r, pz = lz + Math.sin(a) * r;
+    c.g.position.set(px, bhGY(px, pz), pz); c.g.rotation.y = rand(0, 6.3); scene.add(c.g); bh.people.push({ ...c, home: new THREE.Vector3(px, 0, pz), walk: rand(0, 6), tx: px, tz: pz }); }
+  bh.portals.forEach(m => scene.remove(m)); bh.portals = [];
+}
+function nearBHMachine() { if (bh.stage !== 2 || cine || !jack.inSpace) return null; return bh.machines.find(m => !m.on && Math.hypot(jack.pos.x - m.x, jack.pos.z - m.z) < 13) || null; }
+function useBHMachine(m) { cine = { kind: 'bhmach', t: 0, step: -1, m }; setCine(true, 'Jack switches on a PORTAL MACHINE from another reality...'); }
+function bhTunnel() {
+  if (bh.tunnel) return bh.tunnel; const g = new THREE.Group(), cols = ['#6a3aff', '#3ac8ff', '#c06aff', '#ffffff'];
+  for (let i = 0; i < 70; i++) { const m = new THREE.Mesh(new THREE.TorusGeometry(16 + Math.sin(i * 0.4) * 3, 0.5 + (i % 3) * 0.3, 6, 28), new THREE.MeshBasicMaterial({ color: cols[i % 4], fog: false, transparent: true, opacity: 0.8 })); m.position.set(Math.sin(i * 0.25) * 6, Math.cos(i * 0.18) * 5, -i * 12); g.add(m); }
+  for (let i = 0; i < 160; i++) { const a = rand(0, 6.3), r = rand(10, 15), m = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.15, rand(6, 20)), new THREE.MeshBasicMaterial({ color: '#e8f4ff', fog: false })); m.position.set(Math.cos(a) * r, Math.sin(a) * r, -rand(0, 840)); g.add(m); }
+  g.position.set(BHP.x, SPACE_Y + 3000, BHP.z); g.visible = false; scene.add(g); bh.tunnel = g; return g;
+}
+function bhFacts(which) {
+  if (which === 'hole' && !seenDeep.has('blackhole')) { seenDeep.add('blackhole'); FACTS.push({ title: '🕳️ Black holes', text: 'A <b>black hole</b> is a place where so much stuff is squeezed so tight that its gravity pulls in EVERYTHING, even light. That is why it looks black. The edge you cannot come back from is called the <b>event horizon</b>. The glowing ring around it is hot gas spinning around very fast. As far as scientists know, nothing can destroy a black hole. It only shrinks very, very slowly over trillions of trillions of years.' }); factsKnown = FACTS.length; }
+  if (which === 'time' && !seenDeep.has('timebend')) { seenDeep.add('timebend'); FACTS.push({ title: '⏳ Bending time', text: 'Albert Einstein figured out that time is not the same for everyone. When you go VERY fast, or are close to something with strong gravity, your clock runs <b>slower</b> than everyone else&#39;s. Astronauts on the Space Station age a tiny bit slower than people on Earth. A <b>wormhole</b> is an idea from science: a tunnel through space and time. Nobody has ever found a real one.'.replace(/&#39;/g, '’') }); factsKnown = FACTS.length; }
+}
+function updateBlackHole(dt, time) {
+  if (jm.stage >= 3 && bh.stage === 0 && bh.waitT < 0) bh.waitT = BHC.arrivesAfter;
+  if (bh.waitT > 0 && bh.stage === 0 && !cine) { bh.waitT -= dt; if (bh.waitT <= 0) startBlackHole(); }
+  if (bh.stage >= 2 && !bh.built) buildBlackHole();
+  if (!bh.built) return;
+  const nearP = jack.inSpace && Math.hypot(jack.pos.x - BHP.x, jack.pos.z - BHP.z) < BHP.R + 200;
+  bh.disk.rotation.z += dt * 0.25; bh.halo.lookAt(camera.position); bh.halo.rotation.z += dt * 0.3;
+  for (const r of bh.rocks) { r.t += dt * 0.06; if (r.t > 1) { r.t = 0; r.a = rand(0, 6.3); r.r = rand(10, BHP.R - 10); }
+    const px = BHP.x + Math.cos(r.a) * r.r, pz = BHP.z + Math.sin(r.a) * r.r, k = r.t * r.t; r.m.position.set(px + (bh.C.x - px) * k, bhGY(px, pz) + (bh.C.y - bhGY(px, pz)) * k, pz + (bh.C.z - pz) * k); r.m.rotation.x += dt * 2; r.m.scale.setScalar(1 - k * 0.6); }
+  for (const m of bh.machines) { m.ring.rotation.z += dt * (m.on ? 3 : 0.3); m.core.material.opacity = m.on ? 0.55 + Math.sin(time * 6) * 0.2 : 0; if (m.on) m.ring.material.color.set('#c06aff'); }
+  for (const p of bh.people) { if (Math.hypot(p.g.position.x - p.tx, p.g.position.z - p.tz) < 1) { const a = rand(0, 6.3), r = rand(0, 10); p.tx = p.home.x + Math.cos(a) * r; p.tz = p.home.z + Math.sin(a) * r; }
+    const P = p.g.position, dx = p.tx - P.x, dz = p.tz - P.z, d = Math.hypot(dx, dz) || 1; P.x += dx / d * 1.5 * dt; P.z += dz / d * 1.5 * dt; P.y = bhGY(P.x, P.z); p.g.rotation.y = Math.atan2(dx, dz); p.walk += dt * 4; p.arms.forEach((a, i) => a.rotation.x = Math.sin(p.walk + i * Math.PI) * 0.5); }
+  // the PULL meter
+  const showMeter = bh.stage === 2 && nearP && !cine; bh.meter.style.display = showMeter ? 'block' : 'none';
+  if (bh.stage === 2 && !cine) { bh.pull += dt * 100 / BHC.pullTime; if (Math.random() < dt * 0.08) roarShake = Math.max(roarShake, 0.5);
+    if (bh.pull >= 100) { bh.pull = 60; flash(250); roarShake = 2; if (nearP) hurtJack(15); toast('🕳️ The black hole YANKS the planet closer! The ground shakes. The pull drops back to 60%. Hurry!', 6); }
+    bh.meter.textContent = `🕳️ BLACK HOLE PULL: ${Math.floor(bh.pull)}%   ⚙️ MACHINES ON: ${bh.on}/${BHC.machines}`; }
+  if (cine && cine.kind === 'bhport') { const T = (cine.t += dt);
+    for (const m of bh.portals) { m.scale.setScalar(Math.min(1.6, T * 0.5)); m.rotation.z += dt * 3; }
+    if (T >= 4 && cine.step < 4) { cine.step = 4; setCine(true, 'Everyone FALLS through!'); flash(700); roarShake = 1.5; }
+    if (T >= 4.6 && cine.step < 4.6) { cine.step = 4.6; bhLand(); }
+    if (T >= 7 && cine.step < 7) { cine.step = 7; setCine(true, 'They all land in the SAME reality: a planet under a BLACK HOLE.'); }
+    if (T >= 11.5 && cine.step < 11.5) { cine.step = 11.5; setCine(true, 'The black hole is PULLING the planet in.'); roarShake = 1.5; }
+    if (T >= 15.5 && cine.step < 15.5) { cine.step = 15.5; setCine(true, 'But there are PORTAL MACHINES here, from the other realities. If we use them, we MIGHT destroy the black hole...'); }
+    if (T >= 20 && cine.step < 20) { cine.step = 20; setCine(true, '...but there is only a 0.0.0.1% chance. If it doesn&#39;t work, we&#39;re all COOKED.'.replace(/&#39;/g, '’')); }
+    if (T > 24) { cine = null; setCine(false); bh.stage = 2; bhFacts('hole'); toast('⚙️ Find the 3 PORTAL MACHINES (purple dots on the radar) and press E at each one. Watch the PULL meter! New journal page: Black holes.', 10); }
+    return; }
+  if (cine && cine.kind === 'bhmach') { const T = (cine.t += dt), m = cine.m; jack.vel.set(0, 0, 0);
+    if (T >= 1.5 && cine.step < 1.5) { cine.step = 1.5; m.on = true; bh.on++; flash(120); const a = m.ring.getWorldPosition(new THREE.Vector3()); m.beam = tpBeam(a, bh.C.clone(), '#c06aff', 1.2); m.beam.material.fog = false; setCine(true, `Machine ${bh.on} of ${BHC.machines} is ON. Its beam reaches up to the black hole.`); roarShake = 1; }
+    if (T > 5) { cine = null; setCine(false); if (bh.on >= BHC.machines) { bh.stage = 3; cine = { kind: 'bhworm', t: 0, step: -1 }; setCine(true, 'All 3 PORTAL MACHINES fire at the black hole...'); }
+      else toast(`⚙️ ${bh.on} of ${BHC.machines} portal machines ON. Find the next one.`, 5); }
+    return; }
+  if (cine && cine.kind === 'bhworm') { const T = (cine.t += dt), tun = bhTunnel();
+    if (T < 11) { roarShake = Math.max(roarShake, 0.6); for (const m of bh.machines) if (m.beam) m.beam.scale.x = m.beam.scale.z = 1 + Math.random() * 0.8; }
+    if (T >= 4 && cine.step < 4) { cine.step = 4; setCine(true, 'Only a 0.0.0.1% chance...'); }
+    if (T >= 7.5 && cine.step < 7.5) { cine.step = 7.5; flash(600); roarShake = 2.5; setCine(true, 'It does NOT destroy the black hole.'); }
+    if (T >= 11 && cine.step < 11) { cine.step = 11; flash(900); bh.blind = true; tun.visible = true; for (const m of bh.machines) if (m.beam) { scene.remove(m.beam); m.beam = null; } setCine(true, 'Instead, the beams rip open a WORMHOLE, and everyone is pulled in!'); }
+    if (T >= 15.5 && cine.step < 15.5) { cine.step = 15.5; setCine(true, 'Everyone goes BLIND on the radar. NO SIGNAL.'); }
+    if (T >= 19.5) { const yr = 2026 + Math.floor(Math.pow(Math.max(0, T - 19.5), 3) * 9); if (cine.step < 19.5 || Math.random() < 0.3) { cine.step = 19.5; setCine(true, `They are going so fast that it is BENDING TIME. Outside, the year is ${yr}...`); } }
+    if (T >= 26.5 && cine.step < 26.5) { cine.step = 26.5; setCine(true, 'TO BE CONTINUED...'); }
+    if (T > 30) { cine = null; setCine(false); tun.visible = false; bh.blind = false; bh.stage = 4; bhFacts('time'); jack.samples += 30; toast('🌀 The black hole is still there, but the wormhole spat everyone back out... TO BE CONTINUED. +30 samples. New journal page: Bending time.', 10); }
+    return; }
+}
 
 // ---------------------------------------------------------------- THE TRIPODS WAKE UP (Patrick, Dec 14)
 const wk = { stage: 0, waitT: 0, tris: [], crawlers: [], caps: [], portal: null, px: -260, pz: 280, msgT: 0, hardin: null };
@@ -5806,6 +5918,14 @@ function hollowCamera() {
     const R = ent.rocket.position; camera.position.set(R.x + 16, R.y + 10 + (cine.t < 4 ? 6 : 0), R.z + 22); camera.lookAt(R.x, R.y - 2, R.z);
   } else if (cine.kind === 'jm') {
     const S = jm.ship, P = jm.p01; let L = S.visible ? S.position : jm.portal.position; if (cine.t > 22.5 && P) L = P.position; camera.position.set(jack.pos.x + 8, jack.pos.y + 3, jack.pos.z + 12); camera.lookAt(L.x, L.y, L.z);
+  } else if (cine.kind === 'bhport') {
+    if (cine.t < 4.6) { const a = cine.t * 0.25; camera.position.set(jack.pos.x + Math.sin(a) * 16, jack.pos.y + 9, jack.pos.z + Math.cos(a) * 16); camera.lookAt(jack.pos.x, jack.pos.y, jack.pos.z); }
+    else { const C = bh.C, k = Math.min(1, (cine.t - 6) / 4); camera.position.set(jack.pos.x + 10, jack.pos.y + 4, jack.pos.z + 16); camera.lookAt(jack.pos.x + (C.x - jack.pos.x) * Math.max(0, k), jack.pos.y + 2 + (C.y - jack.pos.y) * Math.max(0, k), jack.pos.z + (C.z - jack.pos.z) * Math.max(0, k)); }
+  } else if (cine.kind === 'bhmach') {
+    const m = cine.m, y = bhGY(m.x, m.z), C = bh.C; camera.position.set(m.x + (m.x - C.x) * 0.06, y + 12, m.z + (m.z - C.z) * 0.06); camera.lookAt(cine.t < 1.5 ? m.x : (m.x + C.x) / 2, cine.t < 1.5 ? y + 9 : (y + C.y) / 2, cine.t < 1.5 ? m.z : (m.z + C.z) / 2);
+  } else if (cine.kind === 'bhworm') {
+    if (cine.t < 11) { const C = bh.C; camera.position.set(BHP.x + 20, bhGY(BHP.x + 20, BHP.z + 110) + 25, BHP.z + 110); camera.lookAt(C.x, C.y, C.z); }
+    else { const G = bh.tunnel.position, sp = 60 + Math.pow(cine.t - 11, 2) * 4, z = -((cine.t - 11) * sp) % 700; camera.position.set(G.x + Math.sin(-z / 12 * 0.25) * 6, G.y + Math.cos(-z / 12 * 0.18) * 5, G.z + z); camera.lookAt(G.x, G.y, G.z + z - 40); camera.rotateZ(cine.t * 0.6); }
   } else if (cine.kind === 'jmpod') {
     const P = jm.p01.position; camera.position.set(P.x + 14, P.y + 4, P.z + 14); camera.lookAt(P.x + 3, P.y - 1, P.z + 2);
   } else if (cine.kind === 'scring') {
@@ -6644,6 +6764,7 @@ function action() {
   if (nearPGButton()) { pgButton(); return; }
   if (nearWKPortalGo()) { goNewWorld(); return; }
   if (nearSCPod()) { openSCPod(); return; }
+  if (nearBHMachine()) { useBHMachine(nearBHMachine()); return; }
   if (nearJMPod()) { openJMPod(); return; }
   if (nearPhDock()) { startPhobos(); return; }
   if (nearPaDock()) { startPandora(); return; }
@@ -7087,6 +7208,7 @@ function updateHUD() {
     else if (nearUtTri()) p = '🔺 Press E (✋) to ask the space tripod to TEAM UP';
     else if (nearWKPortalGo()) p = '🌀 Press E (✋) to go through the PORTAL to the new world';
     else if (nearJMPod()) p = '📦 Press E (✋) to open ESCAPE POD 0.1';
+    else if (nearBHMachine()) p = '⚙️ Press E (✋) to switch on the PORTAL MACHINE';
     else if (nearSCPod()) p = '📦 Press E (✋) to open the POD';
     else if (nearPaDock()) p = '🚀 Press E (✋) to take the SHIPS to PANDORA';
     else if (nearPhDock()) p = '🚀 Press E (✋) to take the SHIPS to PHOBOS';
@@ -7131,6 +7253,7 @@ function updateHUD() {
   const R = 70, W = 140, scale = W / 2 / 160;
   radar.clearRect(0, 0, W, W);
   radar.fillStyle = 'rgba(20,40,20,0.55)'; radar.beginPath(); radar.arc(R, R, R, 0, 7); radar.fill();
+  if (bh.blind) { radar.fillStyle = '#000'; radar.beginPath(); radar.arc(R, R, R, 0, 7); radar.fill(); for (let i = 0; i < 160; i++) { radar.fillStyle = `rgba(200,200,220,${Math.random() * 0.7})`; radar.fillRect(Math.random() * W, Math.random() * W, 2, 2); } radar.fillStyle = '#ff5a5a'; radar.font = 'bold 16px sans-serif'; radar.textAlign = 'center'; radar.fillText('NO SIGNAL', R, R + 6); return; }
   const dot = (x, z, c, s) => {
     const rx = x - jack.pos.x, rz = z - jack.pos.z;
     const sx = rx * Math.cos(camYaw) - rz * Math.sin(camYaw), sz = rx * Math.sin(camYaw) + rz * Math.cos(camYaw);
@@ -7145,6 +7268,7 @@ function updateHUD() {
     for (const c of chests) if (c.alive && Math.hypot(c.g.position.x - jack.pos.x, c.g.position.z - jack.pos.z) < 160) dot(c.g.position.x, c.g.position.z, '#ffd23f', 4);
   } else if (jack.inSpace) {
     if (jm.stage === 2 && jm.p01) dot(jm.p01.position.x, jm.p01.position.z, '#ffb02e', 7);
+    if (bh.stage === 2) for (const m of bh.machines) if (!m.on) dot(m.x, m.z, '#c06aff', 7);
     if (sc.stage === 2 && sc.pod) dot(sc.pod.x, sc.pod.z, '#ff8a1e', 7);
     if (sc.mech && sc.stage === 3) dot(sc.mech.pos.x, sc.mech.pos.z, '#6af0ff', 6);
     if (pa.stage === 1) for (const f of pa.foes) if (!f.dead) dot(f.pos.x, f.pos.z, f.falling ? '#ff8a2a' : '#ff2a2a', 6);
@@ -7238,7 +7362,7 @@ function loop() {
     updateRaid(dt, time);
     updateShots(dt);
     updateSpace(dt, time);
-    updateWeather(dt, time); updateTitanium(dt); update47(dt); update47Cine(dt); updateBabyUnkhon(dt, time); updatePG(dt, time); updateUtra(dt, time); updateEvilStar(dt, time); updateWaking(dt, time); updateNewWorld(dt, time); updateTripodPrison(dt, time); updateMartianRescue(dt, time); updatePhobos(dt, time); updatePandora(dt, time); updateScattered(dt, time); updateJM(dt, time); updateAtmosphere(dt, time);
+    updateWeather(dt, time); updateTitanium(dt); update47(dt); update47Cine(dt); updateBabyUnkhon(dt, time); updatePG(dt, time); updateUtra(dt, time); updateEvilStar(dt, time); updateWaking(dt, time); updateNewWorld(dt, time); updateTripodPrison(dt, time); updateMartianRescue(dt, time); updatePhobos(dt, time); updatePandora(dt, time); updateScattered(dt, time); updateJM(dt, time); updateBlackHole(dt, time); updateAtmosphere(dt, time);
     updateMegaMission(dt, time);
     updateHive(dt, time);
     updateCooper(dt, time);
@@ -7287,6 +7411,7 @@ const SUMMONS = [
   ['🐙 THE WALKING HIVE comes out of the sea', () => null, () => { if (hive.state !== 'none' && hive.state !== 'done') return; hive.state = 'none'; summonHive(); }],
   ['📡 COOPER&#39;S MESSAGE (crashed Planet Ship)', () => null, () => { if (!cp.stage) cooperMessage(); }],
   ['📡 Go to the crashed Planet Ship', () => null, () => { if (!cp.stage) { cp.stage = 1; } jack.pos.set(cp.x + 90, heightAt(cp.x + 90, cp.z) + 2, cp.z); }],
+  ['🕳️ THE BLACK HOLE (portals, portal machines, wormhole)', () => null, () => startBlackHole()],
   ['📻 THE JAMES McCULLEN goes down (young Cooper)', () => null, () => startJM()],
   ['🪐 SCATTERED: Jack on the moon + mech 7278', () => null, () => startScattered()],
   ['💙 Go to PANDORA (save the Kree-Lin)', () => null, () => startPandora()],
@@ -7361,7 +7486,7 @@ function saveGame() {
       babyEaten: baby.eaten, babyTamed: baby.tamed, soldiers: soldiers.length, armyMode, tamedTitans: titans.filter(t => t.tamed).length, aquarium: [...aquarium.caught],
       survivors: survivors.map(sv => sv.state === 'home' || sv.state === 'island' ? sv.state : 'hiding'),
       facts: FACTS.slice(0, factsKnown).map(f => [f.title, f.text]),
-      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, cooper: cp.stage, titanium: [tis.have, tis.book], k47: [...k47.found], babyUnkhon: bu.stage === 3, p4547g: pg.stage === 3, utra: ut.stage === 3, jackBack: es.stage === 3, waking: wk.stage === 3, newWorld: nw.stage === 3, tripodPrison: tp.stage === 3, phobos: ph.stage === 3, pandora: pa.stage === 3, scattered: sc.stage >= 2 ? sc.stage : 0, jamesMc: jm.stage === 3, martianRescue: [mr.stage >= 2 ? Math.max(2, mr.stage) : 0, mr.own], venture: vs.stage === 3, hiveDone: hive.state === 'done', fireMech: fm.stage, mega: [mm.stage, [...mm.have]], myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
+      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, cooper: cp.stage, titanium: [tis.have, tis.book], k47: [...k47.found], babyUnkhon: bu.stage === 3, p4547g: pg.stage === 3, utra: ut.stage === 3, jackBack: es.stage === 3, waking: wk.stage === 3, newWorld: nw.stage === 3, tripodPrison: tp.stage === 3, phobos: ph.stage === 3, pandora: pa.stage === 3, scattered: sc.stage >= 2 ? sc.stage : 0, jamesMc: jm.stage === 3, blackHole: bh.stage === 4, martianRescue: [mr.stage >= 2 ? Math.max(2, mr.stage) : 0, mr.own], venture: vs.stage === 3, hiveDone: hive.state === 'done', fireMech: fm.stage, mega: [mm.stage, [...mm.have]], myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (e) { /* saving isn't allowed here; the game still works */ }
@@ -7401,6 +7526,7 @@ function applySave(d) {
   if (d.jackBack) es.stage = 3;
   if (d.waking) wk.stage = 3;
   if (d.newWorld) nw.stage = 3;
+  if (d.blackHole) bh.stage = 4;
   if (d.tripodPrison) tp.stage = 3;
   if (d.phobos) { ph.stage = 3; phDestroyBody(); }
   if (d.pandora) pa.stage = 3;

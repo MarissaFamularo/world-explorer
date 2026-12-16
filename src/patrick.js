@@ -543,3 +543,14 @@ export const ATMO_TITANS = {
   swarmTime: 7,        // seconds they swarm Jack before running off
   shotsToScare: 6,     // shots into the herd to make it run away
 };
+
+// THE BLACK HOLE (Patrick, Dec 16): a portal opens under every living thing, everyone lands on a planet under a BLACK HOLE that is pulling it in.
+// PORTAL MACHINES from the other realities do NOT destroy it (0.0.0.1% chance). Everyone goes blind on the radar, in a WORMHOLE so fast it bends time.
+export const BLACK_HOLE = {
+  arrivesAfter: 25,     // seconds after young Cooper joins Jack
+  machines: 3,          // portal machines to switch on
+  pullTime: 240,        // seconds for the PULL meter to fill (then the planet jolts and it drops back to 60%)
+  holeSize: 110,        // how big the black ball is
+  diskColor: '#ff9a3a', // the glowing disk of hot gas spinning around it
+  people: 14,           // other living things that fall through the portals with Jack
+};
