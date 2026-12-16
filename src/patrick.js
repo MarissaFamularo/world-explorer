@@ -532,3 +532,13 @@ export const ATMOSPHERES = {
   scmoon:  { sky: '#9ab0c8', fogFar: 330 },
   moon: { sky: '' }, phobos: { sky: '' }, station: { sky: '' }, aegis: { sky: '' },
 };
+
+// ATMOSPHERE TITANS (Patrick, Dec 16): small, annoying, they come in THOUSANDS. One herd on each world with air.
+export const ATMO_TITANS = {
+  count: 1000,         // how many in one herd
+  herdSize: 20,        // how wide the herd is
+  scareDistance: 35,   // how close Jack can get before they JUMP SCARE him
+  bite: 1,             // damage per second while the herd is on Jack
+  swarmTime: 7,        // seconds they swarm Jack before running off
+  shotsToScare: 6,     // shots into the herd to make it run away
+};

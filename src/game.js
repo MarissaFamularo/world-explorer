@@ -3,7 +3,7 @@
 // researches them back at camp, and builds better tech.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRIPOD_PRISON as TPR, MARTIAN_RESCUE as MRS, PHOBOS as PHO, PANDORA as PAN, SCATTERED as SC7, JAMES_McCULLEN as JMC, ATMOSPHERES as ATMO, TRI_ZONES as TZ, FIRE_MECHS as FM, WEATHER as WX, WALKING_HIVE as WH, COOPER as CP, VENTURE as VS, TITANIUM as TI, BABY_UNKHON as BU, PLANET_4547G as PG, UTRA as UT, EVIL_STARZILLA as ES, WAKING as WK } from './patrick.js';
+import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRIPOD_PRISON as TPR, MARTIAN_RESCUE as MRS, PHOBOS as PHO, PANDORA as PAN, SCATTERED as SC7, JAMES_McCULLEN as JMC, ATMOSPHERES as ATMO, ATMO_TITANS as ATT, TRI_ZONES as TZ, FIRE_MECHS as FM, WEATHER as WX, WALKING_HIVE as WH, COOPER as CP, VENTURE as VS, TITANIUM as TI, BABY_UNKHON as BU, PLANET_4547G as PG, UTRA as UT, EVIL_STARZILLA as ES, WAKING as WK } from './patrick.js';
 
 // ---------------------------------------------------------------- setup
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -5078,6 +5078,62 @@ function updateJM(dt, time) {
     if (d > 5) { const sp = Math.min(7, d - 4); p.x += dx / d * sp * dt; p.z += dz / d * sp * dt; c.walk += dt * sp * 2; c.arms.forEach((a, i) => a.rotation.x = Math.sin(c.walk + i * Math.PI) * 0.6); } c.g.rotation.y = Math.atan2(dx, dz); p.y = spaceGroundY(SCB, p.x, p.z); }
 }
 
+// ---------------------------------------------------------------- ATMOSPHERE ENTRY + ATMOSPHERE TITANS (Patrick, Dec 16)
+// "When you head down to a planet you need a rocket because you have to enter its atmosphere... it shows the orange and the plasma burning off as you enter."
+// "There's atmosphere titans that are pretty annoying. They're small, but they come in like thousands. There's only one herd on the entire planet. They could jump scare you."
+const ent = { lastBody: undefined, rocket: null, glow: null, overlay: null, herds: {} };
+function entryOverlay() { if (ent.overlay) return ent.overlay; const d = document.createElement('div'); d.dataset.cine = 1; Object.assign(d.style, { position: 'fixed', inset: 0, background: 'radial-gradient(ellipse at center, rgba(255,240,180,0) 30%, rgba(255,140,40,0.55) 70%, rgba(255,60,20,0.85) 100%)', opacity: 0, pointerEvents: 'none', zIndex: 48 }); document.body.appendChild(d); ent.overlay = d; return d; }
+function startEntry(b) {
+  const x = jack.pos.x, z = jack.pos.z; ent.land = new THREE.Vector3(x, spaceGroundY(b, x, z), z); ent.body = b;
+  if (!ent.rocket) { ent.rocket = rocket.clone(); ent.rocket.visible = true; scene.add(ent.rocket);
+    const glow = new THREE.Group(); const shield = new THREE.Mesh(new THREE.SphereGeometry(5, 16, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ff8a2a', transparent: true, opacity: 0.85, fog: false })); glow.add(shield);
+    for (let i = 0; i < 10; i++) { const st = new THREE.Mesh(new THREE.ConeGeometry(0.5, rand(8, 18), 5), new THREE.MeshBasicMaterial({ color: i % 2 ? '#ffd23a' : '#ff5a1a', transparent: true, opacity: 0.7, fog: false })); const a = i / 10 * Math.PI * 2; st.position.set(Math.cos(a) * 4, 6, Math.sin(a) * 4); glow.add(st); }
+    ent.glow = glow; scene.add(glow); }
+  ent.rocket.visible = true; ent.glow.visible = true; jack.group.visible = false; jack.vel.set(0, 0, 0);
+  cine = { kind: 'entry', t: 0, step: -1 }; setCine(true, '🚀 Entering the ATMOSPHERE of ' + b.name + '...'); playRoar && playRoar(0.3);
+}
+function makeAtmoTitans(b) {
+  const geo = mergeGeometries([new THREE.BoxGeometry(0.9, 0.7, 1.3).translate(0, 0.6, 0), new THREE.BoxGeometry(0.6, 0.5, 0.6).translate(0, 1.0, 0.8), new THREE.ConeGeometry(0.15, 0.5, 4).translate(0, 1.4, 0.8)]);
+  const col = new THREE.Color(b.atmo.sky).lerp(new THREE.Color('#222222'), 0.55), mesh = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ color: col, flatShading: true }), ATT.count);
+  const a0 = rand(0, 6.3), r0 = b.R * 0.5, h = { b, mesh, cx: b.x + Math.cos(a0) * r0, cz: b.z + Math.sin(a0) * r0, dir: rand(0, 6.3), offs: [], mode: 'graze', t: 0, cool: 0 };
+  for (let i = 0; i < ATT.count; i++) { const a = rand(0, 6.3), r = Math.sqrt(Math.random()) * ATT.herdSize; h.offs.push({ x: Math.cos(a) * r, z: Math.sin(a) * r, ph: rand(0, 6.3), sp: rand(2.5, 5) }); }
+  scene.add(mesh); ent.herds[b.id] = h; return h;
+}
+const _m4 = new THREE.Matrix4(), _q4 = new THREE.Quaternion(), _s4 = new THREE.Vector3(0.6, 0.6, 0.6), _p4 = new THREE.Vector3(), _e4 = new THREE.Euler();
+function updateAtmosphere(dt, time) {
+  // the fiery entry
+  if (cine && cine.kind === 'entry') { const T = (cine.t += dt), R = ent.rocket, L = ent.land, k = Math.min(1, T / 5), y = L.y + 260 * (1 - k) * (1 - k) + 2;
+    R.position.set(L.x, y, L.z); R.rotation.set(0, T, 0); ent.glow.position.set(L.x, y - 1, L.z); const burn = T < 3.6 ? 1 : Math.max(0, 1 - (T - 3.6) * 1.5);
+    ent.glow.visible = burn > 0.05; ent.glow.children.forEach((c, i) => { if (i) { c.scale.y = 0.6 + Math.random() * 0.8; c.material.opacity = 0.7 * burn; } else c.material.opacity = 0.85 * burn; }); ent.glow.scale.setScalar(1 + Math.sin(T * 30) * 0.06);
+    entryOverlay().style.opacity = (burn * (0.7 + Math.random() * 0.3)).toFixed(2); roarShake = Math.max(roarShake, burn * 0.9); jack.pos.set(L.x, y, L.z);
+    if (T >= 2 && cine.step < 2) { cine.step = 2; setCine(true, 'The air is so squeezed in front of the rocket that it turns into glowing PLASMA!'); }
+    if (T >= 4 && cine.step < 4) { cine.step = 4; setCine(true, 'Landing boosters on...'); }
+    if (T > 6) { cine = null; setCine(false); ent.overlay.style.opacity = 0; ent.rocket.visible = false; ent.glow.visible = false; jack.group.visible = true; jack.pos.set(L.x, L.y + 1.5, L.z); jack.vel.set(0, 0, 0);
+      if (!seenDeep.has('entry')) { seenDeep.add('entry'); FACTS.push({ title: '🔥 Entering an atmosphere', text: 'A spacecraft coming down from space moves so fast that it squeezes the air in front of it. Squeezed air gets HOT, hotter than lava, and glows orange: that is <b>plasma</b>. A <b>heat shield</b> on the bottom keeps the astronauts safe.' }); factsKnown = FACTS.length; }
+      toast('🌫️ You landed on ' + ent.body.name + '. Watch out for the ATMOSPHERE TITANS herd!', 5); }
+    return; }
+  const here = jack.inSpace ? spaceBodyAt(jack.pos.x, jack.pos.z) : null, airy = here && here.atmo && spaceBodies.includes(here) ? here : null;
+  if (airy && airy !== ent.lastBody && ent.lastBody !== undefined && !cine && !jack.dead && started) { const prev = ent.lastBody; ent.lastBody = airy; if (prev === null) { startEntry(airy); return; } }
+  if (!cine) ent.lastBody = here || null;
+  // the herds (only the one on the world Jack is on is moved; others are hidden)
+  for (const id in ent.herds) ent.herds[id].mesh.visible = airy && airy.id === id;
+  if (!airy) return; const h = ent.herds[airy.id] || makeAtmoTitans(airy), B = airy, dj = Math.hypot(jack.pos.x - h.cx, jack.pos.z - h.cz);
+  h.cool -= dt;
+  if (h.mode === 'graze') { h.dir += rand(-0.4, 0.4) * dt; h.cx += Math.cos(h.dir) * 3 * dt; h.cz += Math.sin(h.dir) * 3 * dt; const rr = Math.hypot(h.cx - B.x, h.cz - B.z); if (rr > B.R * 0.75) h.dir = Math.atan2(B.z - h.cz, B.x - h.cx);
+    if (dj < ATT.scareDistance && h.cool <= 0 && !cine && !jack.dead) { h.mode = 'swarm'; h.t = 0; playRoar && playRoar(0.45); roarShake = 1.6; flash(80); toast('😱 ATMOSPHERE TITANS! THOUSANDS of them! Shoot or RUN!', 4); } }
+  else if (h.mode === 'swarm') { h.t += dt; const dx = jack.pos.x - h.cx, dz = jack.pos.z - h.cz, d = Math.hypot(dx, dz) || 1; h.cx += dx / d * Math.min(d, 14 * dt); h.cz += dz / d * Math.min(d, 14 * dt);
+    if (d < ATT.herdSize * 0.6 && (h.bite = (h.bite || 0) - dt) <= 0) { h.bite = 1; hurtJack(ATT.bite); }
+    if (h.t > ATT.swarmTime) { h.mode = 'flee'; h.t = 0; h.dir = Math.atan2(h.cz - jack.pos.z, h.cx - jack.pos.x); } }
+  else { h.t += dt; h.cx += Math.cos(h.dir) * 12 * dt; h.cz += Math.sin(h.dir) * 12 * dt; const rr = Math.hypot(h.cx - B.x, h.cz - B.z); if (rr > B.R * 0.8) { h.cx = B.x + (h.cx - B.x) * B.R * 0.8 / rr; h.cz = B.z + (h.cz - B.z) * B.R * 0.8 / rr; } if (h.t > 6) { h.mode = 'graze'; h.cool = 20; } }
+  const hop = h.mode === 'graze' ? 0.4 : 2.2, face = h.mode === 'swarm' ? Math.atan2(jack.pos.x - h.cx, jack.pos.z - h.cz) : h.mode === 'flee' ? Math.atan2(Math.cos(h.dir), Math.sin(h.dir)) : Math.atan2(Math.cos(h.dir), Math.sin(h.dir));
+  for (let i = 0; i < h.offs.length; i++) { const o = h.offs[i], x = h.cx + o.x, z = h.cz + o.z, gy = spaceGroundY(B, x, z), j = Math.abs(Math.sin(time * o.sp + o.ph)) * hop;
+    _p4.set(x, gy + j, z); _e4.set(0, face + Math.sin(o.ph) * 0.4, 0); _q4.setFromEuler(_e4); _m4.compose(_p4, _q4, _s4); h.mesh.setMatrixAt(i, _m4); }
+  h.mesh.instanceMatrix.needsUpdate = true;
+}
+function hitAtmo(b) { const here = jack.inSpace ? spaceBodyAt(jack.pos.x, jack.pos.z) : null, h = here && ent.herds[here.id]; if (!h || !h.mesh.visible) return false; const p = b.mesh.position;
+  if (Math.hypot(p.x - h.cx, p.z - h.cz) < ATT.herdSize && Math.abs(p.y - spaceGroundY(here, p.x, p.z)) < 4) { boom(p.clone(), 3); if (h.mode !== 'flee') { h.hits = (h.hits || 0) + 1; if (h.hits >= ATT.shotsToScare) { h.hits = 0; h.mode = 'flee'; h.t = 0; h.dir = Math.atan2(h.cz - jack.pos.z, h.cx - jack.pos.x); toast('💨 The herd RUNS AWAY!', 2.5); jack.samples += 2; } } return true; }
+  return false; }
+
 // ---------------------------------------------------------------- THE TRIPODS WAKE UP (Patrick, Dec 14)
 const wk = { stage: 0, waitT: 0, tris: [], crawlers: [], caps: [], portal: null, px: -260, pz: 280, msgT: 0, hardin: null };
 function makeSharpTri() {
@@ -5745,6 +5801,8 @@ function hollowCamera() {
   } else if (cine.kind === 'scat') {
     if (cine.t < 8) { const a = cine.t * 0.2; camera.position.set(jack.pos.x + Math.sin(a) * 14, jack.pos.y + 6, jack.pos.z + Math.cos(a) * 14); camera.lookAt(jack.pos.x, jack.pos.y + 2, jack.pos.z); }
     else { const G = sc.giant.position; camera.position.set(jack.pos.x + 10, jack.pos.y + 4, jack.pos.z + 14); camera.lookAt(cine.t < 15 ? G.x : jack.pos.x, cine.t < 15 ? G.y : jack.pos.y + 2, cine.t < 15 ? G.z : jack.pos.z); }
+  } else if (cine.kind === 'entry') {
+    const R = ent.rocket.position; camera.position.set(R.x + 16, R.y + 10 + (cine.t < 4 ? 6 : 0), R.z + 22); camera.lookAt(R.x, R.y - 2, R.z);
   } else if (cine.kind === 'jm') {
     const S = jm.ship, P = jm.p01; let L = S.visible ? S.position : jm.portal.position; if (cine.t > 22.5 && P) L = P.position; camera.position.set(jack.pos.x + 8, jack.pos.y + 3, jack.pos.z + 12); camera.lookAt(L.x, L.y, L.z);
   } else if (cine.kind === 'jmpod') {
@@ -6986,6 +7044,7 @@ function updateBolts(dt) {
     if (!hit) hit = hitNW(b);
     if (!hit) hit = hitPH(b);
     if (!hit) hit = hitPA(b);
+    if (!hit) hit = hitAtmo(b);
     if (!hit) hit = hitCooper(b);
     if (!hit) for (const t of tripods) if (!t.dead && b.mesh.position.distanceTo(t.headPos) < 7) { hit = true; damageTripod(t, b.dmg); }
     if (!hit) for (const c of crawlers) if (!c.dead && b.mesh.position.distanceTo(tmp.set(c.pos.x, c.pos.y + c.h * 0.5, c.pos.z)) < c.r + 1) { hit = true; damageCrawler(c, b.dmg); break; }
@@ -7178,7 +7237,7 @@ function loop() {
     updateRaid(dt, time);
     updateShots(dt);
     updateSpace(dt, time);
-    updateWeather(dt, time); updateTitanium(dt); update47(dt); update47Cine(dt); updateBabyUnkhon(dt, time); updatePG(dt, time); updateUtra(dt, time); updateEvilStar(dt, time); updateWaking(dt, time); updateNewWorld(dt, time); updateTripodPrison(dt, time); updateMartianRescue(dt, time); updatePhobos(dt, time); updatePandora(dt, time); updateScattered(dt, time); updateJM(dt, time);
+    updateWeather(dt, time); updateTitanium(dt); update47(dt); update47Cine(dt); updateBabyUnkhon(dt, time); updatePG(dt, time); updateUtra(dt, time); updateEvilStar(dt, time); updateWaking(dt, time); updateNewWorld(dt, time); updateTripodPrison(dt, time); updateMartianRescue(dt, time); updatePhobos(dt, time); updatePandora(dt, time); updateScattered(dt, time); updateJM(dt, time); updateAtmosphere(dt, time);
     updateMegaMission(dt, time);
     updateHive(dt, time);
     updateCooper(dt, time);

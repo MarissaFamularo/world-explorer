@@ -334,3 +334,6 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - Worlds with air: Alien Planet (purple), Mars (butterscotch), 4547B (blue), 4547G (smoky red), Pandora (sky blue), the scattered moon (grey-blue). No air, like the real Moon: Moon, Phobos, the stations.
 - Settings: ATMOSPHERES in patrick.js (sky colour and fogFar per world). Journal page: Atmospheres.
 - Next from the same description (waiting on names): a space monster ("like Starzilla, but space"), and an evil company raiding villages and cities vs Jack's side.
+- ATMOSPHERE ENTRY: walking or flying from open space onto a world with air plays a rocket entry: the rocket drops from high above with an orange heat shield, plasma streaks, orange screen glow and shaking, then lands. Journal page: Entering an atmosphere.
+- ATMOSPHERE TITANS: one herd of 1000 small titans on each world with air (coloured like that world's sky, darker). They graze; if Jack gets within 35, they JUMP SCARE him (roar, shake), swarm him for 7 s with small bites, then run off. 6 shots into the herd scares it away. Settings: ATMO_TITANS in patrick.js.
+- Names (Patrick): Jack's side = THE REBELLION; the bad company = THE DESTROYERS (instead of Titanfall's names).
