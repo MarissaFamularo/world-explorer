@@ -3,7 +3,7 @@
 // researches them back at camp, and builds better tech.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRIPOD_PRISON as TPR, MARTIAN_RESCUE as MRS, PHOBOS as PHO, PANDORA as PAN, SCATTERED as SC7, JAMES_McCULLEN as JMC, TRI_ZONES as TZ, FIRE_MECHS as FM, WEATHER as WX, WALKING_HIVE as WH, COOPER as CP, VENTURE as VS, TITANIUM as TI, BABY_UNKHON as BU, PLANET_4547G as PG, UTRA as UT, EVIL_STARZILLA as ES, WAKING as WK } from './patrick.js';
+import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRIPOD_PRISON as TPR, MARTIAN_RESCUE as MRS, PHOBOS as PHO, PANDORA as PAN, SCATTERED as SC7, JAMES_McCULLEN as JMC, ATMOSPHERES as ATMO, TRI_ZONES as TZ, FIRE_MECHS as FM, WEATHER as WX, WALKING_HIVE as WH, COOPER as CP, VENTURE as VS, TITANIUM as TI, BABY_UNKHON as BU, PLANET_4547G as PG, UTRA as UT, EVIL_STARZILLA as ES, WAKING as WK } from './patrick.js';
 
 // ---------------------------------------------------------------- setup
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -1440,12 +1440,23 @@ function launch() {
   toast(toSpace ? '🚀 3... 2... 1... LIFTOFF!' : '🌍 Heading home to Earth!', 3);
 }
 const visitedSpace = new Set();
+// ATMOSPHERES (Patrick, Dec 16): every world with air gets its own sky and thick air; from space it glows.
+const atmoShells = [];
+function buildAtmospheres() { for (const b of spaceBodies) { const A = ATMO[b.id]; if (!A || !A.sky || b.atmo) continue; b.atmo = A;
+  const sh = new THREE.Mesh(new THREE.SphereGeometry(b.R * 1.1, 40, 20), new THREE.MeshBasicMaterial({ color: A.sky, transparent: true, opacity: 0.22, side: THREE.BackSide, depthWrite: false, fog: false })); sh.scale.y = b.k * 1.6; sh.position.set(b.x, b.cy, b.z); scene.add(sh); atmoShells.push({ b, sh }); } }
+let atmoT = 0;
 function updateSpaceBiome(dt) {
-  scene.background.lerp(new THREE.Color(jack.inSpace ? '#03030a' : '#9fd3f5'), Math.min(1, dt * 2));
+  if (!atmoShells.length) buildAtmospheres();
+  const here = jack.inSpace ? spaceBodyAt(jack.pos.x, jack.pos.z) : null, A = here && here.atmo && spaceBodies.includes(here) ? here.atmo : null, onAir = A && jack.pos.y < SPACE_Y + 160;
+  atmoT += ((onAir ? 1 : 0) - atmoT) * Math.min(1, dt * 1.5);
+  const want = new THREE.Color(jack.inSpace ? '#03030a' : '#9fd3f5'); if (A) want.lerp(new THREE.Color(A.sky), atmoT);
+  scene.background.lerp(want, Math.min(1, dt * 2));
   scene.fog.color.copy(scene.background);
-  scene.fog.far = jack.inSpace ? 3000 : 520;
+  scene.fog.far = jack.inSpace ? (A ? 3000 + (A.fogFar - 3000) * atmoT : 3000) : 520;
+  for (const a of atmoShells) a.sh.visible = jack.inSpace && spaceBodies.includes(a.b) && !(a.b === here && atmoT > 0.3);
   if (!jack.inSpace) return;
-  const b = spaceBodyAt(jack.pos.x, jack.pos.z);
+  const b = here;
+  if (A && !seenDeep.has('atmo')) { seenDeep.add('atmo'); FACTS.push({ title: '🌫️ Atmospheres', text: 'An <b>atmosphere</b> is the blanket of air around a world. It makes the sky look coloured and the faraway things look hazy. Earth&#39;s air makes the sky blue; Mars has thin, dusty air, so its sky is orange-brown. The real Moon has almost no air at all, so its sky is black, even in the daytime.'.replace(/&#39;/g, '’') }); factsKnown = FACTS.length; toast('🌫️ This world has its own SKY and AIR. New journal page: Atmospheres.', 5); }
   $('biome').textContent = b ? b.emoji + ' ' + b.name : '✨ Outer Space';
   if (b && !visitedSpace.has(b.id)) {
     visitedSpace.add(b.id);
@@ -4851,7 +4862,7 @@ function buildPandora() {
   pa.huts = []; for (let i = 0; i < PAN.villageHuts; i++) { const a = i / PAN.villageHuts * Math.PI * 2, x = B.x + Math.cos(a) * 22, z = B.z + 20 + Math.sin(a) * 22, h = new THREE.Mesh(new THREE.CylinderGeometry(3, 3.4, 4, 8), hutM), rf = new THREE.Mesh(new THREE.ConeGeometry(4.4, 4, 8), roofM); h.position.set(x, gy(x, z) + 2, z); rf.position.y = 4; h.add(rf); scene.add(h); pa.huts.push(h); }
   pa.folk = []; for (let i = 0; i < PAN.kreeLin; i++) { const k = makeKreeLin(), a = rand(0, 6.3), r = rand(4, 16), x = B.x + Math.cos(a) * r, z = B.z + 20 + Math.sin(a) * r; k.g.position.set(x, gy(x, z), z); pa.folk.push({ ...k, home: new THREE.Vector3(x, 0, z), walk: rand(0, 6) }); }
   // TWO SUNS in Pandora's sky
-  [['#ffe36a', 70, 260, -320], ['#fff4d0', 40, 380, -180]].forEach(([c, r, ox, oz]) => { const s = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), new THREE.MeshBasicMaterial({ color: c })); s.position.set(B.x + ox, SPACE_Y + 260, B.z + oz); scene.add(s); });
+  [['#ffe36a', 70, 260, -320], ['#fff4d0', 40, 380, -180]].forEach(([c, r, ox, oz]) => { const s = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), new THREE.MeshBasicMaterial({ color: c, fog: false })); s.position.set(B.x + ox, SPACE_Y + 260, B.z + oz); scene.add(s); });
 }
 function nearPaDock() { return ph.stage === 3 && pa.stage === 0 && ph.dock && !cine && !jack.inSpace && Math.hypot(jack.pos.x - ph.dock.x, jack.pos.z - ph.dock.z) < 12; }
 function startPandora() {
@@ -4938,8 +4949,8 @@ function buildScatterMoon() {
   // the giant ringed planet that fills the sky
   const cv = document.createElement('canvas'); cv.width = 16; cv.height = 128; const cx = cv.getContext('2d'); const bands = ['#d8b88a', '#b8875a', '#e8d2aa', '#a8704a', '#d6b080', '#8a5a3a', '#e0c49a', '#c49a6a'];
   for (let i = 0; i < 128; i += 8) { cx.fillStyle = bands[(i / 8) % bands.length]; cx.fillRect(0, i, 16, 8 + (i % 3)); } cx.fillStyle = '#b04a2a'; cx.fillRect(0, 76, 16, 5);
-  const tex = new THREE.CanvasTexture(cv), giant = new THREE.Group(), ball = new THREE.Mesh(new THREE.SphereGeometry(SC7.giantSize, 40, 24), new THREE.MeshBasicMaterial({ map: tex })); giant.add(ball);
-  const ring = new THREE.Mesh(new THREE.RingGeometry(SC7.giantSize * 1.35, SC7.giantSize * 2.1, 64), new THREE.MeshBasicMaterial({ color: '#d8c8a8', side: THREE.DoubleSide, transparent: true, opacity: 0.55 })); ring.rotation.x = Math.PI / 2 - 0.35; giant.add(ring);
+  const tex = new THREE.CanvasTexture(cv), giant = new THREE.Group(), ball = new THREE.Mesh(new THREE.SphereGeometry(SC7.giantSize, 40, 24), new THREE.MeshBasicMaterial({ map: tex, fog: false })); giant.add(ball);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(SC7.giantSize * 1.35, SC7.giantSize * 2.1, 64), new THREE.MeshBasicMaterial({ color: '#d8c8a8', side: THREE.DoubleSide, transparent: true, opacity: 0.55, fog: false })); ring.rotation.x = Math.PI / 2 - 0.35; giant.add(ring);
   giant.position.set(B.x + 900, SPACE_Y + 420, B.z - 900); giant.rotation.z = 0.25; scene.add(giant); sc.giant = giant;
   // rocks and ice on the moon
   const rockM = new THREE.MeshLambertMaterial({ color: '#8a8478', flatShading: true }), iceM = new THREE.MeshLambertMaterial({ color: '#cfe8f0', flatShading: true });

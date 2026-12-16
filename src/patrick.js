@@ -520,3 +520,15 @@ export const JAMES_McCULLEN = {
   arrivesAfter: 20,        // seconds after Jack sees the ring world
   cooperShirt: '#3a5a8a',  // young Cooper's flight suit
 };
+
+// ATMOSPHERES (Patrick, Dec 16): "Bigger planets with bigger atmospheres, so everything feels like it's in real life."
+// The sky colour on each world. '' = no air (like the real Moon). fogFar: how far you can see there (smaller = thicker air, the world feels bigger).
+export const ATMOSPHERES = {
+  alien:   { sky: '#b48ae0', fogFar: 330 },
+  mars:    { sky: '#d9a070', fogFar: 300 },  // the real Mars sky is butterscotch (dusty orange)
+  p4547:   { sky: '#8fc8f0', fogFar: 360 },
+  p4547g:  { sky: '#5a2018', fogFar: 240 },  // smoke and ash
+  pandora: { sky: '#5ab4ff', fogFar: 320 },  // sky blue (from KBS)
+  scmoon:  { sky: '#9ab0c8', fogFar: 330 },
+  moon: { sky: '' }, phobos: { sky: '' }, station: { sky: '' }, aegis: { sky: '' },
+};

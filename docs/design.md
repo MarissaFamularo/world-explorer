@@ -328,3 +328,9 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - A purple portal opens in the sky for 0.3 seconds. The ship JAMES McCULLEN comes through, on fire, and goes down. Radio: "We are going down... All escape pods have launched. Only a couple will survive." Pods 12 and 13 lose their boosters and drift away; pod 0.1's landing boosters fire and it lands near Jack. The ship crashes far away.
 - Press E at escape pod 0.1: YOUNG COOPER (23), from another reality, climbs out and follows Jack. TO BE CONTINUED.
 - Settings: JAMES_McCULLEN in patrick.js.
+
+## Atmospheres (Dec 16)
+- Patrick: "Bigger planets with bigger atmospheres, so everything feels like it's in real life." Real sizes do not fit, so every world with air gets its own sky colour and thick haze when Jack is on it (the horizon fades out, so the world feels big). From space, those worlds glow with a coloured layer of air.
+- Worlds with air: Alien Planet (purple), Mars (butterscotch), 4547B (blue), 4547G (smoky red), Pandora (sky blue), the scattered moon (grey-blue). No air, like the real Moon: Moon, Phobos, the stations.
+- Settings: ATMOSPHERES in patrick.js (sky colour and fogFar per world). Journal page: Atmospheres.
+- Next from the same description (waiting on names): a space monster ("like Starzilla, but space"), and an evil company raiding villages and cities vs Jack's side.

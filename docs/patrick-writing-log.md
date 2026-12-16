@@ -140,3 +140,7 @@ Detail: "And this one is its own world like 🌏"
 ## 2026-12-16 — The James McCullen crash
 Description: "And next, the world's not safe anymore. The portal opened in the sky for 0.3 seconds. Now came the ship, sending a signal saying, "This is the James McCullen. We are going down. I repeat, we are going down. All escape pods have launched. Only a couple will survive. This is escape pod 12. Boosters cut off. This is escape pod 13. Boosters off. This is escape pod 122. This is escape pod. This is escape pod 0.1. Landing boosters online. Preparing for landing."
 Detail (who is in pod 0.1): "Young cooper he’s only 23"
+
+## 2026-12-16 — Big planets, the space monster and the company
+Detail: "And the all the planets are as big as if they would be in real life" / "Then make them there own worlds with amitheres  that are very big" / "Well all at the same time"
+Description: "Bigger planets with bigger atmospheres, so everything feels like it's in real life. Also, planets are dangerous now. Something's on it that nobody wants to know. So, something's coming from space. It's like Storazilla, but space. And turns out there's another company called the IMC. Ripping apart the world and destroying anything that gets in their way. Raiding their own villages. Destroying cities. But we're the Melissa, trying to fight the IMC till we get back home."
