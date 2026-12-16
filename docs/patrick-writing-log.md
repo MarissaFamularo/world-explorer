@@ -147,3 +147,4 @@ Description: "Bigger planets with bigger atmospheres, so everything feels like i
 Detail (names): "But the malice is in kbs" (not found in KBS files) / "Well the rebellion" (Jack's side = THE REBELLION)
 Detail (bad company): "The destroyers" (THE DESTROYERS)
 More: "Could you make this also when you head down to a planet? You need a rocket because you have to enter its atmosphere, and it shows it with an awesome effect. Like it shows the orange and the plasma like burning off as you enter the atmosphere. Also, there's atmosphere titans that are pretty annoying. They're small, but they come in like thousands. There's only one herd on the entire planet. So just be careful when you're walking around. Those things could jump scare you anyway."
+Detail: "They are not allways there" (herd shows up only sometimes)

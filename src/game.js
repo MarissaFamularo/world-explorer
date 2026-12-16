@@ -5114,10 +5114,11 @@ function updateAtmosphere(dt, time) {
     return; }
   const here = jack.inSpace ? spaceBodyAt(jack.pos.x, jack.pos.z) : null, airy = here && here.atmo && spaceBodies.includes(here) ? here : null;
   if (airy && airy !== ent.lastBody && ent.lastBody !== undefined && !cine && !jack.dead && started) { const prev = ent.lastBody; ent.lastBody = airy; if (prev === null) { startEntry(airy); return; } }
+  if (airy && airy !== ent.seenOn) { ent.seenOn = airy; ent.herdHere = Math.random() < ATT.chance; } if (!airy) ent.seenOn = null; // the herd is NOT always there (Patrick)
   if (!cine) ent.lastBody = here || null;
   // the herds (only the one on the world Jack is on is moved; others are hidden)
-  for (const id in ent.herds) ent.herds[id].mesh.visible = airy && airy.id === id;
-  if (!airy) return; const h = ent.herds[airy.id] || makeAtmoTitans(airy), B = airy, dj = Math.hypot(jack.pos.x - h.cx, jack.pos.z - h.cz);
+  for (const id in ent.herds) ent.herds[id].mesh.visible = !!(airy && airy.id === id && ent.herdHere);
+  if (!airy || !ent.herdHere) return; const h = ent.herds[airy.id] || makeAtmoTitans(airy), B = airy, dj = Math.hypot(jack.pos.x - h.cx, jack.pos.z - h.cz);
   h.cool -= dt;
   if (h.mode === 'graze') { h.dir += rand(-0.4, 0.4) * dt; h.cx += Math.cos(h.dir) * 3 * dt; h.cz += Math.sin(h.dir) * 3 * dt; const rr = Math.hypot(h.cx - B.x, h.cz - B.z); if (rr > B.R * 0.75) h.dir = Math.atan2(B.z - h.cz, B.x - h.cx);
     if (dj < ATT.scareDistance && h.cool <= 0 && !cine && !jack.dead) { h.mode = 'swarm'; h.t = 0; playRoar && playRoar(0.45); roarShake = 1.6; flash(80); toast('😱 ATMOSPHERE TITANS! THOUSANDS of them! Shoot or RUN!', 4); } }

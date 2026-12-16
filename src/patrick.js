@@ -536,6 +536,7 @@ export const ATMOSPHERES = {
 // ATMOSPHERE TITANS (Patrick, Dec 16): small, annoying, they come in THOUSANDS. One herd on each world with air.
 export const ATMO_TITANS = {
   count: 1000,         // how many in one herd
+  chance: 0.5,         // they are NOT always there: chance the herd is on a world when Jack arrives (Patrick)
   herdSize: 20,        // how wide the herd is
   scareDistance: 35,   // how close Jack can get before they JUMP SCARE him
   bite: 1,             // damage per second while the herd is on Jack
