@@ -510,4 +510,7 @@ export const SCATTERED = {
   visorColor: '#6af0ff',  // its two visor slits
   giantSize: 380,         // how big the ringed planet in the sky is
   arrivesAfter: 30,       // seconds after Pandora
+  ringRadius: 60, ringWidth: 22,   // the small RING WORLD near the moon (Patrick)
+  ringAt: [40, 120, -230],        // where it floats, from the moon's middle
+  ringAfter: 6,                   // seconds after 7278 wakes up
 };

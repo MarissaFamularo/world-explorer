@@ -133,3 +133,6 @@ Detail: "The planet is in the sky 🌌 and this planets is safe for now"
 Description: "We'll check out the other people are building their own ultra-pod farm. Everyone gets scattered into different realities. Jack gets scattered into this planet. 45, 47, 8927, E742. S. On the moon. And the planet fills the sky to Jupiter with a ring. Jack's scared. Trying to find something out there. But this planet's safe for now."
 Detail (what he finds): "A pod it has a titan from titanfall these are rare a vanguard" (in the game: an original rare mech)
 Detail (name): "Bt 7278" / "7278" (name kept as 7278)
+Idea: "Wait I have an idea he see a ring the size of a moon small but near" / "In space and it has earth stuff on it"
+Detail: "No pearls but earthing els" (no people, but everything else)
+Detail: "And this one is its own world like 🌏"

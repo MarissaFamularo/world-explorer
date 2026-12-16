@@ -321,4 +321,4 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - Jack lands on an icy moon (space body 'scmoon', low gravity). A giant banded planet with a ring, like Jupiter, fills the sky. Jack is scared; the moon is safe for now.
 - An orange beam marks a POD. Press E: the lid opens and the rare mech 7278 rises out (original design: white armor, orange stripes, two cyan visor slits, arm cannon). 7278 follows Jack on the moon. TO BE CONTINUED.
 - Settings: SCATTERED in patrick.js. Journal page: Giant planets and their moons.
-- Next (Patrick, in progress): a small ring world near the moon with Earth things on it.
+- RING WORLD: 6 s after 7278 wakes up, Jack sees a small ring world floating near the moon (its own world). It spins (artificial gravity) and has forests, oceans and empty cities on the inside, but no people. TO BE CONTINUED. Journal page: Ring worlds. Settings ringRadius, ringWidth, ringAt, ringAfter.

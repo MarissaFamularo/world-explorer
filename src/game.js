@@ -4920,7 +4920,7 @@ function updatePandora(dt, time) {
 // "The other people are building their own Ultra Pod Prime. Everyone gets scattered into different realities. Jack gets scattered onto a moon,
 //  and the planet fills the sky, like Jupiter with a ring. Jack's scared. Trying to find something out there. But this planet's safe for now."
 // He finds a POD with a rare mech inside, named 7278 (Patrick).
-const sc = { stage: 0, pendT: 0, built: false, pod: null, lid: null, mech: null, giant: null };
+const sc = { ringT: 0, ring: null, stage: 0, pendT: 0, built: false, pod: null, lid: null, mech: null, giant: null };
 function make7278() {
   const g = new THREE.Group(), S = 1.6, plate = new THREE.MeshLambertMaterial({ color: SC7.color, flatShading: true }), dark = new THREE.MeshLambertMaterial({ color: '#23262c', flatShading: true }), stripe = new THREE.MeshLambertMaterial({ color: SC7.stripeColor, flatShading: true }), glow = new THREE.MeshBasicMaterial({ color: SC7.visorColor });
   const box = (w, h, d, m, x, y, z, p = g) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); p.add(b); return b; };
@@ -4951,7 +4951,27 @@ function buildScatterMoon() {
   const beacon = new THREE.Mesh(new THREE.SphereGeometry(1.2, 10, 8), new THREE.MeshBasicMaterial({ color: SC7.stripeColor })); beacon.position.y = 23.5; pod.add(beacon);
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 200, 6), new THREE.MeshBasicMaterial({ color: SC7.stripeColor, transparent: true, opacity: 0.35 })); beam.position.y = 120; pod.add(beam);
   pod.position.set(px, py, pz); pod.rotation.z = 0.18; scene.add(pod); sc.pod = { g: pod, lid, beacon, beam, x: px, z: pz };
+  buildRingWorld();
   if (sc.stage >= 3) { lid.visible = false; beam.visible = false; sc.mech = make7278(); sc.mech.pos.set(px + 12, py, pz + 10); }
+}
+function buildRingWorld() {
+  // A SMALL RING WORLD near the moon (Patrick): Earth things on it, forests, oceans, cities... but no people.
+  const R = SC7.ringRadius, W = SC7.ringWidth, cv = document.createElement('canvas'); cv.width = 512; cv.height = 64; const c = cv.getContext('2d');
+  const zones = ['#3a8a2a', '#2a6ad8', '#3a8a2a', '#8a8a92', '#c8b070', '#2a6ad8', '#4a9a3a', '#8a8a92', '#2a6ad8', '#3a7a2a'];
+  zones.forEach((col, i) => { c.fillStyle = col; c.fillRect(i * 512 / zones.length, 0, 512 / zones.length + 1, 64); });
+  for (let i = 0; i < 300; i++) { c.fillStyle = Math.random() < 0.5 ? '#2a6a1a' : '#5aaa4a'; c.fillRect(Math.random() * 512, Math.random() * 64, 2, 2); }
+  const tex = new THREE.CanvasTexture(cv); tex.wrapS = THREE.RepeatWrapping;
+  const g = new THREE.Group(), floor = new THREE.Mesh(new THREE.CylinderGeometry(R, R, W, 72, 1, true), new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide })); g.add(floor);
+  const outer = new THREE.Mesh(new THREE.CylinderGeometry(R + 2, R + 2, W, 72, 1, true), new THREE.MeshLambertMaterial({ color: '#7a808a', flatShading: true })); g.add(outer);
+  for (const sy of [-1, 1]) { const wall = new THREE.Mesh(new THREE.RingGeometry(R - 6, R + 2, 72), new THREE.MeshLambertMaterial({ color: '#9aa0aa', side: THREE.DoubleSide, flatShading: true })); wall.rotation.x = Math.PI / 2; wall.position.y = sy * W / 2; g.add(wall); }
+  // things standing on the inside: trees, buildings (empty cities)
+  const treeM = new THREE.MeshLambertMaterial({ color: '#2f7a2a', flatShading: true }), bldM = new THREE.MeshLambertMaterial({ color: '#b8bcc4', flatShading: true }), winM = new THREE.MeshBasicMaterial({ color: '#2a2f38' });
+  for (let i = 0; i < 90; i++) { const a = rand(0, Math.PI * 2), zone = zones[Math.floor(((a / (Math.PI * 2)) % 1) * zones.length)], y = rand(-W / 2 + 3, W / 2 - 3), holder = new THREE.Group(); holder.rotation.y = -a; g.add(holder);
+    let m; if (zone === '#8a8a92') { const h = rand(4, 12); m = new THREE.Mesh(new THREE.BoxGeometry(2.5, h, 2.5), bldM); m.position.set(0, y, 0); m.rotation.z = Math.PI / 2; m.position.x = R - h / 2; const w = new THREE.Mesh(new THREE.BoxGeometry(h * 0.8, 0.6, 2.6), winM); m.add(w); }
+    else if (zone === '#2a6ad8' || zone === '#c8b070') continue;
+    else { m = new THREE.Mesh(new THREE.ConeGeometry(1.4, 4, 6), treeM); m.rotation.z = Math.PI / 2; m.position.set(R - 2, y, 0); }
+    holder.add(m); }
+  g.position.set(SCB.x + SC7.ringAt[0], SPACE_Y + SC7.ringAt[1], SCB.z + SC7.ringAt[2]); g.rotation.set(Math.PI / 2 - 0.5, 0.6, 0); scene.add(g); sc.ring = g;
 }
 function startScattered() {
   buildScatterMoon(); sc.stage = 1; if (sc.mech) { scene.remove(sc.mech.g); sc.mech = null; } sc.pod.lid.visible = true; sc.pod.beam.visible = true; sc.pod.lid.position.set(0, 16, 0); sc.pod.lid.rotation.set(0, 0, 0);
@@ -4964,6 +4984,13 @@ function updateScattered(dt, time) {
   if (sc.pendT > 0 && sc.stage === 0 && !cine) { sc.pendT -= dt; if (sc.pendT <= 0) startScattered(); }
   if (sc.stage >= 2 && !sc.built && jack.inSpace && Math.hypot(jack.pos.x - SCB.x, jack.pos.z - SCB.z) < SCB.R + 300) buildScatterMoon();
   if (sc.giant) sc.giant.rotation.y += dt * 0.01;
+  if (sc.ring) sc.ring.rotateY(dt * 0.08); // it SPINS: that makes gravity on the inside
+  if (sc.stage === 3 && !cine && sc.ringT > 0) { sc.ringT -= dt; if (sc.ringT <= 0) { cine = { kind: 'scring', t: 0, step: -1 }; setCine(true, 'Jack looks up. Something is floating near the moon...'); } }
+  if (cine && cine.kind === 'scring') { const T = (cine.t += dt);
+    const lines = [[3.5, 'A small RING WORLD, not much bigger than a moon.'], [7.5, 'It has Earth things on it: forests, oceans, and cities...'], [11.5, '...but NO PEOPLE. Where did everyone go?'], [15.5, 'TO BE CONTINUED...']];
+    for (const [at, txt] of lines) if (T >= at && cine.step < at) { cine.step = at; setCine(true, txt); }
+    if (T > 19.5) { cine = null; setCine(false); sc.stage = 4; if (!seenDeep.has('ringworld')) { seenDeep.add('ringworld'); FACTS.push({ title: '💍 Ring worlds', text: 'Scientists have imagined giant ring-shaped homes in space. The ring <b>spins</b>, and the spin pushes everything against the inside of the ring, so it feels like gravity. That is called <b>artificial gravity</b>. Look up from the inside, and the ground curves up over your head!' }); factsKnown = FACTS.length; } toast('💍 A RING WORLD with forests, oceans and cities, but no people. TO BE CONTINUED. New journal page: Ring worlds.', 9); }
+    return; }
   if (sc.pod && sc.pod.beam.visible) sc.pod.beacon.visible = Math.sin(time * 5) > 0;
   if (cine && cine.kind === 'scat') { const T = (cine.t += dt);
     if (T >= 3.5 && cine.step < 3.5) { cine.step = 3.5; setCine(true, 'Then SOMETHING HAPPENS. Reality CRACKS!'); flash(200); roarShake = 2; playRoar && playRoar(0.6); }
@@ -4983,9 +5010,9 @@ function updateScattered(dt, time) {
     if (sc.mech && T < 9) { sc.mech.pos.y = Math.min(py, sc.mech.pos.y + dt * 4); sc.mech.arms.forEach((a, i) => a.rotation.x = -Math.min(1, Math.max(0, T - 6)) * (i ? 1.2 : 0.2)); }
     if (T >= 6 && cine.step < 6) { cine.step = 6; setCine(true, 'Its name is painted on the chest: 7278.'); roarShake = 0.6; }
     if (T >= 9.5 && cine.step < 9.5) { cine.step = 9.5; setCine(true, '7278 wakes up. Its visor glows. It will protect Jack.'); }
-    if (T > 13.5) { cine = null; setCine(false); sc.stage = 3; sc.mech.arms.forEach(a => a.rotation.x = 0); jack.samples += 25; toast('🤖 Jack found the rare mech 7278! It follows Jack. +25 samples. TO BE CONTINUED...', 9); }
+    if (T > 13.5) { cine = null; setCine(false); sc.stage = 3; sc.ringT = SC7.ringAfter; sc.mech.arms.forEach(a => a.rotation.x = 0); jack.samples += 25; toast('🤖 Jack found the rare mech 7278! It follows Jack. +25 samples. TO BE CONTINUED...', 9); }
     return; }
-  if (sc.stage === 3 && sc.mech && jack.inSpace && Math.hypot(jack.pos.x - SCB.x, jack.pos.z - SCB.z) < SCB.R + 40) { const M = sc.mech, dx = jack.pos.x - M.pos.x, dz = jack.pos.z - M.pos.z, d = Math.hypot(dx, dz) || 1;
+  if (sc.stage >= 3 && sc.mech && jack.inSpace && Math.hypot(jack.pos.x - SCB.x, jack.pos.z - SCB.z) < SCB.R + 40) { const M = sc.mech, dx = jack.pos.x - M.pos.x, dz = jack.pos.z - M.pos.z, d = Math.hypot(dx, dz) || 1;
     if (d > 16) { const sp = Math.min(9, d - 15); M.pos.x += dx / d * sp * dt; M.pos.z += dz / d * sp * dt; M.walk += dt * sp * 0.35; } M.g.rotation.y = Math.atan2(dx, dz);
     M.pos.y = spaceGroundY(SCB, M.pos.x, M.pos.z); M.legs.forEach((l, i) => l.rotation.x = Math.sin(M.walk + i * Math.PI) * 0.4); M.arms.forEach((a, i) => a.rotation.x = -Math.sin(M.walk + i * Math.PI) * 0.25); }
 }
@@ -5657,6 +5684,8 @@ function hollowCamera() {
   } else if (cine.kind === 'scat') {
     if (cine.t < 8) { const a = cine.t * 0.2; camera.position.set(jack.pos.x + Math.sin(a) * 14, jack.pos.y + 6, jack.pos.z + Math.cos(a) * 14); camera.lookAt(jack.pos.x, jack.pos.y + 2, jack.pos.z); }
     else { const G = sc.giant.position; camera.position.set(jack.pos.x + 10, jack.pos.y + 4, jack.pos.z + 14); camera.lookAt(cine.t < 15 ? G.x : jack.pos.x, cine.t < 15 ? G.y : jack.pos.y + 2, cine.t < 15 ? G.z : jack.pos.z); }
+  } else if (cine.kind === 'scring') {
+    const G = sc.ring.position; camera.position.set(jack.pos.x - 8, jack.pos.y + 3, jack.pos.z + 10); camera.lookAt(G.x, G.y, G.z);
   } else if (cine.kind === 'scpod') {
     const P = sc.pod, y = spaceGroundY(SCB, P.x, P.z); camera.position.set(P.x + 26, y + 14, P.z + 30); camera.lookAt(P.x, y + 14, P.z);
   } else if (cine.kind === 'pago') {
