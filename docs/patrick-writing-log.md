@@ -126,3 +126,10 @@ Detail (next planet): "Pandor throm KBs"
 Detail: "Enimies and now the good tripods started exstermanacin" (in the game: no wiping out a people; battles are with armies and titans)
 Detail: "Wait not the knee Lin tripods are hurting the kremlin lin" / "No there are more tripods"
 Description: "Everybody went to Pandora. They found the Krillin tripod hurting the Krillin. So we decided to shoot the tripods down before they can hit the ground. Some of them hit the ground. That's bad. Some of our tripods aren't strong enough. So once we get back, we're making an ultra pod prime. So it's even stronger than the enemy ultra pods prime. So what are we waiting for? Get to it."
+
+## 2026-12-16 — Scattered into other realities
+"While we are makeing are own Urga pod something happens everyone gets shattered to Ofer reality’s and jacks is a moon of a Jupiter with a ring it’s 68945636 s"
+Detail: "The planet is in the sky 🌌 and this planets is safe for now"
+Description: "We'll check out the other people are building their own ultra-pod farm. Everyone gets scattered into different realities. Jack gets scattered into this planet. 45, 47, 8927, E742. S. On the moon. And the planet fills the sky to Jupiter with a ring. Jack's scared. Trying to find something out there. But this planet's safe for now."
+Detail (what he finds): "A pod it has a titan from titanfall these are rare a vanguard" (in the game: an original rare mech)
+Detail (name): "Bt 7278" / "7278" (name kept as 7278)

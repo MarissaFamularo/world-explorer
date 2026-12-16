@@ -315,3 +315,10 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - The good tripods help but are weak against landed tripods ("some of our tripods aren't strong enough").
 - When every tripod is destroyed, the Kree-Lin are safe. Ending: "Once we get back, we're making an Ultra Pod Prime, even stronger than the enemy one. Get to it." TO BE CONTINUED.
 - Settings: PANDORA in patrick.js. Journal page: Two suns. Saved: pandora.
+
+## Scattered + mech 7278 (Dec 16)
+- 30 s after Pandora (or Creative: "SCATTERED"). While everyone builds our own Ultra Pod Prime, reality cracks and everyone is scattered into different realities.
+- Jack lands on an icy moon (space body 'scmoon', low gravity). A giant banded planet with a ring, like Jupiter, fills the sky. Jack is scared; the moon is safe for now.
+- An orange beam marks a POD. Press E: the lid opens and the rare mech 7278 rises out (original design: white armor, orange stripes, two cyan visor slits, arm cannon). 7278 follows Jack on the moon. TO BE CONTINUED.
+- Settings: SCATTERED in patrick.js. Journal page: Giant planets and their moons.
+- Next (Patrick, in progress): a small ring world near the moon with Earth things on it.

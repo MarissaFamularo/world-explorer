@@ -502,3 +502,12 @@ export const PANDORA = {
   weakVsLanded: 0.35,       // "Some of our tripods aren't strong enough"
   laserDamage: 5, shotEvery: 2.2,
 };
+
+// SCATTERED + MECH 7278 (Patrick, Dec 16): everyone is scattered into other realities; Jack lands on a moon under a giant ringed planet and finds a pod with a rare mech.
+export const SCATTERED = {
+  color: '#d6d9de',       // mech 7278's armor
+  stripeColor: '#ff8a1e', // its orange stripes, and the pod's beacon
+  visorColor: '#6af0ff',  // its two visor slits
+  giantSize: 380,         // how big the ringed planet in the sky is
+  arrivesAfter: 30,       // seconds after Pandora
+};

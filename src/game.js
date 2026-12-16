@@ -3,7 +3,7 @@
 // researches them back at camp, and builds better tech.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRIPOD_PRISON as TPR, MARTIAN_RESCUE as MRS, PHOBOS as PHO, PANDORA as PAN, TRI_ZONES as TZ, FIRE_MECHS as FM, WEATHER as WX, WALKING_HIVE as WH, COOPER as CP, VENTURE as VS, TITANIUM as TI, BABY_UNKHON as BU, PLANET_4547G as PG, UTRA as UT, EVIL_STARZILLA as ES, WAKING as WK } from './patrick.js';
+import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRIPOD_PRISON as TPR, MARTIAN_RESCUE as MRS, PHOBOS as PHO, PANDORA as PAN, SCATTERED as SC7, TRI_ZONES as TZ, FIRE_MECHS as FM, WEATHER as WX, WALKING_HIVE as WH, COOPER as CP, VENTURE as VS, TITANIUM as TI, BABY_UNKHON as BU, PLANET_4547G as PG, UTRA as UT, EVIL_STARZILLA as ES, WAKING as WK } from './patrick.js';
 
 // ---------------------------------------------------------------- setup
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -1326,6 +1326,9 @@ spaceBodies.push({ id: 'p4547g', name: 'PLANET 4547G', emoji: '💀', x: 300, z:
 // PANDORA (from KBS, Patrick): sky-blue air, two suns, crystal forests, big trees, the Kree-Lin
 spaceBodies.push({ id: 'pandora', name: 'PANDORA', emoji: '💙', x: -470, z: -400, R: 130, k: 0.35, g: 1, color: '#3a9a7a',
   fact: '<b>Pandora</b> (from KBS) has sky-blue air and TWO suns. The Kree-Lin live here and tame titans.' });
+// THE SCATTERED MOON (Patrick, Dec 16): a grey-blue icy moon under a giant ringed planet
+spaceBodies.push({ id: 'scmoon', name: 'THE MOON IN THE OTHER REALITY', emoji: '🪐', x: 650, z: 200, R: 120, k: 0.4, g: SPC.moonGravity, color: '#8a9aa6',
+  fact: 'This moon goes around a <b>giant ringed planet</b>. Small moons have weak gravity, so Jack can jump very high here.' });
 // PHOBOS (Patrick): a lumpy grey moon of the new world 4548b
 spaceBodies.push({ id: 'phobos', name: 'PHOBOS', emoji: '🌑', x: -520, z: 180, R: 110, k: 0.4, g: SPC.moonGravity, color: '#7a6a5a',
   fact: '<b>Phobos</b> is a small, lumpy moon with a giant crater called <b>Stickney</b>. Its gravity is so weak that a strong jump could almost throw you into space.' });
@@ -4913,6 +4916,80 @@ function updatePandora(dt, time) {
   if (pa.spawned >= PAN.fallingTripods && pa.foes.every(f => f.dead)) { cine = { kind: 'paend', t: 0, step: -1 }; setCine(true, 'The last Kree-Lin tripod is DOWN. The Kree-Lin are SAFE.'); }
 }
 
+// ---------------------------------------------------------------- SCATTERED + MECH 7278 (Patrick, Dec 16)
+// "The other people are building their own Ultra Pod Prime. Everyone gets scattered into different realities. Jack gets scattered onto a moon,
+//  and the planet fills the sky, like Jupiter with a ring. Jack's scared. Trying to find something out there. But this planet's safe for now."
+// He finds a POD with a rare mech inside, named 7278 (Patrick).
+const sc = { stage: 0, pendT: 0, built: false, pod: null, lid: null, mech: null, giant: null };
+function make7278() {
+  const g = new THREE.Group(), S = 1.6, plate = new THREE.MeshLambertMaterial({ color: SC7.color, flatShading: true }), dark = new THREE.MeshLambertMaterial({ color: '#23262c', flatShading: true }), stripe = new THREE.MeshLambertMaterial({ color: SC7.stripeColor, flatShading: true }), glow = new THREE.MeshBasicMaterial({ color: SC7.visorColor });
+  const box = (w, h, d, m, x, y, z, p = g) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); p.add(b); return b; };
+  box(5, 2, 3, dark, 0, 9, 0); box(8, 6.5, 5, plate, 0, 13, 0); box(8.2, 1, 5.2, stripe, 0, 11.4, 0); box(2.2, 3.4, 0.3, stripe, 0, 13.5, 2.6); // chest with an orange stripe and a big 7278 plate
+  box(3, 2.4, 3, plate, 0, 17.5, 0); box(2.6, 0.35, 0.2, glow, 0, 17.9, 1.55); box(2.6, 0.35, 0.2, glow, 0, 17.1, 1.55); // TWO visor slits
+  box(9.6, 1.6, 2.8, dark, 0, 15.8, 0); for (const sx of [-1, 1]) box(1.4, 2.4, 1.4, plate, sx * 4.4, 17.4, -1.2); // shoulder bar + two vents
+  const legs = [], arms = [];
+  for (const sx of [-1, 1]) { const leg = new THREE.Group(); leg.position.set(sx * 1.8, 9, 0); g.add(leg); box(1.8, 4.5, 2, plate, 0, -2.3, 0, leg); box(1.6, 4.5, 1.8, dark, 0, -6.6, 0, leg); box(2.4, 0.8, 3.2, plate, 0, -8.6, 0.4, leg); legs.push(leg);
+    const arm = new THREE.Group(); arm.position.set(sx * 5.4, 15, 0); g.add(arm); box(2, 2, 2, plate, 0, 0, 0, arm); box(1.5, 4, 1.5, dark, 0, -2.8, 0, arm); box(2, 3, 2, plate, 0, -5.8, 0, arm); arms.push(arm); }
+  const cannon = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 5, 8), dark); cannon.rotation.x = Math.PI / 2; cannon.position.set(0, -7, 2); arms[1].add(cannon);
+  g.scale.setScalar(S); scene.add(g); return { g, legs, arms, pos: g.position, walk: 0 };
+}
+function buildScatterMoon() {
+  if (sc.built) return; sc.built = true; const B = SCB, gy = (x, z) => spaceGroundY(B, x, z);
+  // the giant ringed planet that fills the sky
+  const cv = document.createElement('canvas'); cv.width = 16; cv.height = 128; const cx = cv.getContext('2d'); const bands = ['#d8b88a', '#b8875a', '#e8d2aa', '#a8704a', '#d6b080', '#8a5a3a', '#e0c49a', '#c49a6a'];
+  for (let i = 0; i < 128; i += 8) { cx.fillStyle = bands[(i / 8) % bands.length]; cx.fillRect(0, i, 16, 8 + (i % 3)); } cx.fillStyle = '#b04a2a'; cx.fillRect(0, 76, 16, 5);
+  const tex = new THREE.CanvasTexture(cv), giant = new THREE.Group(), ball = new THREE.Mesh(new THREE.SphereGeometry(SC7.giantSize, 40, 24), new THREE.MeshBasicMaterial({ map: tex })); giant.add(ball);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(SC7.giantSize * 1.35, SC7.giantSize * 2.1, 64), new THREE.MeshBasicMaterial({ color: '#d8c8a8', side: THREE.DoubleSide, transparent: true, opacity: 0.55 })); ring.rotation.x = Math.PI / 2 - 0.35; giant.add(ring);
+  giant.position.set(B.x + 900, SPACE_Y + 420, B.z - 900); giant.rotation.z = 0.25; scene.add(giant); sc.giant = giant;
+  // rocks and ice on the moon
+  const rockM = new THREE.MeshLambertMaterial({ color: '#8a8478', flatShading: true }), iceM = new THREE.MeshLambertMaterial({ color: '#cfe8f0', flatShading: true });
+  for (let i = 0; i < 40; i++) { const a = rand(0, 6.3), r = rand(15, B.R - 10), x = B.x + Math.cos(a) * r, z = B.z + Math.sin(a) * r, m = new THREE.Mesh(new THREE.DodecahedronGeometry(rand(1, 4), 0), i % 4 ? rockM : iceM); m.position.set(x, gy(x, z) + 0.6, z); m.rotation.set(rand(0, 3), rand(0, 3), 0); scene.add(m); }
+  // the POD (far from where Jack lands) with a blinking beacon
+  const px = B.x - 60, pz = B.z - 50, py = gy(px, pz), pod = new THREE.Group();
+  const shell = new THREE.Mesh(new THREE.CylinderGeometry(7, 8, 16, 12), new THREE.MeshLambertMaterial({ color: '#5a5f68', flatShading: true })); shell.position.y = 8; pod.add(shell);
+  const lid = new THREE.Mesh(new THREE.SphereGeometry(7, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#3a3e46', flatShading: true })); lid.position.y = 16; pod.add(lid);
+  const beacon = new THREE.Mesh(new THREE.SphereGeometry(1.2, 10, 8), new THREE.MeshBasicMaterial({ color: SC7.stripeColor })); beacon.position.y = 23.5; pod.add(beacon);
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 200, 6), new THREE.MeshBasicMaterial({ color: SC7.stripeColor, transparent: true, opacity: 0.35 })); beam.position.y = 120; pod.add(beam);
+  pod.position.set(px, py, pz); pod.rotation.z = 0.18; scene.add(pod); sc.pod = { g: pod, lid, beacon, beam, x: px, z: pz };
+  if (sc.stage >= 3) { lid.visible = false; beam.visible = false; sc.mech = make7278(); sc.mech.pos.set(px + 12, py, pz + 10); }
+}
+function startScattered() {
+  buildScatterMoon(); sc.stage = 1; if (sc.mech) { scene.remove(sc.mech.g); sc.mech = null; } sc.pod.lid.visible = true; sc.pod.beam.visible = true; sc.pod.lid.position.set(0, 16, 0); sc.pod.lid.rotation.set(0, 0, 0);
+  jack.inSpace = false; jack.vel.set(0, 0, 0); cine = { kind: 'scat', t: 0, step: -1 }; setCine(true, 'Back at the base, everyone is building our own ULTRA POD PRIME...');
+}
+function nearSCPod() { return sc.stage === 2 && sc.pod && !cine && jack.inSpace && Math.hypot(jack.pos.x - sc.pod.x, jack.pos.z - sc.pod.z) < 14; }
+function openSCPod() { cine = { kind: 'scpod', t: 0, step: -1 }; setCine(true, 'Jack opens the POD...'); }
+function updateScattered(dt, time) {
+  if (pa.stage === 3 && sc.stage === 0 && sc.pendT === 0) sc.pendT = SC7.arrivesAfter;
+  if (sc.pendT > 0 && sc.stage === 0 && !cine) { sc.pendT -= dt; if (sc.pendT <= 0) startScattered(); }
+  if (sc.stage >= 2 && !sc.built && jack.inSpace && Math.hypot(jack.pos.x - SCB.x, jack.pos.z - SCB.z) < SCB.R + 300) buildScatterMoon();
+  if (sc.giant) sc.giant.rotation.y += dt * 0.01;
+  if (sc.pod && sc.pod.beam.visible) sc.pod.beacon.visible = Math.sin(time * 5) > 0;
+  if (cine && cine.kind === 'scat') { const T = (cine.t += dt);
+    if (T >= 3.5 && cine.step < 3.5) { cine.step = 3.5; setCine(true, 'Then SOMETHING HAPPENS. Reality CRACKS!'); flash(200); roarShake = 2; playRoar && playRoar(0.6); }
+    if (T >= 3.5 && T < 7) { roarShake = 1; if (Math.random() < 0.2) flash(60); }
+    if (T >= 7 && cine.step < 7) { cine.step = 7; setCine(true, 'Everyone is SCATTERED into different realities...'); flash(900); }
+    if (T >= 8 && cine.step < 8) { cine.step = 8; jack.inSpace = true; const x = SCB.x + 40, z = SCB.z + 40; jack.pos.set(x, spaceGroundY(SCB, x, z) + 1.5, z); jack.vel.set(0, 0, 0); }
+    if (T >= 11 && cine.step < 11) { cine.step = 11; setCine(true, 'Jack lands on a MOON. A giant planet with a RING fills the sky, like Jupiter.'); }
+    if (T >= 16 && cine.step < 16) { cine.step = 16; setCine(true, 'Jack is scared. He is alone. He has to find something out there...'); }
+    if (T >= 20 && cine.step < 20) { cine.step = 20; setCine(true, 'But this moon is SAFE... for now.'); }
+    if (T > 24) { cine = null; setCine(false); sc.stage = 2;
+      if (!seenDeep.has('jupiter')) { seenDeep.add('jupiter'); FACTS.push({ title: '🪐 Giant planets and their moons', text: 'The real <b>Jupiter</b> is so big that more than 1,300 Earths could fit inside it, and it has about 95 known moons. Jupiter has faint rings made of dust. <b>Saturn</b> has the big bright rings, made of chunks of ice. One of Jupiter’s moons, <b>Europa</b>, has an ocean under its ice.' }); factsKnown = FACTS.length; }
+      toast('🪐 Jack is on a strange MOON. Look for the blinking ORANGE BEAM and press E at the POD. New journal page: Giant planets.', 9); }
+    return; }
+  if (cine && cine.kind === 'scpod') { const T = (cine.t += dt), P = sc.pod, py = spaceGroundY(SCB, P.x, P.z); jack.vel.set(0, 0, 0);
+    if (T < 3) { P.lid.position.y = 16 + T * 3; P.lid.rotation.x = T * 0.6; if (Math.random() < 0.3) boom(new THREE.Vector3(P.x, py + 17, P.z), 2); }
+    if (T >= 3 && cine.step < 3) { cine.step = 3; P.lid.visible = false; P.beam.visible = false; flash(200); sc.mech = make7278(); sc.mech.pos.set(P.x, py - 8, P.z); sc.mech.g.rotation.y = Math.atan2(jack.pos.x - P.x, jack.pos.z - P.z); setCine(true, 'Inside is a MECH. A RARE one.'); }
+    if (sc.mech && T < 9) { sc.mech.pos.y = Math.min(py, sc.mech.pos.y + dt * 4); sc.mech.arms.forEach((a, i) => a.rotation.x = -Math.min(1, Math.max(0, T - 6)) * (i ? 1.2 : 0.2)); }
+    if (T >= 6 && cine.step < 6) { cine.step = 6; setCine(true, 'Its name is painted on the chest: 7278.'); roarShake = 0.6; }
+    if (T >= 9.5 && cine.step < 9.5) { cine.step = 9.5; setCine(true, '7278 wakes up. Its visor glows. It will protect Jack.'); }
+    if (T > 13.5) { cine = null; setCine(false); sc.stage = 3; sc.mech.arms.forEach(a => a.rotation.x = 0); jack.samples += 25; toast('🤖 Jack found the rare mech 7278! It follows Jack. +25 samples. TO BE CONTINUED...', 9); }
+    return; }
+  if (sc.stage === 3 && sc.mech && jack.inSpace && Math.hypot(jack.pos.x - SCB.x, jack.pos.z - SCB.z) < SCB.R + 40) { const M = sc.mech, dx = jack.pos.x - M.pos.x, dz = jack.pos.z - M.pos.z, d = Math.hypot(dx, dz) || 1;
+    if (d > 16) { const sp = Math.min(9, d - 15); M.pos.x += dx / d * sp * dt; M.pos.z += dz / d * sp * dt; M.walk += dt * sp * 0.35; } M.g.rotation.y = Math.atan2(dx, dz);
+    M.pos.y = spaceGroundY(SCB, M.pos.x, M.pos.z); M.legs.forEach((l, i) => l.rotation.x = Math.sin(M.walk + i * Math.PI) * 0.4); M.arms.forEach((a, i) => a.rotation.x = -Math.sin(M.walk + i * Math.PI) * 0.25); }
+}
+
 // ---------------------------------------------------------------- THE TRIPODS WAKE UP (Patrick, Dec 14)
 const wk = { stage: 0, waitT: 0, tris: [], crawlers: [], caps: [], portal: null, px: -260, pz: 280, msgT: 0, hardin: null };
 function makeSharpTri() {
@@ -5151,6 +5228,7 @@ function updateUtra(dt, time) {
 const PGB = spaceBodies.find(b => b.id === 'p4547g');
 const PHB = spaceBodies.find(b => b.id === 'phobos');
 const PAB = spaceBodies.find(b => b.id === 'pandora');
+const SCB = spaceBodies.find(b => b.id === 'scmoon');
 { const cm = new THREE.MeshLambertMaterial({ color: '#5e5246' }); PHB.extra = []; for (let i = 0; i < 9; i++) { const a = rand(0, 6.3), r = i === 0 ? 0 : rand(25, PHB.R - 20), x = PHB.x + Math.cos(a) * r + (i === 0 ? 40 : 0), z = PHB.z + Math.sin(a) * r - (i === 0 ? 30 : 0), c = new THREE.Mesh(new THREE.TorusGeometry(i === 0 ? 22 : rand(4, 9), i === 0 ? 3 : rand(0.8, 1.6), 6, 18), cm); c.rotation.x = Math.PI / 2; c.position.set(x, spaceGroundY(PHB, x, z) + 0.3, z); scene.add(c); PHB.extra.push(c); } }
 const pg = { stage: 0, waitT: 0, foes: [], button: null, rock: null, msgT: 0, hurtT: 0 };
 {
@@ -5576,6 +5654,11 @@ function hollowCamera() {
     const o = cine.t * 0.1; camera.position.set(jack.pos.x + Math.sin(o) * 9, jack.pos.y + 4, jack.pos.z + Math.cos(o) * 9); camera.lookAt(jack.pos.x, jack.pos.y + 2.2, jack.pos.z);
   } else if (cine.kind === 'nw') {
     const a = cine.t * 0.06; camera.position.set(NW.x + Math.sin(a) * 120, heightAt(NW.x, NW.z) + 40 + cine.t * 2, NW.z + Math.cos(a) * 120); camera.lookAt(NW.x, heightAt(NW.x, NW.z) + 10 + (cine.t > 8 ? cine.t * 6 : 0), NW.z);
+  } else if (cine.kind === 'scat') {
+    if (cine.t < 8) { const a = cine.t * 0.2; camera.position.set(jack.pos.x + Math.sin(a) * 14, jack.pos.y + 6, jack.pos.z + Math.cos(a) * 14); camera.lookAt(jack.pos.x, jack.pos.y + 2, jack.pos.z); }
+    else { const G = sc.giant.position; camera.position.set(jack.pos.x + 10, jack.pos.y + 4, jack.pos.z + 14); camera.lookAt(cine.t < 15 ? G.x : jack.pos.x, cine.t < 15 ? G.y : jack.pos.y + 2, cine.t < 15 ? G.z : jack.pos.z); }
+  } else if (cine.kind === 'scpod') {
+    const P = sc.pod, y = spaceGroundY(SCB, P.x, P.z); camera.position.set(P.x + 26, y + 14, P.z + 30); camera.lookAt(P.x, y + 14, P.z);
   } else if (cine.kind === 'pago') {
     const y = heightAt(GB.x, GB.z), s0 = ph.ships[1] || ph.ships[0]; camera.position.set(ph.dock.x + 70, y + 30 + Math.max(0, cine.t - 3) * 8, ph.dock.z + 90); camera.lookAt(s0.position.x, s0.position.y - 15, s0.position.z);
   } else if (cine.kind === 'paland') {
@@ -6407,6 +6490,7 @@ function action() {
   { const b = nearBeacon(); if (b) { lightBeacon(b); return; } }
   if (nearPGButton()) { pgButton(); return; }
   if (nearWKPortalGo()) { goNewWorld(); return; }
+  if (nearSCPod()) { openSCPod(); return; }
   if (nearPhDock()) { startPhobos(); return; }
   if (nearPaDock()) { startPandora(); return; }
   if (nearMRShop()) { startMRBuild(); return; }
@@ -6847,6 +6931,7 @@ function updateHUD() {
     else if (nearUtPortal()) p = '🌀 Press E (✋) to open the REALITY PORTAL';
     else if (nearUtTri()) p = '🔺 Press E (✋) to ask the space tripod to TEAM UP';
     else if (nearWKPortalGo()) p = '🌀 Press E (✋) to go through the PORTAL to the new world';
+    else if (nearSCPod()) p = '📦 Press E (✋) to open the POD';
     else if (nearPaDock()) p = '🚀 Press E (✋) to take the SHIPS to PANDORA';
     else if (nearPhDock()) p = '🚀 Press E (✋) to take the SHIPS to PHOBOS';
     else if (nearMRShop()) p = '⚙️ Press E (✋) to have the Martians teach you to BUILD a tripod';
@@ -6903,6 +6988,8 @@ function updateHUD() {
     if (megaArm.visible && mm.stage >= 1) dot(megaArm.position.x, megaArm.position.z, '#40e0ff', 7);
     for (const c of chests) if (c.alive && Math.hypot(c.g.position.x - jack.pos.x, c.g.position.z - jack.pos.z) < 160) dot(c.g.position.x, c.g.position.z, '#ffd23f', 4);
   } else if (jack.inSpace) {
+    if (sc.stage === 2 && sc.pod) dot(sc.pod.x, sc.pod.z, '#ff8a1e', 7);
+    if (sc.mech && sc.stage === 3) dot(sc.mech.pos.x, sc.mech.pos.z, '#6af0ff', 6);
     if (pa.stage === 1) for (const f of pa.foes) if (!f.dead) dot(f.pos.x, f.pos.z, f.falling ? '#ff8a2a' : '#ff2a2a', 6);
     if (ph.stage === 1) for (const t of ph.evil) if (!t.dead) dot(t.pos.x, t.pos.z, '#ff2a2a', 6);
     for (const b of spaceBodies) dot(b.x, b.z, b.id === 'p4547g' ? '#ff3a3a' : b.color, 6);
@@ -6994,7 +7081,7 @@ function loop() {
     updateRaid(dt, time);
     updateShots(dt);
     updateSpace(dt, time);
-    updateWeather(dt, time); updateTitanium(dt); update47(dt); update47Cine(dt); updateBabyUnkhon(dt, time); updatePG(dt, time); updateUtra(dt, time); updateEvilStar(dt, time); updateWaking(dt, time); updateNewWorld(dt, time); updateTripodPrison(dt, time); updateMartianRescue(dt, time); updatePhobos(dt, time); updatePandora(dt, time);
+    updateWeather(dt, time); updateTitanium(dt); update47(dt); update47Cine(dt); updateBabyUnkhon(dt, time); updatePG(dt, time); updateUtra(dt, time); updateEvilStar(dt, time); updateWaking(dt, time); updateNewWorld(dt, time); updateTripodPrison(dt, time); updateMartianRescue(dt, time); updatePhobos(dt, time); updatePandora(dt, time); updateScattered(dt, time);
     updateMegaMission(dt, time);
     updateHive(dt, time);
     updateCooper(dt, time);
@@ -7043,6 +7130,7 @@ const SUMMONS = [
   ['🐙 THE WALKING HIVE comes out of the sea', () => null, () => { if (hive.state !== 'none' && hive.state !== 'done') return; hive.state = 'none'; summonHive(); }],
   ['📡 COOPER&#39;S MESSAGE (crashed Planet Ship)', () => null, () => { if (!cp.stage) cooperMessage(); }],
   ['📡 Go to the crashed Planet Ship', () => null, () => { if (!cp.stage) { cp.stage = 1; } jack.pos.set(cp.x + 90, heightAt(cp.x + 90, cp.z) + 2, cp.z); }],
+  ['🪐 SCATTERED: Jack on the moon + mech 7278', () => null, () => startScattered()],
   ['💙 Go to PANDORA (save the Kree-Lin)', () => null, () => startPandora()],
   ['🌑 Attack PHOBOS (good tripods + ships)', () => null, () => startPhobos()],
   ['🛸 THE MARTIAN RESCUE (good tripod base)', () => null, () => { mr.stage = 0; startMartianRescue(); }],
@@ -7115,7 +7203,7 @@ function saveGame() {
       babyEaten: baby.eaten, babyTamed: baby.tamed, soldiers: soldiers.length, armyMode, tamedTitans: titans.filter(t => t.tamed).length, aquarium: [...aquarium.caught],
       survivors: survivors.map(sv => sv.state === 'home' || sv.state === 'island' ? sv.state : 'hiding'),
       facts: FACTS.slice(0, factsKnown).map(f => [f.title, f.text]),
-      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, cooper: cp.stage, titanium: [tis.have, tis.book], k47: [...k47.found], babyUnkhon: bu.stage === 3, p4547g: pg.stage === 3, utra: ut.stage === 3, jackBack: es.stage === 3, waking: wk.stage === 3, newWorld: nw.stage === 3, tripodPrison: tp.stage === 3, phobos: ph.stage === 3, pandora: pa.stage === 3, martianRescue: [mr.stage >= 2 ? Math.max(2, mr.stage) : 0, mr.own], venture: vs.stage === 3, hiveDone: hive.state === 'done', fireMech: fm.stage, mega: [mm.stage, [...mm.have]], myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
+      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, cooper: cp.stage, titanium: [tis.have, tis.book], k47: [...k47.found], babyUnkhon: bu.stage === 3, p4547g: pg.stage === 3, utra: ut.stage === 3, jackBack: es.stage === 3, waking: wk.stage === 3, newWorld: nw.stage === 3, tripodPrison: tp.stage === 3, phobos: ph.stage === 3, pandora: pa.stage === 3, scattered: sc.stage >= 2 ? sc.stage : 0, martianRescue: [mr.stage >= 2 ? Math.max(2, mr.stage) : 0, mr.own], venture: vs.stage === 3, hiveDone: hive.state === 'done', fireMech: fm.stage, mega: [mm.stage, [...mm.have]], myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (e) { /* saving isn't allowed here; the game still works */ }
@@ -7158,6 +7246,7 @@ function applySave(d) {
   if (d.tripodPrison) tp.stage = 3;
   if (d.phobos) { ph.stage = 3; phDestroyBody(); }
   if (d.pandora) pa.stage = 3;
+  if (d.scattered) sc.stage = d.scattered;
   if (d.martianRescue && d.martianRescue[0] >= 2) { mr.stage = d.martianRescue[0]; mr.own = !!d.martianRescue[1]; }
   if (d.p4547g) { pg.stage = 3; pg.rock.position.x = pg.bx + 2.5; }
   if (d.titanium) { if (d.titanium[0]) wearTitanium(); if (d.titanium[1]) { tis.book = true; tis.bookOnly.visible = false; } }
