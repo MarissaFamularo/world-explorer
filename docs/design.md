@@ -367,3 +367,10 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - Billions of years. The PLAYER sees a new BIG BANG (a point of light, a flash, a new spiral galaxy, new planets). Jack doesn't: he is asleep.
 - Jack wakes up to a new universe. His pod lands on a new world. Other pods come down: he is not the last one. ONE capital ship survived and lands. A couple of years later they have rebuilt; Jack has a home again, and the tripods are extinct. TO BE CONTINUED.
 - Journal: The Big Bang and the Big Rip. Numbers in patrick.js BIG_RIP.
+
+## THE RED INFECTION RETURNS (Patrick, Dec 17)
+- 25 s after the Big Rip (or creative). The last pod sent to a new planet radios: "I repeat, I'm going down. Red tentacles are grabbing my pod." The red infection survived inside a couple of cryo pods; pods landed on many planets.
+- FALLOUT again: everyone hides in the bunkers. THE RED PLANET (space x -450, z 560) is covered in waving red tentacles that hurt Jack if he lands near them.
+- WATER is its weakness. Fly to 3 ICE WORLDS (blue dots), press E at each WATER PUMP: the water is saved and the world breaks apart.
+- With the tank full, press E at the red planet: a giant WATER BUCKET tips over, water covers the planet, the tentacles shrivel. "Pods landed on lots of planets... and the next Big Rip will come one day." TO BE CONTINUED.
+- Journal: Water. Numbers in patrick.js RED_RETURNS.

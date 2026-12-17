@@ -592,3 +592,15 @@ export const BIG_RIP = {
   glassColor: '#8ae8ff',   // its window
   newGalaxyColors: ['#ffb0e0', '#7dd8ff', '#ffe08a'], // the new universe's galaxy
 };
+
+// THE RED INFECTION RETURNS (Patrick, Dec 17): it survived the Big Rip in a couple of cryo pods and landed on another new planet.
+// The last pod sent there never came back: "Red tentacles are grabbing my pod." FALLOUT again. WATER is its weakness:
+// destroy the ice worlds, save their water, and dump a giant water bucket over the red planet.
+export const RED_RETURNS = {
+  arrivesAfter: 25,      // seconds after the Big Rip
+  iceWorlds: 3,          // planets to take water from (1 to 3)
+  tentacles: 26,         // red tentacles on the red planet
+  tentacleBite: 6,       // damage per second when the tentacles reach Jack
+  redColor: '#8a1020',   // the infected planet
+  waterColor: '#3a9aff', // the water
+};
