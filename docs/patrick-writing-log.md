@@ -231,3 +231,8 @@ Final description (2026-12-17):
 (Voice typing: "Date" = "Ate", "bitch" = "ship", "wing" = "ring", "oil" = "all".)
 Detail: "And then a star lazier kills everyone on the ship"
 Detail: "Someone has the shooting star ops"
+
+## 2026-12-17 — Shooting Star Ops
+Final description (2026-12-17):
+> The ring is to deadly Crew. So we gotta leave. Now. There's something in orbit. Something big. Something strong. Wait, is that a shooting star ops? Those things are there. Wait, that thing fired the laser at the thing. But it's gonna fire a laser at us if we get too close. And then, what if we bring distraction? Maybe that'll work. But there's a 0, 0, 0, 0, 0, 0, 0.1% chance it'll Look. So? Wait, what's that? Something's appearing. It's nowhere. It's firing shooting star lasers. It's trying to destroy the ring. All of it's focusing all of its energy at the ring's control center. The ring's going out of control. It spins too fast. It's flinging everything off. That's sick. There's more of them. They're firing. They're heading towards the new Earth. This is where all the survivors are. If that thing gets there, none of them are gonna survive. It sends it on capsules filled with stalkers that can see. So, we have our own shooting star ops. If we can use it, no. That thing has a shield. It needs a burst. An energy cannon. It's the only thing that can power down the shield. Those things are there. But I think we might just have to head back to Earth in order to get one. What a waste of time.
+Detail: "And I just saw a new star they call it Deb Deb"

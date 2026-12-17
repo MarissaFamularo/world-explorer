@@ -652,3 +652,20 @@ export const NYMUS = {
   evilHits: 50,            // hits to bring down the evil ship
   ringLaserDamage: 2,      // the ring's lasers help (hits per shot)
 };
+
+// SHOOTING STAR OPS (Patrick, Dec 17): the ring is too deadly, so the crew leaves. Something big and strong is in orbit: a SHOOTING STAR OP.
+// It fired the star laser. More appear out of nowhere and blast the ring's control center; the ring spins too fast and flings everything off.
+// They head for NEW EARTH (the survivors) and send capsules full of STALKERS THAT CAN SEE. We have our own Shooting Star Op, but theirs has a
+// SHIELD: only an ENERGY CANNON burst can power it down. We have to go back to Earth to get one. "What a waste of time."
+export const SHOOTING_STAR = {
+  arrivesAfter: 25,       // seconds after Nymus
+  enemyColor: '#3a1a2a',  // their Shooting Star Ops
+  enemyGlow: '#ffcf4a',   // star laser gold
+  ourColor: '#d8e4f0',    // OUR Shooting Star Op
+  capsules: 3,            // capsules that land by New Earth
+  perCapsule: 4,          // Stalkers in each capsule
+  sightRange: 70,         // these Stalkers CAN see
+  stalkerSpeed: 12,
+  stalkerBite: 12,
+  cannonColor: '#5af0ff', // the ENERGY CANNON
+};

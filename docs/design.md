@@ -397,3 +397,10 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - A ship comes down from space, through the ring; the ring's lasers fire at it. It's the SS MANILA (KBS), with Cooper on board. Its guns fire at everything: shoot the 4 red guns so Cooper can launch his escape pod.
 - An EVIL SHIP (Venture Star look) comes through and shoots the SS Manila. Shoot it; the ring's green lasers help. Then Cooper's escape pod lands by Jack.
 - A STAR LASER from space destroys the SS Manila; Cooper is the only survivor. "Someone has the shooting star ops" (who fired it = next mystery). TO BE CONTINUED.
+
+## Shooting Star Ops (Dec 17)
+- The ring is too deadly; pod 0.3 lifts off. In orbit: a SHOOTING STAR OP (giant dark five-pointed metal star, gold core cannon). It fired the star laser.
+- Distraction idea (0.0000001% chance). More Shooting Star Ops appear out of nowhere, blast the ring's control center; the ring spins too fast and flings everything off. "That is sick."
+- They head for NEW EARTH (the Big Rip town at 220,-260) and drop 3 capsules of STALKERS THAT CAN SEE (red eyes; sneaking does not help).
+- Get the ENERGY CANNON from Mech Bay 6. Our own Shooting Star Op (white) fires the cannon burst: shield down, then a star laser destroys one enemy op. "What a waste of time."
+- Ending: a new star appears, called DEB DEB (Patrick). TO BE CONTINUED.

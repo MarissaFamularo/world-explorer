@@ -3,7 +3,7 @@
 // researches them back at camp, and builds better tech.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRIPOD_PRISON as TPR, MARTIAN_RESCUE as MRS, PHOBOS as PHO, PANDORA as PAN, SCATTERED as SC7, JAMES_McCULLEN as JMC, ATMOSPHERES as ATMO, ATMO_TITANS as ATT, BLACK_HOLE as BHC, DOOMSDAY as DSC, IRON_TIDE as ITC, BIG_RIP as BRC, RED_RETURNS as RRC, NEXT_RIP as NRC, RING as RGC, NYMUS as NYC, TRI_ZONES as TZ, FIRE_MECHS as FM, WEATHER as WX, WALKING_HIVE as WH, COOPER as CP, VENTURE as VS, TITANIUM as TI, BABY_UNKHON as BU, PLANET_4547G as PG, UTRA as UT, EVIL_STARZILLA as ES, WAKING as WK } from './patrick.js';
+import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRIPOD_PRISON as TPR, MARTIAN_RESCUE as MRS, PHOBOS as PHO, PANDORA as PAN, SCATTERED as SC7, JAMES_McCULLEN as JMC, ATMOSPHERES as ATMO, ATMO_TITANS as ATT, BLACK_HOLE as BHC, DOOMSDAY as DSC, IRON_TIDE as ITC, BIG_RIP as BRC, RED_RETURNS as RRC, NEXT_RIP as NRC, RING as RGC, NYMUS as NYC, SHOOTING_STAR as SSC, TRI_ZONES as TZ, FIRE_MECHS as FM, WEATHER as WX, WALKING_HIVE as WH, COOPER as CP, VENTURE as VS, TITANIUM as TI, BABY_UNKHON as BU, PLANET_4547G as PG, UTRA as UT, EVIL_STARZILLA as ES, WAKING as WK } from './patrick.js';
 
 // ---------------------------------------------------------------- setup
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -6078,6 +6078,122 @@ function updateNymus(dt, time) {
     return; }
 }
 
+// ---------------------------------------------------------------- SHOOTING STAR OPS (Patrick, Dec 17)
+const ss = { stage: 0, waitT: -1, ops: [], ours: null, caps: [], foes: [], cannon: null, haveCannon: false, beams: [], debris: [], cam: new THREE.Vector3(), look: new THREE.Vector3(), spin: 0 };
+function makeSSO(color, glow) { // a SHOOTING STAR OP: a giant five-pointed star of metal with a glowing core cannon
+  const g = new THREE.Group(), m = new THREE.MeshLambertMaterial({ color, emissive: '#101014', flatShading: true, fog: false }), gm = new THREE.MeshBasicMaterial({ color: glow, fog: false });
+  const core = new THREE.Mesh(new THREE.IcosahedronGeometry(26, 1), m); g.add(core); const eye = new THREE.Mesh(new THREE.SphereGeometry(12, 16, 12), gm); eye.position.z = 20; g.add(eye);
+  for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2, sp = new THREE.Mesh(new THREE.ConeGeometry(11, 70, 4), m); sp.position.set(Math.sin(a) * 50, Math.cos(a) * 50, 0); sp.rotation.z = -a; g.add(sp); const tip = new THREE.Mesh(new THREE.SphereGeometry(4, 8, 6), gm); tip.position.set(Math.sin(a) * 86, Math.cos(a) * 86, 0); g.add(tip); }
+  const band = new THREE.Mesh(new THREE.TorusGeometry(36, 3, 6, 40), m); g.add(band);
+  const shield = new THREE.Mesh(new THREE.SphereGeometry(105, 24, 16), new THREE.MeshBasicMaterial({ color: '#ff8aff', wireframe: true, transparent: true, opacity: 0.3, fog: false })); shield.visible = false; g.add(shield);
+  scene.add(g); return { g, eye, shield };
+}
+function ssBeam(a, b, color, w, life = 0.35) { const m = tpBeam(a, b, color, w); m.material = new THREE.MeshBasicMaterial({ color, fog: false }); ss.beams.push({ m, t: life }); return m; }
+function makeSeeingStalker() { const s = makeStalker(); for (const sx of [-0.4, 0.4]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), new THREE.MeshBasicMaterial({ color: '#ff2a2a' })); e.position.set(sx, 0.55, 1.9); s.head.add(e); } s.skin.color.set('#7a6a6a'); s.hp = 3; s.state = 'wander'; return s; }
+function ssTown() { return br.home || (br.home = new THREE.Vector3(220, heightAt(220, -260), -260)); }
+function startShootingStar() {
+  ss.stage = 1; rgBuild(); ss.ops.forEach(o => scene.remove(o.g)); ss.ops = []; ss.debris.forEach(d => scene.remove(d)); ss.debris = [];
+  jack.inSpace = false; jack.pos.set(RGP.x + 8, ringHeight(RGP.x + 8, RGP.z + 8) + 1, RGP.z + 8); jack.vel.set(0, 0, 0);
+  const o = makeSSO(SSC.enemyColor, SSC.enemyGlow); o.g.position.set(RW.x, RW.RR, RW.z + 850); o.g.lookAt(RW.x, RW.RR * 0.3, RW.z); ss.ops.push(o);
+  for (let i = 0; i < 3; i++) { const q = makeSSO(SSC.enemyColor, SSC.enemyGlow); q.g.position.set(RW.x + (i - 1) * 260, RW.RR + 120 - Math.abs(i - 1) * 80, RW.z + 820 - Math.abs(i - 1) * 60); q.g.lookAt(RW.x, 0, RW.z); q.g.scale.setScalar(0.01); q.g.visible = false; ss.ops.push(q); }
+  cine = { kind: 'sso1', t: 0, step: -1 }; setCine(true, '📻 "The ring is too DEADLY, crew. We have to leave. NOW."');
+}
+function ssStage2() {
+  ss.stage = 2; ss.ops.forEach(o => { o.g.visible = false; }); ss.debris.forEach(d => scene.remove(d)); ss.debris = []; rgBay(); const H = ssTown();
+  jack.pos.set(H.x - 30, heightAt(H.x - 30, H.z + 40) + 1, H.z + 40); jack.vel.set(0, 0, 0); jack.group.visible = true;
+  if (!ss.cannon) { const g = new THREE.Group(), B = rg.bay, m = new THREE.MeshLambertMaterial({ color: '#8a96a6', flatShading: true }); g.position.set(B.x + 13, B.y, B.z - 4); scene.add(g);
+    const st = new THREE.Mesh(new THREE.BoxGeometry(4, 3, 4), m); st.position.y = 1.5; g.add(st); const tube = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.8, 9, 12), m); tube.rotation.x = Math.PI / 2; tube.position.y = 4.5; g.add(tube);
+    for (let k = 0; k < 3; k++) { const c = new THREE.Mesh(new THREE.TorusGeometry(2.1, 0.35, 6, 16), new THREE.MeshBasicMaterial({ color: SSC.cannonColor })); c.position.set(0, 4.5, -2.5 + k * 2.5); g.add(c); } ss.cannon = g; }
+  ss.cannon.visible = !ss.haveCannon;
+  ss.caps.forEach(c => scene.remove(c.g)); ss.caps = []; ss.foes.forEach(f => scene.remove(f.g)); ss.foes = [];
+  for (let i = 0; i < SSC.capsules; i++) { const a = i / SSC.capsules * 6.28 + 0.5, x = H.x + Math.cos(a) * 85, z = H.z + Math.sin(a) * 85, g = new THREE.Group(), m = new THREE.MeshLambertMaterial({ color: '#4a3a4a', flatShading: true });
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(4, 5, 12, 8), m); g.add(body); const nose = new THREE.Mesh(new THREE.ConeGeometry(4, 6, 8), m); nose.position.y = 9; g.add(nose); const fire = new THREE.Mesh(new THREE.ConeGeometry(4, 12, 8), new THREE.MeshBasicMaterial({ color: '#ffb02e', transparent: true, opacity: 0.8 })); fire.rotation.x = Math.PI; fire.position.y = -12; g.add(fire);
+    const eye = new THREE.Mesh(new THREE.BoxGeometry(3, 1, 0.3), new THREE.MeshBasicMaterial({ color: '#ff2a2a' })); eye.position.set(0, 3, 4.7); g.add(eye);
+    g.position.set(x, heightAt(x, z) + 400 + i * 120, z); scene.add(g); ss.caps.push({ g, fire, x, z, landed: false }); }
+  toast('🛸 CAPSULES are falling on NEW EARTH, full of STALKERS that CAN SEE! Protect the survivors, and get the ENERGY CANNON from MECH BAY 6 (cyan dot).', 10);
+}
+function nearSSCannon() { return ss.stage === 2 && !ss.haveCannon && ss.cannon && !cine && Math.hypot(jack.pos.x - ss.cannon.position.x, jack.pos.z - ss.cannon.position.z) < 9; }
+function takeSSCannon() { ss.haveCannon = true; ss.cannon.visible = false; flash(200); toast(ss.foes.some(f => !f.dead) || ss.caps.some(c => !c.landed) ? '⚡ Got the ENERGY CANNON! Now stop the Stalkers at New Earth.' : '⚡ Got the ENERGY CANNON!', 5); }
+function hitSS(b) {
+  if (ss.stage !== 2) return false; const p = b.mesh.position;
+  for (const s of ss.foes) { if (s.dead) continue; if (Math.hypot(p.x - s.pos.x, p.z - s.pos.z) < 2.6 && Math.abs(p.y - s.pos.y - 3.3) < 2.8) { boom(p.clone(), 1.6); s.hp--; s.state = 'hunt'; if (s.hp <= 0) { s.dead = true; s.deadT = 0; jack.samples += 2; const left = ss.foes.filter(q => !q.dead).length + ss.caps.filter(c => !c.landed).length * SSC.perCapsule; toast(left ? `👁️ A SEEING STALKER is down. ${left} left.` : '👁️ All the Stalkers are DOWN! New Earth is safe.', 3); } return true; } }
+  return false;
+}
+function updateShootingStar(dt, time) {
+  if (nm.stage === 5 && ss.stage === 0 && ss.waitT < 0) ss.waitT = SSC.arrivesAfter;
+  if (ss.waitT > 0 && ss.stage === 0 && !cine) { ss.waitT -= dt; if (ss.waitT <= 0) startShootingStar(); }
+  for (let i = ss.beams.length - 1; i >= 0; i--) { const b = ss.beams[i]; b.t -= dt; if (b.t <= 0) { scene.remove(b.m); ss.beams.splice(i, 1); } }
+  if (ss.stage >= 1 && rg.band) rg.band.rotation.z += dt * ss.spin;
+  if (ss.stage === 2 && !cine) {
+    for (const c of ss.caps) { if (c.landed) continue; const gy = heightAt(c.x, c.z); c.g.position.y -= dt * 90; c.fire.scale.y = 1 + Math.random(); if (c.g.position.y <= gy + 6) { c.landed = true; c.g.position.y = gy + 6; c.fire.visible = false; roarShake = Math.max(roarShake, 1.2); for (let k = 0; k < 4; k++) boom(new THREE.Vector3(c.x + rand(-6, 6), gy + 1, c.z + rand(-6, 6)), 6);
+      for (let k = 0; k < SSC.perCapsule; k++) { const s = makeSeeingStalker(), x = c.x + rand(-8, 8), z = c.z + rand(-8, 8); s.pos.set(x, heightAt(x, z), z); ss.foes.push(s); } } }
+    const J = jack.pos, H = ssTown();
+    for (const s of ss.foes) {
+      if (s.dead) { s.deadT += dt; s.g.scale.setScalar(Math.max(0.01, 1 - s.deadT)); if (s.deadT > 1) s.g.visible = false; continue; }
+      const d = Math.hypot(J.x - s.pos.x, J.z - s.pos.z), sees = !jack.dead && !jack.inSpace && d < SSC.sightRange; if (sees) s.state = 'hunt'; else if (d > SSC.sightRange * 1.5) s.state = 'wander';
+      const goal = s.state === 'hunt' ? J : H, speed = s.state === 'hunt' ? SSC.stalkerSpeed : 5, dg = Math.hypot(goal.x - s.pos.x, goal.z - s.pos.z);
+      if (dg > 3) { const want = Math.atan2(goal.x - s.pos.x, goal.z - s.pos.z); let dy = want - s.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; s.yaw += dy * Math.min(1, dt * 5); s.pos.x += Math.sin(s.yaw) * speed * dt; s.pos.z += Math.cos(s.yaw) * speed * dt; s.walkT += dt * speed * 0.7; }
+      s.pos.y = heightAt(s.pos.x, s.pos.z); s.g.rotation.y = s.yaw; s.legs.forEach((l, k) => { l.rotation.x = Math.sin(s.walkT + (k % 2 ? Math.PI : 0) + (k > 1 ? Math.PI / 2 : 0)) * 0.5; });
+      s.open += ((s.state === 'hunt' ? 1 : 0) - s.open) * Math.min(1, dt * 6); s.jaw.rotation.x = s.open * 0.75;
+      s.cool -= dt; if (s.state === 'hunt' && d < 3.4 && s.cool <= 0 && !jack.dead) { s.cool = 1.5; hurtJack(SSC.stalkerBite); const k = new THREE.Vector3(J.x - s.pos.x, 0, J.z - s.pos.z).normalize(); jack.pos.addScaledVector(k, 3); toast('👁️ These Stalkers can SEE you! Sneaking will not help. Shoot them!', 2.5); }
+    }
+    if (ss.haveCannon && ss.caps.every(c => c.landed) && ss.foes.every(f => f.dead)) { cine = { kind: 'sso2', t: 0, step: -1 }; setCine(true, 'New Earth is safe, and the ENERGY CANNON is loaded onto OUR Shooting Star Op...'); }
+  }
+  if (!cine || !cine.kind.startsWith('sso')) return;
+  const T = (cine.t += dt), say = (at, txt) => { if (T >= at && cine.step < at) { cine.step = at; setCine(true, txt); return true; } return false; };
+  jack.vel.set(0, 0, 0);
+  if (cine.kind === 'sso1') { const P = rg.pod, O = ss.ops[0], gy = ringHeight(RGP.x, RGP.z), CC = new THREE.Vector3(RGCC.x, ringHeight(RGCC.x, RGCC.z) + 40, RGCC.z);
+    ss.ops.forEach((o, i) => { o.g.rotateZ(dt * 0.1 * (i % 2 ? 1 : -1)); o.eye.scale.setScalar(1 + Math.sin(T * 4 + i) * 0.1); });
+    if (T < 4) { P.userData.flame.visible = true; P.userData.flame.scale.y = 1.5 + Math.random(); if (T > 1.5) { jack.group.visible = false; P.position.y = gy + 7 + (T - 1.5) * 12; } ss.cam.set(RGP.x + 16, gy + 6, RGP.z + 2); ss.look.copy(P.position); }
+    if (T >= 4) { P.position.y = Math.min(gy + 120, P.position.y + dt * 10); P.userData.flame.scale.y = 1.5 + Math.random(); }
+    say(4, 'Something is in ORBIT. Something BIG. Something STRONG.');
+    if (T >= 4 && T < 21) { const k = Math.min(1, (T - 4) / 8); ss.cam.set(RW.x + 20, gy + 40 + k * 60, RW.z + 100 + k * 250); ss.look.copy(O.g.position); }
+    say(8, 'Wait... is that a SHOOTING STAR OP?');
+    say(11, 'THAT is the thing that fired the star laser at the SS Manila.');
+    if (say(14, 'And it will fire at US if we get too close.')) { ssBeam(O.g.position, P.position.clone().add(new THREE.Vector3(60, 30, 0)), SSC.enemyGlow, 3, 0.8); flash(120); }
+    say(17, '"What if we bring a DISTRACTION? But there is a 0.0000001% chance it will work..."');
+    if (say(21, 'Wait, what is that? Something is appearing... out of NOWHERE.')) ss.ops.forEach((o, i) => { if (i) o.g.visible = true; });
+    if (T >= 21) ss.ops.forEach((o, i) => { if (i) o.g.scale.setScalar(Math.min(1, (T - 21) / 3) + 0.01); });
+    if (T >= 21 && T < 31) { ss.cam.set(RW.x - 40, gy + 30, RW.z - 60); ss.look.set(RW.x, RW.RR, RW.z + 800); }
+    say(25, 'They fire SHOOTING STAR LASERS at the ring!');
+    if (T >= 25 && T < 31 && Math.random() < dt * 6) { const o = ss.ops[Math.floor(Math.random() * ss.ops.length)]; ssBeam(o.g.position, CC.clone().add(new THREE.Vector3(rand(-8, 8), rand(-20, 10), rand(-8, 8))), SSC.enemyGlow, 2.5); boom(CC.clone(), 14); }
+    say(28, 'ALL of their energy is focused on the ring&#39;s CONTROL CENTER.'.replace(/&#39;/g, '’'));
+    if (T >= 30 && rg.cc && rg.cc.visible) { rg.cc.visible = false; flash(300); roarShake = 3; for (let i = 0; i < 8; i++) boom(CC.clone().add(new THREE.Vector3(rand(-20, 20), rand(-30, 20), rand(-20, 20))), 20); }
+    if (say(31, 'The ring goes OUT OF CONTROL. It spins too FAST...')) { }
+    if (T >= 31) ss.spin = Math.min(0.6, ss.spin + dt * 0.08);
+    if (T >= 31 && T < 40) { ss.cam.set(RW.x + 70, gy + 50, RW.z + 160); ss.look.set(RW.x - 40, gy + 90, RW.z - 60); roarShake = Math.max(roarShake, 0.8); }
+    if (say(34, 'It is FLINGING everything off!')) { const m = new THREE.MeshLambertMaterial({ color: '#8a8a86', flatShading: true }); for (let i = 0; i < 50; i++) { const d = new THREE.Mesh(new THREE.BoxGeometry(rand(3, 12), rand(3, 14), rand(3, 12)), m), x = RW.x + rand(-250, 250), z = RW.z + rand(-250, 250); d.position.set(x, ringHeight(x, z) + 4, z); d.userData.v = new THREE.Vector3(rand(-20, 20), rand(40, 90), (z > RW.z ? 1 : -1) * rand(30, 80)); scene.add(d); ss.debris.push(d); } for (const s of rg.stalkers) s.g.userData.v = new THREE.Vector3(rand(-10, 10), rand(30, 70), rand(-60, 60)); }
+    if (T >= 34) { for (const d of ss.debris) { d.position.addScaledVector(d.userData.v, dt); d.rotation.x += dt * 2; d.rotation.y += dt; } for (const s of rg.stalkers) if (s.g.userData.v) s.g.position.addScaledVector(s.g.userData.v, dt); if (rg.nast) rg.nast.g.position.y += dt * 25; }
+    say(37.5, '"That is SICK."');
+    say(40, 'And there are MORE of them... heading for NEW EARTH, where ALL the survivors are.');
+    if (T >= 40 && T < 48) { ss.ops.forEach((o, i) => { o.g.position.z += dt * (40 + i * 10); o.g.position.y += dt * 15; }); ss.cam.set(RW.x, RW.RR, RW.z + 300); ss.look.copy(ss.ops[0].g.position); }
+    say(44, 'They send CAPSULES... filled with STALKERS that CAN SEE.');
+    say(48, 'We have our OWN Shooting Star Op! But theirs has a SHIELD.');
+    if (T >= 48 && cine.step >= 48) ss.ops[0].shield.visible = true;
+    say(51.5, 'Only an ENERGY CANNON burst can power down the shield.');
+    say(55, 'We have to head back to EARTH to get one.');
+    say(58, '"What a waste of time."');
+    if (T > 61.5) { cine = null; setCine(false); ssStage2(); }
+    return; }
+  if (cine.kind === 'sso2') { const H = ssTown(), A = ss.ours, E = ss.ops[0];
+    if (!A) { ss.ours = makeSSO(SSC.ourColor, '#5af0ff'); ss.ours.g.position.set(H.x - 380, 650, H.z - 100); E.g.position.set(H.x + 380, 700, H.z - 300); E.g.visible = true; E.g.scale.setScalar(1); E.shield.visible = true; ss.ours.g.lookAt(E.g.position); E.g.lookAt(ss.ours.g.position); }
+    const O = ss.ours; ss.cam.set(H.x, heightAt(H.x, H.z) + 60, H.z + 260); ss.look.set(H.x, 560, H.z - 200); O.g.rotateZ(dt * 0.1); E.g.rotateZ(-dt * 0.1);
+    say(3, 'OUR Shooting Star Op takes aim at theirs...');
+    if (say(6, 'ENERGY CANNON... FIRE!')) { ssBeam(O.g.position, E.g.position, SSC.cannonColor, 9, 2.5); flash(150); roarShake = 1.5; }
+    if (T >= 6 && T < 9) E.shield.material.opacity = 0.3 + Math.random() * 0.5;
+    if (say(9, 'The SHIELD is DOWN!')) { E.shield.visible = false; }
+    if (say(12, 'Now... SHOOTING STAR LASER!')) { ssBeam(O.g.position, E.g.position, '#ffe88a', 7, 3); flash(200); roarShake = 2; }
+    if (T >= 12 && T < 15 && Math.random() < dt * 10) boom(E.g.position.clone().add(new THREE.Vector3(rand(-60, 60), rand(-60, 60), rand(-30, 30))), 25);
+    if (T >= 15 && E.g.visible) { E.g.visible = false; flash(400); roarShake = 3; for (let i = 0; i < 12; i++) boom(E.g.position.clone().add(new THREE.Vector3(rand(-80, 80), rand(-80, 80), rand(-40, 40))), 30); }
+    say(15, 'One enemy Shooting Star Op is GONE! New Earth is safe... for now.');
+    say(19.5, 'But there are MORE of them out there...');
+    if (say(23, 'Then Jack sees a NEW STAR in the sky. They call it DEB DEB.')) { const st = new THREE.Mesh(new THREE.SphereGeometry(34, 16, 12), new THREE.MeshBasicMaterial({ color: '#fff0b0', fog: false })); st.position.set(H.x + 150, 900, H.z - 500); scene.add(st); const gl = new THREE.Mesh(new THREE.SphereGeometry(40, 16, 12), new THREE.MeshBasicMaterial({ color: '#ffd86a', transparent: true, opacity: 0.3, fog: false })); st.add(gl); ss.debdeb = st; flash(150); }
+    if (ss.debdeb && T >= 23) { ss.look.lerp(ss.debdeb.position, Math.min(1, (T - 23) / 2)); ss.debdeb.scale.setScalar(1 + Math.sin(T * 3) * 0.08); }
+    say(28, 'TO BE CONTINUED...');
+    if (T > 31) { cine = null; setCine(false); ss.stage = 4; jack.samples += 60; toast('⭐ OUR Shooting Star Op knocked out the shield and destroyed one of theirs! New Earth is safe for now. +60 samples. TO BE CONTINUED.', 10); }
+    return; }
+}
+
 // ---------------------------------------------------------------- THE TRIPODS WAKE UP (Patrick, Dec 14)
 const wk = { stage: 0, waitT: 0, tris: [], crawlers: [], caps: [], portal: null, px: -260, pz: 280, msgT: 0, hardin: null };
 function makeSharpTri() {
@@ -6755,6 +6871,8 @@ function hollowCamera() {
     const b = cine.p.b; camera.position.set(b.x + b.R + 50, SPACE_Y + 35, b.z + 50); camera.lookAt(b.x, SPACE_Y, b.z);
   } else if (cine.kind === 'rrwash') {
     camera.position.set(RPB.x + 150, SPACE_Y + 110, RPB.z + 150); camera.lookAt(RPB.x, SPACE_Y + 20, RPB.z);
+  } else if (cine.kind.startsWith('sso')) {
+    camera.position.copy(ss.cam); camera.lookAt(ss.look);
   } else if (cine.kind.startsWith('nm')) {
     camera.position.copy(nm.cam); camera.lookAt(nm.look);
   } else if (cine.kind === 'rgland' || cine.kind === 'rgnast' || cine.kind === 'rgfreeze') {
@@ -7633,6 +7751,7 @@ function action() {
   if (nearRRDrop()) { cine = { kind: 'rrwash', t: 0, step: -1 }; setCine(true, 'Jack gives the signal...'); return; }
   if (nearDSTri()) { fireDSTri(nearDSTri()); return; }
   if (nearBHMachine()) { useBHMachine(nearBHMachine()); return; }
+  if (nearSSCannon()) { takeSSCannon(); return; }
   if (nearRGRay()) { rgStartFight(); return; }
   if (nearRGPod()) { rgGoHome(); return; }
   if (nearJMPod()) { openJMPod(); return; }
@@ -8041,6 +8160,7 @@ function updateBolts(dt) {
     if (!hit) hit = hitIT(b);
     if (!hit) hit = hitRG(b);
     if (!hit) hit = hitNM(b);
+    if (!hit) hit = hitSS(b);
     if (!hit) hit = hitCooper(b);
     if (!hit) for (const t of tripods) if (!t.dead && b.mesh.position.distanceTo(t.headPos) < 7) { hit = true; damageTripod(t, b.dmg); }
     if (!hit) for (const c of crawlers) if (!c.dead && b.mesh.position.distanceTo(tmp.set(c.pos.x, c.pos.y + c.h * 0.5, c.pos.z)) < c.r + 1) { hit = true; damageCrawler(c, b.dmg); break; }
@@ -8081,6 +8201,7 @@ function updateHUD() {
     else if (nearUtPortal()) p = '🌀 Press E (✋) to open the REALITY PORTAL';
     else if (nearUtTri()) p = '🔺 Press E (✋) to ask the space tripod to TEAM UP';
     else if (nearWKPortalGo()) p = '🌀 Press E (✋) to go through the PORTAL to the new world';
+    else if (nearSSCannon()) p = '⚡ Press E (✋) to take the ENERGY CANNON';
     else if (nearRGRay()) p = '❄️ Press E (✋) to switch on the FREEZE RAY';
     else if (nearRGPod()) p = '🚀 Press E (✋) to fly POD 0.3 home to Earth';
     else if (nearJMPod()) p = '📦 Press E (✋) to open ESCAPE POD 0.1';
@@ -8141,6 +8262,7 @@ function updateHUD() {
     radar.fillStyle = c; radar.beginPath(); radar.arc(R - px, R - pz, s, 0, 7); radar.fill();
   };
   if (ds.stage === 2 && !jack.inSpace) for (const t of ds.tris) if (!t.fired) dot(t.pos.x, t.pos.z, '#5aff5a', 7);
+  if (ss.stage === 2) { for (const f of ss.foes) if (!f.dead) dot(f.pos.x, f.pos.z, '#ff3a3a', 4); for (const c of ss.caps) if (!c.landed) dot(c.x, c.z, '#ff9a3a', 6); if (!ss.haveCannon && ss.cannon) dot(ss.cannon.position.x, ss.cannon.position.z, '#5af0ff', 7); }
   if (nm.stage === 3 && nm.ship) for (const gn of nm.ship.guns) if (!gn.dead) { const w = gn.t.getWorldPosition(new THREE.Vector3()); dot(w.x, w.z, '#ff3a3a', 5); }
   if (nm.stage === 4 && nm.evil) dot(nm.evil.g.position.x, nm.evil.g.position.z, '#ff7a1a', 9);
   if ((rg.stage === 2 || rg.stage === 3) && inRingAt(jack.pos.x, jack.pos.z)) { dot(RGCC.x, RGCC.z, '#ffffff', 6); dot(RGF.x, RGF.z, '#5ad8ff', 7); for (const s of rg.stalkers) if (!s.dead && s.state !== 'frozen') dot(s.pos.x, s.pos.z, s.state === 'hunt' ? '#ff3a3a' : '#c8a0a0', 4); if (rg.nast && rg.stage === 3) dot(rg.nast.pos.x, rg.nast.pos.z, '#ff7a1a', 9); }
@@ -8248,7 +8370,7 @@ function loop() {
     updateRaid(dt, time);
     updateShots(dt);
     updateSpace(dt, time);
-    updateWeather(dt, time); updateTitanium(dt); update47(dt); update47Cine(dt); updateBabyUnkhon(dt, time); updatePG(dt, time); updateUtra(dt, time); updateEvilStar(dt, time); updateWaking(dt, time); updateNewWorld(dt, time); updateTripodPrison(dt, time); updateMartianRescue(dt, time); updatePhobos(dt, time); updatePandora(dt, time); updateScattered(dt, time); updateJM(dt, time); updateBlackHole(dt, time); updateDoomsday(dt, time); updateIronTide(dt, time); updateBigRip(dt, time); updateRedReturns(dt, time); updateNextRip(dt, time); updateRing(dt, time); updateNymus(dt, time); updateAtmosphere(dt, time);
+    updateWeather(dt, time); updateTitanium(dt); update47(dt); update47Cine(dt); updateBabyUnkhon(dt, time); updatePG(dt, time); updateUtra(dt, time); updateEvilStar(dt, time); updateWaking(dt, time); updateNewWorld(dt, time); updateTripodPrison(dt, time); updateMartianRescue(dt, time); updatePhobos(dt, time); updatePandora(dt, time); updateScattered(dt, time); updateJM(dt, time); updateBlackHole(dt, time); updateDoomsday(dt, time); updateIronTide(dt, time); updateBigRip(dt, time); updateRedReturns(dt, time); updateNextRip(dt, time); updateRing(dt, time); updateNymus(dt, time); updateShootingStar(dt, time); updateAtmosphere(dt, time);
     updateMegaMission(dt, time);
     updateHive(dt, time);
     updateCooper(dt, time);
@@ -8276,6 +8398,7 @@ function startCreative() {
 }
 // call any creature to come right next to Jack
 const SUMMONS = [
+  ['⭐ SHOOTING STAR OPS (the ring spins out of control)', () => null, () => startShootingStar()],
   ['🐍 NYMUS + the SS MANILA (the ring&#39;s ocean)'.replace(/&#39;/g, '’'), () => null, () => startNymus()],
   ['💍 POD 0.3 lands on THE RING (Stalkers + Nastzilla)', () => null, () => startRing()],
   ['🦍 ATLAS the Giant Ape (with Powerhouse)', () => null, () => { const x = jack.pos.x - Math.sin(camYaw) * 30, z = jack.pos.z - Math.cos(camYaw) * 30; ape.pos.set(x, heightAt(x, z), z); ape.g.visible = true; ape.friend = true; if (!ape.powerhouse) attachPowerhouse(); }],
@@ -8380,7 +8503,7 @@ function saveGame() {
       babyEaten: baby.eaten, babyTamed: baby.tamed, soldiers: soldiers.length, armyMode, tamedTitans: titans.filter(t => t.tamed).length, aquarium: [...aquarium.caught],
       survivors: survivors.map(sv => sv.state === 'home' || sv.state === 'island' ? sv.state : 'hiding'),
       facts: FACTS.slice(0, factsKnown).map(f => [f.title, f.text]),
-      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, cooper: cp.stage, titanium: [tis.have, tis.book], k47: [...k47.found], babyUnkhon: bu.stage === 3, p4547g: pg.stage === 3, utra: ut.stage === 3, jackBack: es.stage === 3, waking: wk.stage === 3, newWorld: nw.stage === 3, tripodPrison: tp.stage === 3, phobos: ph.stage === 3, pandora: pa.stage === 3, scattered: sc.stage >= 2 ? sc.stage : 0, jamesMc: jm.stage === 3, blackHole: bh.stage === 4, doomsday: ds.stage === 4, ironTide: it.stage === 4, bigRip: br.stage === 4, nextRip: nr.stage === 4, ring: rg.stage === 4, nymus: nm.stage === 5, redReturns: rr.stage === 4 ? [...rr.drained] : 0, martianRescue: [mr.stage >= 2 ? Math.max(2, mr.stage) : 0, mr.own], venture: vs.stage === 3, hiveDone: hive.state === 'done', fireMech: fm.stage, mega: [mm.stage, [...mm.have]], myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
+      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, cooper: cp.stage, titanium: [tis.have, tis.book], k47: [...k47.found], babyUnkhon: bu.stage === 3, p4547g: pg.stage === 3, utra: ut.stage === 3, jackBack: es.stage === 3, waking: wk.stage === 3, newWorld: nw.stage === 3, tripodPrison: tp.stage === 3, phobos: ph.stage === 3, pandora: pa.stage === 3, scattered: sc.stage >= 2 ? sc.stage : 0, jamesMc: jm.stage === 3, blackHole: bh.stage === 4, doomsday: ds.stage === 4, ironTide: it.stage === 4, bigRip: br.stage === 4, nextRip: nr.stage === 4, ring: rg.stage === 4, nymus: nm.stage === 5, shootingStar: ss.stage === 4, redReturns: rr.stage === 4 ? [...rr.drained] : 0, martianRescue: [mr.stage >= 2 ? Math.max(2, mr.stage) : 0, mr.own], venture: vs.stage === 3, hiveDone: hive.state === 'done', fireMech: fm.stage, mega: [mm.stage, [...mm.have]], myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (e) { /* saving isn't allowed here; the game still works */ }
@@ -8427,6 +8550,7 @@ function applySave(d) {
   if (d.nextRip) nr.stage = 4;
   if (d.ring) rg.stage = 4;
   if (d.nymus) nm.stage = 5;
+  if (d.shootingStar) { ss.stage = 4; ss.spin = 0.6; }
   if (d.redReturns) { rr.stage = 4; d.redReturns.forEach(id => rr.drained.add(id)); }
   if (d.tripodPrison) tp.stage = 3;
   if (d.phobos) { ph.stage = 3; phDestroyBody(); }
