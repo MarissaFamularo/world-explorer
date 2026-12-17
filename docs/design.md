@@ -353,7 +353,10 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - The DOOMSDAY KING comes down: Patrick's KBS helmet but GREEN (glowing visor bar), green hoodie, cape, armor. Nobody knows who he is. He freezes Jack in ice and throws him into the volcano. "Will this be the end?" TO BE CONTINUED. He stays standing on the volcano.
 - Journal: The speed of light. Numbers in patrick.js DOOMSDAY.
 
-## NEXT: THE IRON TIDE (Patrick, Dec 16, not built yet)
-- The Doomsday King leaves for his home planet and summons THE IRON TIDE. A spire (the planet's core) sticks out of the ground.
-- IRON TIDE SENTINELS: 3-legged walkers with an alien spotlight head, walking to the spire. If one gets there, the world ends.
-- Shoot them with lasers, but one makes it. Then it was all a dream: Jack wakes up in his military base, wondering if it was real. Then he enlists as an astronaut.
+## THE IRON TIDE + OPERATION METAL STAR (Patrick, Dec 16-17)
+- 25 s after the volcano: the Doomsday King flies off to his home planet and summons THE IRON TIDE. A SPIRE (the planet's core, glowing ring) rises out of the ground.
+- 8 IRON TIDE SENTINELS: 3-legged iron walkers with an alien spotlight head that sweeps around. They walk to the spire. Shoot the head; allies fire red lasers from the hills too.
+- One always makes it: the last Sentinel gets an IRON SHIELD and speeds up. At the spire: blast, "Jack's life ends." (black fade, no gore).
+- DOOMSDAY BEGINS: a new laser 10 minutes away. OPERATION METAL STAR: a gate opens in the sky, the METAL STAR (a star as big as a planet, made of metal; it was there the whole time) fires a green laser and pushes the doomsday laser back to where it came from, destroying what started it. TO BE CONTINUED. Jack back at camp; the Metal Star stays in the sky.
+- Not a dream (Patrick changed it Dec 17). Jack enlisting as an astronaut: not decided.
+- Journal: The Earth's core. Numbers in patrick.js IRON_TIDE.

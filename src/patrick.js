@@ -568,3 +568,18 @@ export const DOOMSDAY = {
   kingHelmet: '#3ac84a',  // Patrick's helmet, but green (Patrick)
   kingHoodie: '#1e6a2e', kingCape: '#124a1e', kingArmor: '#7a8a80',
 };
+
+// THE IRON TIDE (Patrick, Dec 16-17): the Doomsday King goes home and summons the IRON TIDE. A spire (the planet's CORE) sticks out of the ground.
+// IRON TIDE SENTINELS: 3-legged walkers with an alien spotlight head, walking to the spire. Everyone fights them, but one makes it.
+// Then a new doomsday laser is 10 minutes away: OPERATION METAL STAR. The METAL STAR (a star as big as a planet, made of metal) sends the laser back.
+export const IRON_TIDE = {
+  arrivesAfter: 25,       // seconds after the Doomsday King throws Jack in the volcano
+  sentinels: 8,           // how many Sentinels march to the spire
+  sentinelHealth: 10,     // shots to knock one down
+  walkSpeed: 3.2,         // how fast they walk
+  startDistance: 330,     // how far from the spire they start
+  ironColor: '#5a6070',   // their metal
+  spotColor: '#bff4ff',   // their alien spotlight
+  spireColor: '#ff7a2a',  // the glowing core in the spire
+  starColor: '#9aa2ae',   // the METAL STAR
+};

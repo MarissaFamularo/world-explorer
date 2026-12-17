@@ -173,3 +173,7 @@ And then the Doomsday King goes away. While he's in space, headed back to his ho
 Detail (how they stop them): "They shoot them with lasers but one makes it"
 Detail (ending of the Iron Tide): "After that it’s a,ll a 😴" (it was all a dream; uses the earlier idea: Jack wakes up in his military base, wondering if it was real)
 Detail (after waking): "And then he in.ists in the astroners" (Jack enlists as an astronaut)
+(2026-12-17) Change: "Wait it’s not a dream" (the Iron Tide is real, no dream ending)
+Detail (after one Sentinel reaches the spire): "Doomsday begins the laser is ten minutes away they need to stop it so they start oparaicin the metal star it’s a planet that shoots a lazer"
+Detail (Metal Star): "It was there the hole time And then what opens in the sky? Fluid. The metal star comes through. It's a star as big as a planet that's made out of metal. It shoots green laser to hit the other green laser. That would bring that other laser back to where it came from and destroy what started. So, what are you doing, crew?"
+Whole description (one go): "Everyone is fighting the Sentinels, but one makes it to the spire. The Jack's life ends. They start Operation Metal Store. They fire at the laser. The laser heads back to where it came from and destroys it."
