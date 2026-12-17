@@ -583,3 +583,12 @@ export const IRON_TIDE = {
   spireColor: '#ff7a2a',  // the glowing core in the spire
   starColor: '#9aa2ae',   // the METAL STAR
 };
+
+// THE BIG RIP (Patrick, Dec 17): Jack gets in a CRYO POD and flies into space. He sees the universe get ripped apart (first person, through the pod window).
+// He sleeps for billions of years. The PLAYER sees the universe reform in a new Big Bang, but Jack doesn't. Jack wakes up to a new universe with new planets.
+export const BIG_RIP = {
+  arrivesAfter: 25,        // seconds after Operation Metal Star
+  podColor: '#e8eef4',     // the cryo pod
+  glassColor: '#8ae8ff',   // its window
+  newGalaxyColors: ['#ffb0e0', '#7dd8ff', '#ffe08a'], // the new universe's galaxy
+};

@@ -177,3 +177,11 @@ Detail (after waking): "And then he in.ists in the astroners" (Jack enlists as a
 Detail (after one Sentinel reaches the spire): "Doomsday begins the laser is ten minutes away they need to stop it so they start oparaicin the metal star it’s a planet that shoots a lazer"
 Detail (Metal Star): "It was there the hole time And then what opens in the sky? Fluid. The metal star comes through. It's a star as big as a planet that's made out of metal. It shoots green laser to hit the other green laser. That would bring that other laser back to where it came from and destroy what started. So, what are you doing, crew?"
 Whole description (one go): "Everyone is fighting the Sentinels, but one makes it to the spire. The Jack's life ends. They start Operation Metal Store. They fire at the laser. The laser heads back to where it came from and destroys it."
+
+## 2026-12-17 — The Big Rip
+Detail: "The big rip is happening"
+Detail: "Jack gets in a crio pod and sees the big rip in first person then sleeps billions of years"
+Detail (waking up): "He sees the universe back with new planets he didint see that the big bang happened again"
+Whole description (one go): "Big storage. The big rip storage. Jackets in the cryopod flies into space. And then he sees the universe get destroyed. The player gets to see the universe gets reformed, but Jack doesn't. The player does, but Jack doesn't."
+More (ending): "And then Jack sees other pods coming down from orbit. Then he figures out he's not the last one. A capital ship also survived. But just one. So the capital ship landed. They recolonized the world in only a couple of years. And Jack has a home again."
+More: "Jack's also even happier than before, because the tripods, now they're extinct."

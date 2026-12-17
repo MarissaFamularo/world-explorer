@@ -360,3 +360,10 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - DOOMSDAY BEGINS: a new laser 10 minutes away. OPERATION METAL STAR: a gate opens in the sky, the METAL STAR (a star as big as a planet, made of metal; it was there the whole time) fires a green laser and pushes the doomsday laser back to where it came from, destroying what started it. TO BE CONTINUED. Jack back at camp; the Metal Star stays in the sky.
 - Not a dream (Patrick changed it Dec 17). Jack enlisting as an astronaut: not decided.
 - Journal: The Earth's core. Numbers in patrick.js IRON_TIDE.
+
+## THE BIG RIP (Patrick, Dec 17)
+- 25 s after Operation Metal Star (or creative). The sky goes dark red; Jack climbs into a CRYO POD and it blasts into space.
+- First person through the pod window: galaxies pulled apart, then stars, then planets break into pieces. The window frosts over; Jack falls asleep.
+- Billions of years. The PLAYER sees a new BIG BANG (a point of light, a flash, a new spiral galaxy, new planets). Jack doesn't: he is asleep.
+- Jack wakes up to a new universe. His pod lands on a new world. Other pods come down: he is not the last one. ONE capital ship survived and lands. A couple of years later they have rebuilt; Jack has a home again, and the tripods are extinct. TO BE CONTINUED.
+- Journal: The Big Bang and the Big Rip. Numbers in patrick.js BIG_RIP.
