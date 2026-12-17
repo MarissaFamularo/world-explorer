@@ -156,3 +156,20 @@ Detail (how the machines destroy it): "They don’t every one goes blind on the 
 ## 2026-12-16 — Doomsday Has Begun
 And for the next update, it's called Doomsday Has Begun. Where the sky turns green, the sun turns green, the fan turns green. Then a laser from the other side of the galaxy is shooting faster than light at Earth and all the other planets. If that thing were to hit anything, it would destroy the universe. So, they need to stop it somehow. But there's almost a 0.1% chance that we can make it. Right?
 Detail (how they stop it): "The tripods put three distinctesn aside to save the universe"
+
+## 2026-12-16 — He wakes up
+Detail: "And then he wakes"
+Description: "Turns out everything that happened was just a 2-hour-long dream. He wakes up in his military base. He's thinking if that was real, or if that was Cap."
+(Patrick dropped the dream idea: "Wait not that any ideas")
+Detail (Doomsday Has Begun): "An doomsday king ends jacks life by freezing him and then throw ing him in a valcano"
+Detail (Doomsday King look): "A mask no one now’s who it is and a hoodie and a cape in amer and green"
+Detail (mask): "It’s Patrick’s helmite"
+Detail (helmet): "Same as in kbs" (KBS cryo pod PATRICK helmet: round blue helmet #3a8aff, dark visor bar with blue glow)
+Detail (helmet color): "And now it’s green"
+Whole description (one go): "And then new updates, we can have Doomsday. Yes, get destroyed by the Doomsday King. Floated in ice and being thrown into a volcano. Then, Doomsday King has Patrick's helmet, but it's green. Will this be the end? Will we find a way to stop it? There's got to be one way to kill the Doomsday King."
+
+## 2026-12-16 — The Iron Tide
+And then the Doomsday King goes away. While he's in space, headed back to his home planet, he summons in the Iron Tide to the planet. Because a spear is now sticking out the planet. That is its core. Now all of the Iron Tide Sentinels, 3-legged walkers with an alien spotlight for a head. Before they find someone, as they walk towards the spire, if it gets there, the world ends. So, they need to stop them. Will this be the end? Who knows? It's gonna kill it.
+Detail (how they stop them): "They shoot them with lasers but one makes it"
+Detail (ending of the Iron Tide): "After that it’s a,ll a 😴" (it was all a dream; uses the earlier idea: Jack wakes up in his military base, wondering if it was real)
+Detail (after waking): "And then he in.ists in the astroners" (Jack enlists as an astronaut)

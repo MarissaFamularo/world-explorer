@@ -3,7 +3,7 @@
 // researches them back at camp, and builds better tech.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRIPOD_PRISON as TPR, MARTIAN_RESCUE as MRS, PHOBOS as PHO, PANDORA as PAN, SCATTERED as SC7, JAMES_McCULLEN as JMC, ATMOSPHERES as ATMO, ATMO_TITANS as ATT, BLACK_HOLE as BHC, TRI_ZONES as TZ, FIRE_MECHS as FM, WEATHER as WX, WALKING_HIVE as WH, COOPER as CP, VENTURE as VS, TITANIUM as TI, BABY_UNKHON as BU, PLANET_4547G as PG, UTRA as UT, EVIL_STARZILLA as ES, WAKING as WK } from './patrick.js';
+import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRIPOD_PRISON as TPR, MARTIAN_RESCUE as MRS, PHOBOS as PHO, PANDORA as PAN, SCATTERED as SC7, JAMES_McCULLEN as JMC, ATMOSPHERES as ATMO, ATMO_TITANS as ATT, BLACK_HOLE as BHC, DOOMSDAY as DSC, TRI_ZONES as TZ, FIRE_MECHS as FM, WEATHER as WX, WALKING_HIVE as WH, COOPER as CP, VENTURE as VS, TITANIUM as TI, BABY_UNKHON as BU, PLANET_4547G as PG, UTRA as UT, EVIL_STARZILLA as ES, WAKING as WK } from './patrick.js';
 
 // ---------------------------------------------------------------- setup
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -5247,6 +5247,100 @@ function updateBlackHole(dt, time) {
     return; }
 }
 
+// ---------------------------------------------------------------- DOOMSDAY HAS BEGUN (Patrick, Dec 16)
+// "The sky turns green, the sun turns green. Then a laser from the other side of the galaxy is shooting faster than light at Earth and all the other planets.
+//  If that thing were to hit anything, it would destroy the universe... The tripods put their differences aside to save the universe."
+// "Get destroyed by the Doomsday King. Frozen in ice and thrown into a volcano. The Doomsday King has Patrick's helmet, but it's green. Will this be the end?
+//  Will we find a way to stop it? There's got to be one way to beat the Doomsday King."
+const ds = { stage: 0, waitT: -1, green: 0, tris: [], beams: [], laser: null, timer: 0, meter: null, king: null, ice: null, sunBall: null, ready: 0 };
+const DSP = { x: 0, z: 200 };
+function makeDoomKing() {
+  const g = new THREE.Group(), L = c => new THREE.MeshLambertMaterial({ color: c, flatShading: true }), armor = L(DSC.kingArmor), hood = L(DSC.kingHoodie), helmM = L(DSC.kingHelmet);
+  const legs = []; for (const sx of [-1, 1]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.3, 0.5), armor); l.geometry.translate(0, -0.65, 0); l.position.set(sx * 0.28, 1.3, 0); g.add(l); legs.push(l); }
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.3, 0.65), hood); body.position.y = 1.95; g.add(body);
+  const chest = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.6, 0.1), armor); chest.position.set(0, 2.15, 0.36); g.add(chest);
+  const belt = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.18, 0.7), armor); belt.position.y = 1.35; g.add(belt);
+  const arms = []; for (const sx of [-1, 1]) { const a = new THREE.Mesh(new THREE.BoxGeometry(0.36, 1.25, 0.4), hood); a.geometry.translate(0, -0.55, 0); a.position.set(sx * 0.75, 2.5, 0); g.add(a); const pad = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.25, 0.55), armor); pad.position.set(sx * 0.75, 2.62, 0); g.add(pad); arms.push(a); }
+  // Patrick's helmet from KBS (round, with a visor bar), but GREEN
+  const helm = new THREE.Mesh(new THREE.SphereGeometry(0.5, 14, 12), helmM); helm.position.y = 3.0; g.add(helm);
+  const visor = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.22, 0.2), new THREE.MeshBasicMaterial({ color: '#7aff5a' })); visor.position.set(0, 3.05, 0.42); g.add(visor);
+  const hoodBack = new THREE.Mesh(new THREE.SphereGeometry(0.62, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.6), hood); hoodBack.position.set(0, 3.0, -0.12); hoodBack.rotation.x = -0.5; g.add(hoodBack);
+  const cape = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 2.4, 1, 6), new THREE.MeshLambertMaterial({ color: DSC.kingCape, side: THREE.DoubleSide })); cape.geometry.translate(0, -1.2, 0); cape.position.set(0, 2.6, -0.4); cape.rotation.x = 0.12; g.add(cape);
+  g.scale.setScalar(DSC.kingSize); scene.add(g); return { g, arms, legs, cape, visor, pos: g.position };
+}
+function dsGreenSun() { if (ds.sunBall) return; ds.sunBall = new THREE.Mesh(new THREE.SphereGeometry(40, 20, 14), new THREE.MeshBasicMaterial({ color: DSC.sunColor, fog: false })); scene.add(ds.sunBall); }
+function dsTint(dt) {
+  ds.green += ((ds.stage >= 1 && ds.stage <= 3 && !jack.inSpace ? 1 : 0) - ds.green) * Math.min(1, dt * 0.6);
+  if (ds.green > 0.01) { const G = new THREE.Color(DSC.skyColor); scene.background.lerp(G, ds.green * 0.85); scene.fog.color.lerp(G, ds.green * 0.85); sun.color.set('#fff4d6').lerp(new THREE.Color(DSC.sunColor), ds.green); }
+  else sun.color.set('#fff4d6');
+  if (ds.sunBall) { ds.sunBall.visible = ds.green > 0.05; ds.sunBall.position.copy(camera.position).add(new THREE.Vector3(80, 140, 40).normalize().multiplyScalar(900)); }
+}
+function dsLaserTip() { const k = Math.min(1, Math.max(0, 1 - ds.timer / DSC.laserTime)); return ds.L0.clone().lerp(ds.L1, 0.55 + k * 0.35); }
+function dsSetLaser(tip) { const L = ds.laser, a = ds.L0, d = a.distanceTo(tip); L.position.copy(a).add(tip).multiplyScalar(0.5); L.scale.set(1, d, 1); L.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tip.clone().sub(a).normalize()); ds.tip.position.copy(tip); }
+function startDoomsday() {
+  ds.stage = 1; ds.ready = 0; ds.tris.forEach(t => scene.remove(t.g)); ds.tris = []; ds.beams.forEach(b => scene.remove(b)); ds.beams = []; if (ds.king) { scene.remove(ds.king.g); ds.king = null; }
+  dsGreenSun(); jack.inSpace = false; jack.vel.set(0, 0, 0); jack.pos.set(DSP.x, heightAt(DSP.x, DSP.z - 30) + 1, DSP.z - 30);
+  const gy = heightAt(DSP.x, DSP.z); ds.L0 = new THREE.Vector3(DSP.x - 320, gy + 560, DSP.z + 380); ds.L1 = new THREE.Vector3(DSP.x, gy, DSP.z);
+  if (!ds.laser) { ds.laser = new THREE.Mesh(new THREE.CylinderGeometry(8, 8, 1, 10), new THREE.MeshBasicMaterial({ color: DSC.laserColor, fog: false })); scene.add(ds.laser); ds.tip = new THREE.Mesh(new THREE.SphereGeometry(9, 14, 10), new THREE.MeshBasicMaterial({ color: '#eaffea', fog: false })); scene.add(ds.tip); }
+  ds.laser.visible = ds.tip.visible = false; ds.timer = DSC.laserTime;
+  for (let i = 0; i < DSC.tripods; i++) { const t = makeSharpTri(), a = (i - (DSC.tripods - 1) / 2) * 0.9, x = DSP.x + Math.sin(a) * 60, z = DSP.z + Math.cos(a) * 60 - 20; t.shield.visible = false; t.home = new THREE.Vector3(x, heightAt(x, z), z); t.pos.set(x, t.home.y - 40, z); t.yaw = Math.atan2(ds.L0.x - x, ds.L0.z - z); t.g.rotation.y = t.yaw; t.fired = false; t.g.visible = false; ds.tris.push(t); }
+  if (!ds.meter) { const d = document.createElement('div'); Object.assign(d.style, { position: 'fixed', top: '64px', left: '50%', transform: 'translateX(-50%)', padding: '4px 12px', background: 'rgba(0,0,0,0.6)', color: '#7aff5a', font: 'bold 15px sans-serif', borderRadius: '8px', display: 'none', zIndex: 20 }); document.body.appendChild(d); ds.meter = d; }
+  cine = { kind: 'dsgreen', t: 0, step: -1 }; setCine(true, 'The wormhole spits everyone back out... on EARTH.');
+}
+function nearDSTri() { if (ds.stage !== 2 || cine || jack.inSpace) return null; return ds.tris.find(t => !t.fired && Math.hypot(jack.pos.x - t.pos.x, jack.pos.z - t.pos.z) < 24) || null; }
+function dsHead(t) { return t.head.getWorldPosition(new THREE.Vector3()); }
+function fireDSTri(t) { t.fired = true; ds.ready++; const b = tpBeam(dsHead(t), dsLaserTip(), DSC.laserColor, 0.9); b.material = new THREE.MeshBasicMaterial({ color: '#c8ffb0', fog: false }); b.userData.t = t; ds.beams.push(b); flash(100); roarShake = 0.8;
+  toast(ds.ready < DSC.tripods ? `🔺 Tripod ${ds.ready} of ${DSC.tripods} is firing at the doomsday laser! Signal the next one.` : '🔺 ALL the tripods are firing together!', 5);
+  if (ds.ready >= DSC.tripods) { ds.stage = 3; cine = { kind: 'dsstop', t: 0, step: -1 }; setCine(true, 'Humans and tripods, together, for the first time...'); } }
+function dsBeamTo(b, tip) { const a = dsHead(b.userData.t), d = a.distanceTo(tip); b.position.copy(a).add(tip).multiplyScalar(0.5); b.scale.set(1, d / b.geometry.parameters.height, 1); b.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tip.clone().sub(a).normalize()); }
+function dsKingOnVolcano() { if (!ds.king) ds.king = makeDoomKing(); const x = VOLCANO.x + 40, z = VOLCANO.z - 60; ds.king.pos.set(x, heightAt(x, z), z); ds.king.g.rotation.y = Math.PI; }
+function updateDoomsday(dt, time) {
+  if (bh.stage === 4 && ds.stage === 0 && ds.waitT < 0) ds.waitT = DSC.arrivesAfter;
+  if (ds.waitT > 0 && ds.stage === 0 && !cine) { ds.waitT -= dt; if (ds.waitT <= 0) startDoomsday(); }
+  if (ds.stage === 4 && !ds.king) dsKingOnVolcano();
+  if (ds.king) { ds.king.cape.rotation.x = 0.12 + Math.sin(time * 2) * 0.08; ds.king.visor.material.color.setHSL(0.3, 1, 0.5 + Math.sin(time * 4) * 0.15); }
+  for (const t of ds.tris) { if (t.g.visible && t.pos.y < t.home.y) t.pos.y = Math.min(t.home.y, t.pos.y + dt * 14); t.g.position.copy(t.pos); }
+  if (ds.stage === 2 || (cine && cine.kind === 'dsgreen' && cine.t > 7)) { if (!cine) ds.timer -= dt; ds.laser.visible = ds.tip.visible = true; dsSetLaser(dsLaserTip()); ds.tip.scale.setScalar(1 + Math.sin(time * 12) * 0.15); }
+  if (ds.stage === 2) { for (const b of ds.beams) dsBeamTo(b, dsLaserTip());
+    ds.meter.style.display = cine ? 'none' : 'block'; ds.meter.textContent = `☄️ DOOMSDAY LASER ARRIVES IN: ${Math.ceil(ds.timer)}s   🔺 TRIPODS FIRING: ${ds.ready}/${DSC.tripods}`;
+    if (ds.timer <= 0) { ds.timer = 60; flash(300); roarShake = 2.5; hurtJack(20); toast('☄️ The doomsday laser almost hits! The tripods pushed it back a little. 60 seconds left. HURRY!', 6); } }
+  else if (ds.meter) ds.meter.style.display = 'none';
+  if (cine && cine.kind === 'dsgreen') { const T = (cine.t += dt);
+    if (T >= 3.5 && cine.step < 3.5) { cine.step = 3.5; setCine(true, 'DOOMSDAY HAS BEGUN. The sky turns GREEN. The sun turns GREEN.'); roarShake = 1; }
+    if (T >= 7 && cine.step < 7) { cine.step = 7; flash(200); setCine(true, 'A LASER from the other side of the galaxy is shooting at Earth and all the other planets, FASTER THAN LIGHT.'); }
+    if (T >= 12 && cine.step < 12) { cine.step = 12; setCine(true, 'If it hits anything, it will destroy the UNIVERSE. There is only a 0.1% chance we can stop it.'); }
+    if (T >= 16 && cine.step < 16) { cine.step = 16; for (const t of ds.tris) t.g.visible = true; roarShake = 2; boom(new THREE.Vector3(DSP.x, heightAt(DSP.x, DSP.z) + 6, DSP.z + 40), 12); setCine(true, 'Then the TRIPODS come up out of the ground... but they are not here to fight.'); }
+    if (T >= 21 && cine.step < 21) { cine.step = 21; setCine(true, 'The tripods put their differences aside to SAVE THE UNIVERSE.'); }
+    if (T > 25) { cine = null; setCine(false); ds.stage = 2; for (const t of ds.tris) t.pos.y = t.home.y;
+      if (!seenDeep.has('light')) { seenDeep.add('light'); FACTS.push({ title: '💡 The speed of light', text: 'Light is the fastest thing there is: about <b>300,000 km every second</b>. It could go around the Earth more than 7 times in one second. Even so, light takes about <b>100,000 years</b> to cross our galaxy, the Milky Way. As far as scientists know, NOTHING can go faster than light.' }); factsKnown = FACTS.length; }
+      toast(`🔺 Go to each of the ${DSC.tripods} TRIPODS (green dots on the radar) and press E to give the signal. They will fire at the doomsday laser! New journal page: The speed of light.`, 10); }
+    return; }
+  if (cine && cine.kind === 'dsstop') { const T = (cine.t += dt), tip = dsLaserTip();
+    const push = Math.min(1, Math.max(0, (T - 3) / 6)), t2 = tip.clone().lerp(ds.L0, push * 0.9); dsSetLaser(t2); for (const b of ds.beams) dsBeamTo(b, t2); roarShake = Math.max(roarShake, 0.5);
+    if (T >= 3 && cine.step < 3) { cine.step = 3; setCine(true, 'The tripod lasers PUSH the doomsday laser back...'); }
+    if (T >= 9 && cine.step < 9) { cine.step = 9; flash(900); boom(t2, 30); roarShake = 3; ds.laser.visible = ds.tip.visible = false; ds.beams.forEach(b => scene.remove(b)); ds.beams = []; setCine(true, 'It BREAKS apart! The universe is safe... for now.'); }
+    if (T > 13) { ds.king = makeDoomKing(); const k = ds.king, x = jack.pos.x + 10, z = jack.pos.z + 14; k.pos.set(x, heightAt(x, z) + 80, z); k.g.rotation.y = Math.atan2(jack.pos.x - x, jack.pos.z - z);
+      ds.iceFrom = null; cine = { kind: 'dsking', t: 0, step: -1 }; setCine(true, 'Then someone comes down from the green sky...'); }
+    return; }
+  if (cine && cine.kind === 'dsking') { const T = (cine.t += dt), k = ds.king, gy = heightAt(k.pos.x, k.pos.z); jack.vel.set(0, 0, 0);
+    if (k.pos.y > gy) k.pos.y = Math.max(gy, k.pos.y - dt * 30); else if (!cine.landed) { cine.landed = true; roarShake = 1.5; boom(k.pos.clone(), 6); }
+    if (T >= 4 && cine.step < 4) { cine.step = 4; setCine(true, 'Nobody knows who he is. He wears a helmet like PATRICK&#39;S... but GREEN.'.replace(/&#39;/g, '’')); }
+    if (T >= 8.5 && cine.step < 8.5) { cine.step = 8.5; setCine(true, 'He is the DOOMSDAY KING.'); roarShake = 2; playRoar && playRoar(0.4); }
+    if (T >= 11 && T < 13) k.arms[1].rotation.x = -Math.min(1.5, (T - 11) * 3);
+    if (T >= 12 && cine.step < 12) { cine.step = 12; const ice = new THREE.Mesh(new THREE.BoxGeometry(3, 4.4, 3), new THREE.MeshLambertMaterial({ color: '#bfefff', transparent: true, opacity: 0.75 })); ice.position.set(jack.pos.x, jack.pos.y + 1.2, jack.pos.z); scene.add(ice); ds.ice = ice; flash(150);
+      const b = tpBeam(k.visor.getWorldPosition(new THREE.Vector3()), ice.position.clone(), '#bfefff', 0.4); setTimeout(() => scene.remove(b), 900); setCine(true, 'He FREEZES Jack in a block of ICE!'); }
+    if (T >= 16 && cine.step < 16) { cine.step = 16; ds.iceFrom = ds.ice.position.clone(); ds.iceTo = new THREE.Vector3(VOLCANO.x, heightAt(VOLCANO.x, VOLCANO.z) + 2, VOLCANO.z); setCine(true, 'Then he THROWS Jack...'); k.arms.forEach(a => a.rotation.x = -2.6); }
+    if (ds.iceFrom && T < 21) { const u = Math.min(1, (T - 16) / 5), P = ds.iceFrom.clone().lerp(ds.iceTo, u); P.y += Math.sin(u * Math.PI) * 220; ds.ice.position.copy(P); ds.ice.rotation.set(T * 3, T * 2, 0); jack.pos.set(P.x, P.y - 1.2, P.z); }
+    if (T >= 21 && cine.step < 21) { cine.step = 21; flash(1200); roarShake = 3; for (let i = 0; i < 6; i++) boom(ds.iceTo.clone().add(new THREE.Vector3(rand(-8, 8), rand(0, 12), rand(-8, 8))), 10); scene.remove(ds.ice); ds.ice = null; setCine(true, '...into the VOLCANO. The ice hisses into steam.'); }
+    if (T >= 25 && cine.step < 25) { cine.step = 25; setCine(true, 'Will this be the END?'); }
+    if (T >= 28.5 && cine.step < 28.5) { cine.step = 28.5; setCine(true, 'Will we find a way to stop him?'); }
+    if (T >= 32 && cine.step < 32) { cine.step = 32; setCine(true, 'There has got to be ONE way to beat the DOOMSDAY KING...'); }
+    if (T >= 36 && cine.step < 36) { cine.step = 36; setCine(true, 'TO BE CONTINUED...'); }
+    if (T > 40) { cine = null; setCine(false); ds.stage = 4; ds.tris.forEach(t => scene.remove(t.g)); ds.tris = []; dsKingOnVolcano(); jack.pos.set(0, CAMP.y + 1, 10); jack.vel.set(0, 0, 0); jack.health = jack.maxHealth; jack.samples += 40;
+      toast('👑 The DOOMSDAY KING stands on the volcano. Somehow Jack woke up back at camp... TO BE CONTINUED. +40 samples.', 10); }
+    return; }
+}
+
 // ---------------------------------------------------------------- THE TRIPODS WAKE UP (Patrick, Dec 14)
 const wk = { stage: 0, waitT: 0, tris: [], crawlers: [], caps: [], portal: null, px: -260, pz: 280, msgT: 0, hardin: null };
 function makeSharpTri() {
@@ -5918,6 +6012,16 @@ function hollowCamera() {
     const R = ent.rocket.position; camera.position.set(R.x + 16, R.y + 10 + (cine.t < 4 ? 6 : 0), R.z + 22); camera.lookAt(R.x, R.y - 2, R.z);
   } else if (cine.kind === 'jm') {
     const S = jm.ship, P = jm.p01; let L = S.visible ? S.position : jm.portal.position; if (cine.t > 22.5 && P) L = P.position; camera.position.set(jack.pos.x + 8, jack.pos.y + 3, jack.pos.z + 12); camera.lookAt(L.x, L.y, L.z);
+  } else if (cine.kind === 'dsgreen') {
+    const mid = ds.L0.clone().lerp(ds.tip.position, 0.6), L = cine.t < 7 ? new THREE.Vector3(jack.pos.x + 80, jack.pos.y + 140, jack.pos.z + 40) : cine.t < 16 ? mid : new THREE.Vector3(DSP.x, heightAt(DSP.x, DSP.z) + 25, DSP.z + 20);
+    if (cine.t >= 7 && cine.t < 16) camera.position.set(jack.pos.x + 170, jack.pos.y + 15, jack.pos.z + 170); else camera.position.set(jack.pos.x - 10, jack.pos.y + 5, jack.pos.z - 16); camera.lookAt(L);
+  } else if (cine.kind === 'dsstop') {
+    const L = ds.tip.visible ? ds.tip.position : new THREE.Vector3(DSP.x, heightAt(DSP.x, DSP.z) + 200, DSP.z); camera.position.set(DSP.x + 40, heightAt(DSP.x + 40, DSP.z - 60) + 12, DSP.z - 60); camera.lookAt(L);
+  } else if (cine.kind === 'dsking') {
+    const k = ds.king.pos, T = cine.t;
+    if (T < 16) { const mx = (k.x + jack.pos.x) / 2, mz = (k.z + jack.pos.z) / 2, a = 2.2 + T * 0.03; camera.position.set(mx + Math.sin(a) * 18, heightAt(mx, mz) + 6 + (T < 4 ? 10 : 0), mz + Math.cos(a) * 18); camera.lookAt(mx, (T < 4 ? k.y : heightAt(mx, mz)) + 4, mz); }
+    else if (T < 21 && ds.ice) { const P = ds.ice.position; camera.position.set(P.x - 25, P.y + 10, P.z - 25); camera.lookAt(P); }
+    else { const V = VOLCANO, y = heightAt(V.x, V.z); camera.position.set(V.x - 90, y + 50, V.z - 90); camera.lookAt(V.x, y, V.z); }
   } else if (cine.kind === 'bhport') {
     if (cine.t < 4.6) { const a = cine.t * 0.25; camera.position.set(jack.pos.x + Math.sin(a) * 16, jack.pos.y + 9, jack.pos.z + Math.cos(a) * 16); camera.lookAt(jack.pos.x, jack.pos.y, jack.pos.z); }
     else { const C = bh.C, k = Math.min(1, (cine.t - 6) / 4); camera.position.set(jack.pos.x + 10, jack.pos.y + 4, jack.pos.z + 16); camera.lookAt(jack.pos.x + (C.x - jack.pos.x) * Math.max(0, k), jack.pos.y + 2 + (C.y - jack.pos.y) * Math.max(0, k), jack.pos.z + (C.z - jack.pos.z) * Math.max(0, k)); }
@@ -6764,6 +6868,7 @@ function action() {
   if (nearPGButton()) { pgButton(); return; }
   if (nearWKPortalGo()) { goNewWorld(); return; }
   if (nearSCPod()) { openSCPod(); return; }
+  if (nearDSTri()) { fireDSTri(nearDSTri()); return; }
   if (nearBHMachine()) { useBHMachine(nearBHMachine()); return; }
   if (nearJMPod()) { openJMPod(); return; }
   if (nearPhDock()) { startPhobos(); return; }
@@ -7209,6 +7314,7 @@ function updateHUD() {
     else if (nearWKPortalGo()) p = '🌀 Press E (✋) to go through the PORTAL to the new world';
     else if (nearJMPod()) p = '📦 Press E (✋) to open ESCAPE POD 0.1';
     else if (nearBHMachine()) p = '⚙️ Press E (✋) to switch on the PORTAL MACHINE';
+    else if (nearDSTri()) p = '🔺 Press E (✋) to signal the TRIPOD to fire';
     else if (nearSCPod()) p = '📦 Press E (✋) to open the POD';
     else if (nearPaDock()) p = '🚀 Press E (✋) to take the SHIPS to PANDORA';
     else if (nearPhDock()) p = '🚀 Press E (✋) to take the SHIPS to PHOBOS';
@@ -7261,6 +7367,7 @@ function updateHUD() {
     if (d > R - 4) { px *= (R - 4) / d; pz *= (R - 4) / d; }
     radar.fillStyle = c; radar.beginPath(); radar.arc(R - px, R - pz, s, 0, 7); radar.fill();
   };
+  if (ds.stage === 2 && !jack.inSpace) for (const t of ds.tris) if (!t.fired) dot(t.pos.x, t.pos.z, '#5aff5a', 7);
   if (jack.inSea) {
     dot(0, 0, '#ffffff', 6);
     if (!angler.dead) dot(angler.g.position.x, angler.g.position.z, '#ff4040', 7);
@@ -7362,7 +7469,7 @@ function loop() {
     updateRaid(dt, time);
     updateShots(dt);
     updateSpace(dt, time);
-    updateWeather(dt, time); updateTitanium(dt); update47(dt); update47Cine(dt); updateBabyUnkhon(dt, time); updatePG(dt, time); updateUtra(dt, time); updateEvilStar(dt, time); updateWaking(dt, time); updateNewWorld(dt, time); updateTripodPrison(dt, time); updateMartianRescue(dt, time); updatePhobos(dt, time); updatePandora(dt, time); updateScattered(dt, time); updateJM(dt, time); updateBlackHole(dt, time); updateAtmosphere(dt, time);
+    updateWeather(dt, time); updateTitanium(dt); update47(dt); update47Cine(dt); updateBabyUnkhon(dt, time); updatePG(dt, time); updateUtra(dt, time); updateEvilStar(dt, time); updateWaking(dt, time); updateNewWorld(dt, time); updateTripodPrison(dt, time); updateMartianRescue(dt, time); updatePhobos(dt, time); updatePandora(dt, time); updateScattered(dt, time); updateJM(dt, time); updateBlackHole(dt, time); updateDoomsday(dt, time); updateAtmosphere(dt, time);
     updateMegaMission(dt, time);
     updateHive(dt, time);
     updateCooper(dt, time);
@@ -7374,6 +7481,7 @@ function loop() {
   }
   updateCamera();
   updateHUD();
+  dsTint(dt);
   renderer.render(scene, camera);
 }
 loop();
@@ -7411,6 +7519,7 @@ const SUMMONS = [
   ['🐙 THE WALKING HIVE comes out of the sea', () => null, () => { if (hive.state !== 'none' && hive.state !== 'done') return; hive.state = 'none'; summonHive(); }],
   ['📡 COOPER&#39;S MESSAGE (crashed Planet Ship)', () => null, () => { if (!cp.stage) cooperMessage(); }],
   ['📡 Go to the crashed Planet Ship', () => null, () => { if (!cp.stage) { cp.stage = 1; } jack.pos.set(cp.x + 90, heightAt(cp.x + 90, cp.z) + 2, cp.z); }],
+  ['👑 DOOMSDAY HAS BEGUN (green sky, laser, Doomsday King)', () => null, () => startDoomsday()],
   ['🕳️ THE BLACK HOLE (portals, portal machines, wormhole)', () => null, () => startBlackHole()],
   ['📻 THE JAMES McCULLEN goes down (young Cooper)', () => null, () => startJM()],
   ['🪐 SCATTERED: Jack on the moon + mech 7278', () => null, () => startScattered()],
@@ -7486,7 +7595,7 @@ function saveGame() {
       babyEaten: baby.eaten, babyTamed: baby.tamed, soldiers: soldiers.length, armyMode, tamedTitans: titans.filter(t => t.tamed).length, aquarium: [...aquarium.caught],
       survivors: survivors.map(sv => sv.state === 'home' || sv.state === 'island' ? sv.state : 'hiding'),
       facts: FACTS.slice(0, factsKnown).map(f => [f.title, f.text]),
-      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, cooper: cp.stage, titanium: [tis.have, tis.book], k47: [...k47.found], babyUnkhon: bu.stage === 3, p4547g: pg.stage === 3, utra: ut.stage === 3, jackBack: es.stage === 3, waking: wk.stage === 3, newWorld: nw.stage === 3, tripodPrison: tp.stage === 3, phobos: ph.stage === 3, pandora: pa.stage === 3, scattered: sc.stage >= 2 ? sc.stage : 0, jamesMc: jm.stage === 3, blackHole: bh.stage === 4, martianRescue: [mr.stage >= 2 ? Math.max(2, mr.stage) : 0, mr.own], venture: vs.stage === 3, hiveDone: hive.state === 'done', fireMech: fm.stage, mega: [mm.stage, [...mm.have]], myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
+      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, cooper: cp.stage, titanium: [tis.have, tis.book], k47: [...k47.found], babyUnkhon: bu.stage === 3, p4547g: pg.stage === 3, utra: ut.stage === 3, jackBack: es.stage === 3, waking: wk.stage === 3, newWorld: nw.stage === 3, tripodPrison: tp.stage === 3, phobos: ph.stage === 3, pandora: pa.stage === 3, scattered: sc.stage >= 2 ? sc.stage : 0, jamesMc: jm.stage === 3, blackHole: bh.stage === 4, doomsday: ds.stage === 4, martianRescue: [mr.stage >= 2 ? Math.max(2, mr.stage) : 0, mr.own], venture: vs.stage === 3, hiveDone: hive.state === 'done', fireMech: fm.stage, mega: [mm.stage, [...mm.have]], myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (e) { /* saving isn't allowed here; the game still works */ }
@@ -7527,6 +7636,7 @@ function applySave(d) {
   if (d.waking) wk.stage = 3;
   if (d.newWorld) nw.stage = 3;
   if (d.blackHole) bh.stage = 4;
+  if (d.doomsday) ds.stage = 4;
   if (d.tripodPrison) tp.stage = 3;
   if (d.phobos) { ph.stage = 3; phDestroyBody(); }
   if (d.pandora) pa.stage = 3;

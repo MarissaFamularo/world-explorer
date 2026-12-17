@@ -346,5 +346,14 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - 0.0.0.1% chance: it does NOT destroy the black hole. A WORMHOLE opens, everyone goes BLIND on the radar (NO SIGNAL), and they go so fast it BENDS TIME (the outside year races ahead). TO BE CONTINUED.
 - Journal: Black holes; Bending time. Numbers in patrick.js BLACK_HOLE.
 
-## NEXT: DOOMSDAY HAS BEGUN (Patrick, Dec 16, not built yet)
-- Sky, sun and everything turn green. A laser from the other side of the galaxy, faster than light, aimed at Earth and the other planets; if it hits, it destroys the universe. About 0.1% chance. The tripods put their differences aside and team up to stop it.
+## DOOMSDAY HAS BEGUN (Patrick, Dec 16)
+- 20 s after the black hole: everyone is back on Earth. Sky, sun and light turn GREEN.
+- A bright laser from the other side of the galaxy, faster than light, would destroy the universe (0.1% chance). Countdown meter.
+- The TRIPODS put their differences aside: 3 rise out of the ground. Press E at each (green dots on the radar); they fire together, push the laser back and break it.
+- The DOOMSDAY KING comes down: Patrick's KBS helmet but GREEN (glowing visor bar), green hoodie, cape, armor. Nobody knows who he is. He freezes Jack in ice and throws him into the volcano. "Will this be the end?" TO BE CONTINUED. He stays standing on the volcano.
+- Journal: The speed of light. Numbers in patrick.js DOOMSDAY.
+
+## NEXT: THE IRON TIDE (Patrick, Dec 16, not built yet)
+- The Doomsday King leaves for his home planet and summons THE IRON TIDE. A spire (the planet's core) sticks out of the ground.
+- IRON TIDE SENTINELS: 3-legged walkers with an alien spotlight head, walking to the spire. If one gets there, the world ends.
+- Shoot them with lasers, but one makes it. Then it was all a dream: Jack wakes up in his military base, wondering if it was real. Then he enlists as an astronaut.

@@ -554,3 +554,17 @@ export const BLACK_HOLE = {
   diskColor: '#ff9a3a', // the glowing disk of hot gas spinning around it
   people: 14,           // other living things that fall through the portals with Jack
 };
+
+// DOOMSDAY HAS BEGUN (Patrick, Dec 16): the sky and the sun turn GREEN. A laser from the other side of the galaxy, faster than light, would destroy the universe.
+// The tripods put their differences aside to save the universe. Then the DOOMSDAY KING (Patrick's helmet from KBS, but GREEN; hoodie, cape, armor) freezes Jack and throws him in a volcano.
+export const DOOMSDAY = {
+  arrivesAfter: 20,       // seconds after the black hole wormhole
+  skyColor: '#4ad86a',    // the green sky
+  sunColor: '#7aff5a',    // the green sun
+  laserColor: '#eaff5a',  // the doomsday laser (bright yellow-green so it shows on the green sky)
+  laserTime: 180,         // seconds before the laser gets here
+  tripods: 3,             // tripods that team up with the humans
+  kingSize: 2.6,          // how big the Doomsday King is (Jack = 1)
+  kingHelmet: '#3ac84a',  // Patrick's helmet, but green (Patrick)
+  kingHoodie: '#1e6a2e', kingCape: '#124a1e', kingArmor: '#7a8a80',
+};
