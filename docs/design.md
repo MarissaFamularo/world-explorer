@@ -374,3 +374,10 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - WATER is its weakness. Fly to 3 ICE WORLDS (blue dots), press E at each WATER PUMP: the water is saved and the world breaks apart.
 - With the tank full, press E at the red planet: a giant WATER BUCKET tips over, water covers the planet, the tentacles shrivel. "Pods landed on lots of planets... and the next Big Rip will come one day." TO BE CONTINUED.
 - Journal: Water. Numbers in patrick.js RED_RETURNS.
+
+## THE NEXT BIG RIP (Patrick, Dec 17)
+- 25 s after the water bucket (or creative). Reality FREEZES: the galaxy turns to ice and stops, forever (to infinity).
+- THE ARK (white ship, two blue boosters) saves Jack. Sepia memory: the James McCullen going down; he was one of the only survivors. "He doesn't know it is going to happen again."
+- The ark flies over THE RING (it survived two Big Bangs and two Big Rips). Something on the ring fires missiles at its boosters. It goes down; all escape pods launch.
+- Patrick's radio calls: escape pod 3, 2, 1... "Pete, we are going down"... 0.1, 0.2, 8, all pods... "No, this is escape pod 0.3. Boosters online, preparing for landing." TO BE CONTINUED.
+- Journal: The Big Freeze. Numbers in patrick.js NEXT_RIP.

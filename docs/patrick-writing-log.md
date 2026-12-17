@@ -190,3 +190,12 @@ More: "Jack's also even happier than before, because the tripods, now they're ex
 In new threats come new enemies. So, new enemy. So, we need to defeat them. But the new enemy is kinda deadly. The red infection survived. It took over a couple of cryopods. And now it's on a new planet. But not our planet. It was sent to one of the other planets. So that tells Jack that multiple pods landed on multiple planets. To recolonize the universe. It's going to be a problem when the next big rift
 More: "The last pod they sent there never returned. The pilot got one last message, and it said, "I repeat, I'm going down. Red tentacles are grabbing my pod." What the? Is that the red infection? It didn't survive. No way. It can't. No. Nothing could survive a Big Bang. Or a Big Rip. I think a guy in a pod. So now we have to begin Fallout again. And it's bad because this time we'll have to last a couple billions of years. That's when the red infection will go extinct. It will lose its food. That is us."
 Detail (the weakness): "Water, the red infection's weakness. If we shoot a water bucket all over the planet, it would kill all the red infection, but we don't have water that big. We would have to destroy multiple planets and save their water in order to do that."
+
+## 2026-12-17 — The next Big Rip
+Detail: "Next big rip 🪦"
+Detail: "Reality freezes and goes to infinite"
+Detail: "The ark saves him And he sees his memory of the James McCollum class." (the James McCullen crash)
+Whole description (one go): "Reality freezes. After the next big rip, the orc saves Jack, and he remembers the crash of the James McCollin he was on. He was one of the only survivors. He doesn't know that's gonna happen again. He goes over the ring. It survived the 2 big bangs and rips. And now it's there. The orc is flying over it. Something fired missiles at its boosters. It's going down. All escape pods launched. This is escape pod 3, 2, 1. We are going down. Pete, we are going down. This is escape pod 3. We are going down. This is escape pod 0.1. We are going down. This is escape pod 0.2. We are going down. This is escape pod 3. We are going down. This is escape pod 8. We are going down. This is all escape pods. We are going down. No, this is escape pod 0.3. Boosters are online, preparing for landing."
+
+## 2026-12-17 — Planets are servers
+Detail: "Now planets are severs"

@@ -3,7 +3,7 @@
 // researches them back at camp, and builds better tech.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRIPOD_PRISON as TPR, MARTIAN_RESCUE as MRS, PHOBOS as PHO, PANDORA as PAN, SCATTERED as SC7, JAMES_McCULLEN as JMC, ATMOSPHERES as ATMO, ATMO_TITANS as ATT, BLACK_HOLE as BHC, DOOMSDAY as DSC, IRON_TIDE as ITC, BIG_RIP as BRC, RED_RETURNS as RRC, TRI_ZONES as TZ, FIRE_MECHS as FM, WEATHER as WX, WALKING_HIVE as WH, COOPER as CP, VENTURE as VS, TITANIUM as TI, BABY_UNKHON as BU, PLANET_4547G as PG, UTRA as UT, EVIL_STARZILLA as ES, WAKING as WK } from './patrick.js';
+import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRIPOD_PRISON as TPR, MARTIAN_RESCUE as MRS, PHOBOS as PHO, PANDORA as PAN, SCATTERED as SC7, JAMES_McCULLEN as JMC, ATMOSPHERES as ATMO, ATMO_TITANS as ATT, BLACK_HOLE as BHC, DOOMSDAY as DSC, IRON_TIDE as ITC, BIG_RIP as BRC, RED_RETURNS as RRC, NEXT_RIP as NRC, TRI_ZONES as TZ, FIRE_MECHS as FM, WEATHER as WX, WALKING_HIVE as WH, COOPER as CP, VENTURE as VS, TITANIUM as TI, BABY_UNKHON as BU, PLANET_4547G as PG, UTRA as UT, EVIL_STARZILLA as ES, WAKING as WK } from './patrick.js';
 
 // ---------------------------------------------------------------- setup
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -5278,6 +5278,7 @@ function dsTint(dt) {
   ds.green += (((ds.stage >= 1 && ds.stage <= 3) || (it.stage >= 1 && it.stage <= 3) ? (jack.inSpace ? 0 : 1) : 0) - ds.green) * Math.min(1, dt * 0.6);
   if (ds.green > 0.01) { const G = new THREE.Color(DSC.skyColor); scene.background.lerp(G, ds.green * 0.85); scene.fog.color.lerp(G, ds.green * 0.85); sun.color.set('#fff4d6').lerp(new THREE.Color(DSC.sunColor), ds.green); }
   else sun.color.set('#fff4d6');
+  if (cine && cine.kind === 'nbr') { scene.background.set('#020208'); scene.fog.color.set('#020208'); }
   if (cine && cine.kind === 'brip') { const T = cine.t; if (T >= 10 && T < 67) { scene.background.set('#020208'); scene.fog.color.set('#020208'); } else if (T < 10) { const R = new THREE.Color('#5a0a1a'); scene.background.lerp(R, Math.min(1, T / 4)); scene.fog.color.lerp(R, Math.min(1, T / 4)); } }
   if (ds.sunBall) { ds.sunBall.visible = ds.green > 0.05; ds.sunBall.position.copy(camera.position).add(new THREE.Vector3(80, 140, 40).normalize().multiplyScalar(900)); }
 }
@@ -5617,6 +5618,72 @@ function updateRedReturns(dt, time) {
     if (T >= 17 && cine.step < 17) { cine.step = 17; setCine(true, 'But pods landed on LOTS of planets... and the next Big Rip will come one day. TO BE CONTINUED...'); }
     if (T > 22) { cine = null; setCine(false); rr.stage = 4; rr.cleaned = true; if (rr.flood) { rr.flood.material.opacity = 0.35; } scene.remove(B); rr.bucket = null; jack.samples += 40; toast('💧 The water bucket washed the red infection off the planet! FALLOUT is over for now. TO BE CONTINUED. +40 samples.', 10); }
     return; }
+}
+
+// ---------------------------------------------------------------- THE NEXT BIG RIP (Patrick, Dec 17)
+// "Reality freezes. After the next big rip, the ark saves Jack, and he remembers the crash of the James McCullen he was on. He was one of the only survivors.
+//  He doesn't know that's gonna happen again. He goes over the ring. It survived the 2 big bangs and rips. The ark is flying over it. Something fired missiles at its boosters.
+//  It's going down. All escape pods launched... No, this is escape pod 0.3. Boosters are online, preparing for landing."
+const nr = { stage: 0, waitT: -1, world: null, V: null, ark: null, memShip: null, ring: null, missiles: [], pods: [], sepia: null, cam: new THREE.Vector3(), look: new THREE.Vector3() };
+function nrBuild() {
+  if (nr.world) scene.remove(nr.world); nr.missiles = []; nr.pods = [];
+  const V = nr.V = new THREE.Vector3(3000, SPACE_Y + 6000, 0), W = new THREE.Group(); W.position.copy(V); scene.add(W); nr.world = W;
+  const S = brSpiral(5000, 400, BRC.newGalaxyColors); nr.gal = brPoints(S.pos, S.col, 3); nr.gal.position.set(0, -60, -600); nr.gal.rotation.x = 0.6; W.add(nr.gal); nr.galCol = S.col.slice();
+  const sp = new Float32Array(1200 * 3), sc2 = new Float32Array(1200 * 3).fill(1); for (let i = 0; i < 1200; i++) { const v = new THREE.Vector3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).normalize().multiplyScalar(rand(700, 1000)); sp.set([v.x, v.y, v.z], i * 3); } W.add(brPoints(sp, sc2, 2.5));
+  // the ARK
+  const ark = jmMakeShip(); scene.remove(ark); ark.traverse(o => { if (o.isMesh && o !== ark.userData.fire) o.material = new THREE.MeshBasicMaterial({ color: o.geometry.type === 'BoxGeometry' && o.geometry.parameters.width > 20 ? '#9aa6b4' : NRC.arkColor, fog: false }); });
+  ark.userData.fire.visible = false; for (const sx of [-1, 1]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(3, 4, 10, 10), new THREE.MeshBasicMaterial({ color: '#6a7480', fog: false })); b.rotation.x = Math.PI / 2; b.position.set(sx * 6, 0, -38); ark.add(b); const fl = new THREE.Mesh(new THREE.ConeGeometry(3, 10, 10), new THREE.MeshBasicMaterial({ color: '#7ad8ff', fog: false })); fl.rotation.x = -Math.PI / 2; fl.position.set(sx * 6, 0, -46); ark.add(fl); b.userData.fl = fl; (ark.userData.boosters = ark.userData.boosters || []).push(b); }
+  ark.scale.setScalar(1.6); ark.visible = false; W.add(ark); nr.ark = ark;
+  // the memory: the James McCullen going down
+  const mem = jmMakeShip(); scene.remove(mem); mem.traverse(o => { if (o.material) o.material.fog = false; }); mem.visible = false; W.add(mem); nr.memShip = mem;
+  // the RING: it survived two Big Bangs and two Big Rips
+  if (!sc.ring) buildRingWorld(); const R = sc.ring.clone(); R.traverse(o => { if (o.material) { o.material = o.material.clone(); o.material.fog = false; } }); R.scale.setScalar(2.2); R.position.set(0, -160, -260); R.rotation.set(0.25, 0, 0.1); R.visible = false; W.add(R); nr.ring = R;
+  if (!nr.sepia) { const d = document.createElement('div'); d.dataset.cine = 1; Object.assign(d.style, { position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 46, opacity: 0, transition: 'opacity 1.2s', background: 'radial-gradient(ellipse at center, rgba(160,110,50,0.25) 40%, rgba(60,30,10,0.85) 100%)' }); document.body.appendChild(d); nr.sepia = d; }
+  brOverlay();
+}
+function startNextRip() { nr.stage = 1; nrBuild(); cine = { kind: 'nbr', t: 0, step: -1 }; setCine(true, 'Billions of years later... THE NEXT BIG RIP.'); }
+function nrPod(label, from) { const p = jmMakePod(label); scene.remove(p); p.traverse(o => { if (o.material) o.material.fog = false; }); p.scale.setScalar(2); p.position.copy(from); nr.world.add(p); p.userData.v = new THREE.Vector3(rand(-20, 20), rand(-35, -15), rand(-10, 25)); nr.pods.push(p); return p; }
+function updateNextRip(dt, time) {
+  if (rr.stage === 4 && nr.stage === 0 && nr.waitT < 0) nr.waitT = NRC.arrivesAfter;
+  if (nr.waitT > 0 && nr.stage === 0 && !cine) { nr.waitT -= dt; if (nr.waitT <= 0) startNextRip(); }
+  if (!(cine && cine.kind === 'nbr')) return;
+  const T = (cine.t += dt), V = nr.V, A = nr.ark, say = (at, txt) => { if (T >= at && cine.step < at) { cine.step = at; setCine(true, txt); return true; } return false; };
+  jack.vel.set(0, 0, 0);
+  // 1. reality freezes, and goes on forever
+  if (T < 11) { nr.cam.copy(V).add(new THREE.Vector3(0, 10, 40 + T * 6)); nr.look.copy(V).add(new THREE.Vector3(0, -40, -600));
+    const k = Math.min(1, Math.max(0, (T - 3.5) / 4)), C = nr.gal.geometry.attributes.color, ice = new THREE.Color(NRC.iceColor); for (let i = 0; i < C.array.length; i += 3) { C.array[i] = nr.galCol[i] + (ice.r - nr.galCol[i]) * k; C.array[i + 1] = nr.galCol[i + 1] + (ice.g - nr.galCol[i + 1]) * k; C.array[i + 2] = nr.galCol[i + 2] + (ice.b - nr.galCol[i + 2]) * k; } C.needsUpdate = true;
+    if (T < 3.5) nr.gal.rotation.y += dt * 0.3; br.frost.style.opacity = 0.55 * k; }
+  say(3.5, 'This time, REALITY FREEZES. Everything stops.');
+  say(7, 'And it goes on like that... forever. To INFINITY.');
+  // 2. the ark saves Jack
+  if (say(11, 'Then THE ARK comes... and it SAVES Jack.')) { A.visible = true; A.position.set(-260, 10, -120); A.rotation.set(0, Math.PI / 2, 0); br.frost.style.opacity = 0; }
+  if (T >= 11 && T < 18) { A.position.x = -260 + (T - 11) * 40; nr.cam.copy(V).add(new THREE.Vector3(0, 25, 60)); nr.look.copy(A.position).add(V); }
+  // 3. the memory of the James McCullen
+  if (say(18, 'On the ark, Jack REMEMBERS... the crash of the JAMES McCULLEN. He was on it.')) { nr.sepia.style.opacity = 1; A.visible = false; const M = nr.memShip; M.visible = true; M.position.set(-120, 120, -200); }
+  if (T >= 18 && T < 27) { const M = nr.memShip; M.position.x += dt * 30; M.position.y -= dt * 22; M.rotation.set(0.3 + (T - 18) * 0.05, 1.1, 0.4 * Math.sin(T)); M.userData.fire.scale.setScalar(1 + Math.random() * 0.6); if (Math.random() < 0.2) boom(M.position.clone().add(V).add(new THREE.Vector3(rand(-8, 8), rand(-4, 6), rand(-20, 20))), 4); nr.cam.copy(V).add(new THREE.Vector3(0, 0, 40)); nr.look.copy(M.position).add(V); }
+  say(22.5, 'He was one of the ONLY survivors.');
+  if (say(27, 'He doesn&#39;t know it is going to happen AGAIN.'.replace(/&#39;/g, '’'))) { nr.sepia.style.opacity = 0; nr.memShip.visible = false; }
+  // 4. over the RING
+  if (say(31, 'The ark flies over THE RING. It survived TWO Big Bangs and TWO Big Rips.')) { nr.ring.visible = true; A.visible = true; A.position.set(-180, 0, -200); A.rotation.set(0, Math.PI / 2, 0); }
+  if (T >= 31) { nr.ring.rotateY(dt * 0.08); }
+  if (T >= 31 && T < 44) { A.position.x = -180 + (T - 31) * 18; nr.cam.copy(A.position).add(V).add(new THREE.Vector3(-70, 35, 90)); nr.look.copy(A.position).add(V); for (const b of A.userData.boosters) b.userData.fl.scale.y = 1 + Math.random() * 0.4; }
+  // 5. missiles!
+  if (say(36, 'Something on the ring FIRES MISSILES at the ark&#39;s boosters!'.replace(/&#39;/g, '’'))) { for (let i = 0; i < NRC.missiles; i++) { const m = new THREE.Mesh(new THREE.ConeGeometry(1.2, 6, 6), new THREE.MeshBasicMaterial({ color: '#ff5a3a', fog: false })); m.position.set(A.position.x + rand(-60, 60), -150, A.position.z + rand(-60, 60)); nr.world.add(m); nr.missiles.push({ m, t: i * 0.35 }); } }
+  for (const ms of nr.missiles) { if (!ms.m.visible) continue; ms.t -= dt; if (ms.t > 0) continue; const tgt = A.userData.boosters[nr.missiles.indexOf(ms) % 2].getWorldPosition(new THREE.Vector3()).sub(V), d = tgt.clone().sub(ms.m.position);
+    if (d.length() < 6) { ms.m.visible = false; boom(tgt.clone().add(V), 8); flash(120); roarShake = 2; A.userData.fire.visible = true; A.userData.fire.position.set(0, 2, -30); A.userData.boosters.forEach(b => b.userData.fl.visible = false); }
+    else { ms.m.position.addScaledVector(d.normalize(), dt * 110); ms.m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d); if (Math.random() < 0.4) boom(ms.m.position.clone().add(V), 1.2); } }
+  if (T >= 40) { A.position.y -= dt * (T - 40) * 2.5; A.rotation.z = Math.sin(T) * 0.15; A.rotation.x = Math.min(0.4, (T - 40) * 0.05); A.userData.fire.scale.setScalar(1 + Math.random() * 0.8); if (Math.random() < 0.15) boom(A.position.clone().add(V).add(new THREE.Vector3(rand(-15, 15), rand(-5, 8), rand(-40, 30))), 6); }
+  say(40, 'The ark is GOING DOWN! ALL ESCAPE PODS LAUNCHED.');
+  // 6. the escape pods (Patrick's radio calls)
+  const calls = [[43.5, '📻 "This is escape pod 3, 2, 1. We are going down."'], [46, '📻 "Pete, we are going down!"'], [48.5, '📻 "This is escape pod 0.1. We are going down."'], [51, '📻 "This is escape pod 0.2. We are going down."'], [53.5, '📻 "This is escape pod 8. We are going down."'], [56, '📻 "This is ALL escape pods. We are going down."'], [59, '📻 "No... this is escape pod 0.3. Boosters are ONLINE. Preparing for landing."']];
+  for (const [at, txt] of calls) if (say(at, txt)) { if (at < 59) { for (let i = 0; i < 2; i++) { const p = nrPod('x', A.position.clone().add(new THREE.Vector3(rand(-15, 15), -6, rand(-30, 30)))); p.userData.off = at >= 46; } } else { const p = nrPod('0.3', A.position.clone().add(new THREE.Vector3(0, -8, 0))); p.userData.v.set(4, -14, 10); p.userData.good = true; nr.p03 = p; } }
+  for (const p of nr.pods) { const v = p.userData.v; if (p.userData.off) { p.userData.flame.visible = false; v.y -= dt * 10; p.rotation.z += dt * 2; } else if (p.userData.good) { p.userData.flame.scale.y = 1.4 + Math.random(); v.y = Math.min(v.y + dt * 6, -5); } p.position.addScaledVector(v, dt); }
+  if (T >= 43 && T < 59) { nr.cam.copy(A.position).add(V).add(new THREE.Vector3(-60, 20, 80)); nr.look.copy(A.position).add(V).add(new THREE.Vector3(0, -20, 0)); }
+  if (T >= 59 && nr.p03) { nr.cam.copy(nr.p03.position).add(V).add(new THREE.Vector3(-18, 8, 24)); nr.look.copy(nr.p03.position).add(V); }
+  say(64, 'TO BE CONTINUED...');
+  if (T > 68) { cine = null; setCine(false); nr.stage = 4; br.frost.style.opacity = 0; nr.sepia.style.opacity = 0; scene.remove(nr.world); nr.world = null; jack.samples += 40;
+    if (!seenDeep.has('bigfreeze')) { seenDeep.add('bigfreeze'); FACTS.push({ title: '❄️ The Big Freeze', text: 'Scientists have a few ideas for how the universe could end. In the <b>Big Freeze</b> (also called the <b>heat death</b>), the universe keeps spreading out forever. Stars use up their fuel and go dark one by one, and everything slowly gets colder, darker and further apart, for an endless time. Many scientists think this is the most likely ending, but it would be trillions and trillions of years away.' }); factsKnown = FACTS.length; }
+    toast('❄️ Reality froze, the ark went down over the ring, and escape pod 0.3 is landing... TO BE CONTINUED. +40 samples. New journal page: The Big Freeze.', 10); }
 }
 
 // ---------------------------------------------------------------- THE TRIPODS WAKE UP (Patrick, Dec 14)
@@ -6296,6 +6363,8 @@ function hollowCamera() {
     const b = cine.p.b; camera.position.set(b.x + b.R + 50, SPACE_Y + 35, b.z + 50); camera.lookAt(b.x, SPACE_Y, b.z);
   } else if (cine.kind === 'rrwash') {
     camera.position.set(RPB.x + 150, SPACE_Y + 110, RPB.z + 150); camera.lookAt(RPB.x, SPACE_Y + 20, RPB.z);
+  } else if (cine.kind === 'nbr') {
+    camera.position.copy(nr.cam); camera.lookAt(nr.look);
   } else if (cine.kind === 'brip') {
     camera.position.copy(br.cam); camera.lookAt(br.look);
   } else if (cine.kind === 'itking') {
@@ -7773,7 +7842,7 @@ function loop() {
     updateRaid(dt, time);
     updateShots(dt);
     updateSpace(dt, time);
-    updateWeather(dt, time); updateTitanium(dt); update47(dt); update47Cine(dt); updateBabyUnkhon(dt, time); updatePG(dt, time); updateUtra(dt, time); updateEvilStar(dt, time); updateWaking(dt, time); updateNewWorld(dt, time); updateTripodPrison(dt, time); updateMartianRescue(dt, time); updatePhobos(dt, time); updatePandora(dt, time); updateScattered(dt, time); updateJM(dt, time); updateBlackHole(dt, time); updateDoomsday(dt, time); updateIronTide(dt, time); updateBigRip(dt, time); updateRedReturns(dt, time); updateAtmosphere(dt, time);
+    updateWeather(dt, time); updateTitanium(dt); update47(dt); update47Cine(dt); updateBabyUnkhon(dt, time); updatePG(dt, time); updateUtra(dt, time); updateEvilStar(dt, time); updateWaking(dt, time); updateNewWorld(dt, time); updateTripodPrison(dt, time); updateMartianRescue(dt, time); updatePhobos(dt, time); updatePandora(dt, time); updateScattered(dt, time); updateJM(dt, time); updateBlackHole(dt, time); updateDoomsday(dt, time); updateIronTide(dt, time); updateBigRip(dt, time); updateRedReturns(dt, time); updateNextRip(dt, time); updateAtmosphere(dt, time);
     updateMegaMission(dt, time);
     updateHive(dt, time);
     updateCooper(dt, time);
@@ -7823,6 +7892,7 @@ const SUMMONS = [
   ['🐙 THE WALKING HIVE comes out of the sea', () => null, () => { if (hive.state !== 'none' && hive.state !== 'done') return; hive.state = 'none'; summonHive(); }],
   ['📡 COOPER&#39;S MESSAGE (crashed Planet Ship)', () => null, () => { if (!cp.stage) cooperMessage(); }],
   ['📡 Go to the crashed Planet Ship', () => null, () => { if (!cp.stage) { cp.stage = 1; } jack.pos.set(cp.x + 90, heightAt(cp.x + 90, cp.z) + 2, cp.z); }],
+  ['❄️ THE NEXT BIG RIP (reality freezes, the ark)', () => null, () => startNextRip()],
   ['🩸 THE RED INFECTION RETURNS (ice worlds, water bucket)', () => null, () => startRedReturns()],
   ['🌌 THE BIG RIP (cryo pod, new Big Bang)', () => null, () => startBigRip()],
   ['⚙️ THE IRON TIDE + OPERATION METAL STAR', () => null, () => { if (!ds.L0) { const gy = heightAt(DSP.x, DSP.z); ds.L0 = new THREE.Vector3(DSP.x - 320, gy + 560, DSP.z + 380); ds.L1 = new THREE.Vector3(DSP.x, gy, DSP.z); } if (!ds.laser) { ds.laser = new THREE.Mesh(new THREE.CylinderGeometry(8, 8, 1, 10), new THREE.MeshBasicMaterial({ color: DSC.laserColor, fog: false })); scene.add(ds.laser); ds.tip = new THREE.Mesh(new THREE.SphereGeometry(9, 14, 10), new THREE.MeshBasicMaterial({ color: '#eaffea', fog: false })); scene.add(ds.tip); ds.laser.visible = ds.tip.visible = false; } startIronTide(); }],
@@ -7902,7 +7972,7 @@ function saveGame() {
       babyEaten: baby.eaten, babyTamed: baby.tamed, soldiers: soldiers.length, armyMode, tamedTitans: titans.filter(t => t.tamed).length, aquarium: [...aquarium.caught],
       survivors: survivors.map(sv => sv.state === 'home' || sv.state === 'island' ? sv.state : 'hiding'),
       facts: FACTS.slice(0, factsKnown).map(f => [f.title, f.text]),
-      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, cooper: cp.stage, titanium: [tis.have, tis.book], k47: [...k47.found], babyUnkhon: bu.stage === 3, p4547g: pg.stage === 3, utra: ut.stage === 3, jackBack: es.stage === 3, waking: wk.stage === 3, newWorld: nw.stage === 3, tripodPrison: tp.stage === 3, phobos: ph.stage === 3, pandora: pa.stage === 3, scattered: sc.stage >= 2 ? sc.stage : 0, jamesMc: jm.stage === 3, blackHole: bh.stage === 4, doomsday: ds.stage === 4, ironTide: it.stage === 4, bigRip: br.stage === 4, redReturns: rr.stage === 4 ? [...rr.drained] : 0, martianRescue: [mr.stage >= 2 ? Math.max(2, mr.stage) : 0, mr.own], venture: vs.stage === 3, hiveDone: hive.state === 'done', fireMech: fm.stage, mega: [mm.stage, [...mm.have]], myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
+      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, cooper: cp.stage, titanium: [tis.have, tis.book], k47: [...k47.found], babyUnkhon: bu.stage === 3, p4547g: pg.stage === 3, utra: ut.stage === 3, jackBack: es.stage === 3, waking: wk.stage === 3, newWorld: nw.stage === 3, tripodPrison: tp.stage === 3, phobos: ph.stage === 3, pandora: pa.stage === 3, scattered: sc.stage >= 2 ? sc.stage : 0, jamesMc: jm.stage === 3, blackHole: bh.stage === 4, doomsday: ds.stage === 4, ironTide: it.stage === 4, bigRip: br.stage === 4, nextRip: nr.stage === 4, redReturns: rr.stage === 4 ? [...rr.drained] : 0, martianRescue: [mr.stage >= 2 ? Math.max(2, mr.stage) : 0, mr.own], venture: vs.stage === 3, hiveDone: hive.state === 'done', fireMech: fm.stage, mega: [mm.stage, [...mm.have]], myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (e) { /* saving isn't allowed here; the game still works */ }
@@ -7946,6 +8016,7 @@ function applySave(d) {
   if (d.doomsday) ds.stage = 4;
   if (d.ironTide) it.stage = 4;
   if (d.bigRip) br.stage = 4;
+  if (d.nextRip) nr.stage = 4;
   if (d.redReturns) { rr.stage = 4; d.redReturns.forEach(id => rr.drained.add(id)); }
   if (d.tripodPrison) tp.stage = 3;
   if (d.phobos) { ph.stage = 3; phDestroyBody(); }

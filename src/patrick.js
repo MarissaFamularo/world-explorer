@@ -604,3 +604,12 @@ export const RED_RETURNS = {
   redColor: '#8a1020',   // the infected planet
   waterColor: '#3a9aff', // the water
 };
+
+// THE NEXT BIG RIP (Patrick, Dec 17): reality FREEZES and goes on to infinity. The ARK saves Jack. He remembers the James McCullen crash.
+// The ark flies over the RING (it survived 2 Big Bangs and Big Rips). Something fires missiles at its boosters. All escape pods launch. Pod 0.3 lands.
+export const NEXT_RIP = {
+  arrivesAfter: 25,      // seconds after the water bucket
+  arkColor: '#eef2f6',   // the ark
+  iceColor: '#bfe8ff',   // frozen reality
+  missiles: 4,           // missiles that hit the ark's boosters
+};
