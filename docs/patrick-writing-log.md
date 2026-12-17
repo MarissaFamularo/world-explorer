@@ -199,3 +199,24 @@ Whole description (one go): "Reality freezes. After the next big rip, the orc sa
 
 ## 2026-12-17 — Planets are servers
 Detail: "Now planets are severs"
+
+## 2026-12-17 — Pod 0.3
+Pick: "POD o;3" (pod 0.3 lands on the ring)
+Detail: "A destroyed city overgrown and he see the top of the ring it’s a veiw"
+
+Final description (2026-12-17):
+> Jackpot lands on Coming. So, he lands, finds everything on the wing. The overgrown city. But an alien creature has taken over this world. Well, an alien species. The xenomorphs. Took it over, and basically they're all predators. So we need to exterminate all of them and steal this ring from them.
+Detail: "The stalkers they don’t see they hear so be quick be quiet 🤐"
+Detail: "It 
+Ears you in then opens its face and then your it’s snack"
+Detail: "Well just opens its mouth And there's something on this planet that destroyed the city. Storyzilla. No, Sin Storyzilla. When it opens its mouth, it shoots fire. Enough to burn down all of Tokyo. Trying to destroy everything we know. Trying to control the ring, but against the control center. And shooting its laser right through it. It's trying to destroy the ring. So we need to stop it from getting there. But we need B2 trains and we need to freeze it. But that's going to be a problem. We need to get the freeze inside of it. But also its lasers out of its spikes, tail, and mouth."
+Boss name: "Just nastzilla" (NASTZILLA, replaces "Shin starzilla")
+Detail: "A frees ray"
+
+Final description of the Nastzilla fight (2026-12-17):
+> It's a new thing. NASA's still on this world, and there's now stalkers all around the world. What part of the world is they're evil. 👿 So now Nazilla is trying to destroy the thing completely. So fire the fuse ray into its mouth and it works. Well, hopefully. There's a 0.1% chance this will work. So just keep Nazilla away from the freeze ray while it charges up for 5 seconds.
+Detail: "And then he gets eared in first person then wakes up it wash all a dream"
+Detail: "In mech bay six and he see his new mech 7278 it turns out 7278 is real"
+Detail: "And he says jack we need to uphold the misson"
+Detail: "Cusom" (7278 line: Claude makes a custom one)
+Detail: "Then he is shocked 😳 everyone on the ship saw the ring"

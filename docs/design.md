@@ -381,3 +381,12 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - The ark flies over THE RING (it survived two Big Bangs and two Big Rips). Something on the ring fires missiles at its boosters. It goes down; all escape pods launch.
 - Patrick's radio calls: escape pod 3, 2, 1... "Pete, we are going down"... 0.1, 0.2, 8, all pods... "No, this is escape pod 0.3. Boosters online, preparing for landing." TO BE CONTINUED.
 - Journal: The Big Freeze. Numbers in patrick.js NEXT_RIP.
+
+## Pod 0.3: The Ring, the Stalkers and Nastzilla (Dec 17)
+- Pod 0.3 lands ON THE RING (separate area at x -3200, z 0). The ground curves up into a band that arches over the sky, with forests, oceans and deserts; walls at both edges.
+- A destroyed, overgrown city: broken towers with vines and moss, rubble, trees, grass. Control center tower at the south end.
+- THE STALKERS (Patrick's name): blind predators that hunt by SOUND. Ash gray, no eyes, big ear fans, a mouth that opens when they hear you. A NOISE meter shows how loud Jack is (running loud, walking medium, sneaking quiet, shooting loudest). Caught = knocked back and loses health (nothing shown being eaten).
+- NASTZILLA (Patrick's name, replaced "Shin Starzilla"): charcoal with glowing orange spikes and cracks; breathes fire. Wants to blast the control center and destroy the ring.
+- FREEZE RAY: E to switch on. It charges for 5 s while Nastzilla is in range; shoot Nastzilla to push it back. If it gets too close it smashes the charge. Charged: the ray fires into its open mouth ("0.1% chance"), it freezes from the inside, the cold blast freezes every Stalker. THE RING IS OURS.
+- Ending: a Stalker jumps at Jack (first person), black screen, Jack wakes up in MECH BAY 6 with his new mech 7278. "It was all a dream", 7278: "Jack. Our job is real. Let's get to work." Then Jack is shocked: everyone on the ship saw the ring too. TO BE CONTINUED.
+- Steered: "xenomorphs" (Alien films) -> THE STALKERS; Stranger Things petal face -> plain opening mouth; "Shin" + freeze-with-trains + tail/back lasers (Shin Godzilla) -> NASTZILLA + freeze ray, mouth fire only; "uphold the mission" (Titanfall BT line) -> Claude-written custom line (Patrick: "Cusom").

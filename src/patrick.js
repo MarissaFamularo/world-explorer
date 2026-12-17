@@ -613,3 +613,26 @@ export const NEXT_RIP = {
   iceColor: '#bfe8ff',   // frozen reality
   missiles: 4,           // missiles that hit the ark's boosters
 };
+
+// POD 0.3 + THE STALKERS + NASTZILLA (Patrick, Dec 17): pod 0.3 lands ON THE RING. A destroyed city, overgrown, and a view of the ring curving up into the sky.
+// THE STALKERS took over this world: they can't see, they HEAR. "So be quick, be quiet." It hears you, then opens its mouth.
+// NASTZILLA destroyed the city and wants to blast the ring's control center. Fire the FREEZE RAY into its mouth.
+// Keep Nastzilla away from the freeze ray while it charges up for 5 seconds. (0.1% chance this will work...)
+export const RING = {
+  arrivesAfter: 6,         // seconds after the Next Big Rip
+  stalkers: 14,            // how many Stalkers in the city
+  stalkerSpeed: 13,        // how fast a Stalker runs at a sound (Jack sprints at 16)
+  stalkerBite: 14,         // damage when a Stalker catches Jack
+  stalkerHits: 3,          // blaster hits to stop a Stalker
+  hearing: 60,             // how far they hear Jack when he is as LOUD as possible
+  stalkerColor: '#9a968c', // ash gray
+  nastColor: '#1c1f22',    // Nastzilla's skin
+  nastGlow: '#ff7a1a',     // Nastzilla's glowing plates, eyes and fire
+  nastSpeed: 9,            // how fast Nastzilla walks
+  pushBack: 1.4,           // how far one blaster hit pushes Nastzilla back
+  fireDamage: 30,          // fire breath damage per second
+  chargeTime: 5,           // seconds the FREEZE RAY needs to charge
+  rayRange: 150,           // Nastzilla must be this close for the ray to aim at its mouth
+  tooClose: 55,            // if Nastzilla gets this close, it smashes the charge
+  iceColor: '#bfeaff',
+};

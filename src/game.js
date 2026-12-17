@@ -3,7 +3,7 @@
 // researches them back at camp, and builds better tech.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRIPOD_PRISON as TPR, MARTIAN_RESCUE as MRS, PHOBOS as PHO, PANDORA as PAN, SCATTERED as SC7, JAMES_McCULLEN as JMC, ATMOSPHERES as ATMO, ATMO_TITANS as ATT, BLACK_HOLE as BHC, DOOMSDAY as DSC, IRON_TIDE as ITC, BIG_RIP as BRC, RED_RETURNS as RRC, NEXT_RIP as NRC, TRI_ZONES as TZ, FIRE_MECHS as FM, WEATHER as WX, WALKING_HIVE as WH, COOPER as CP, VENTURE as VS, TITANIUM as TI, BABY_UNKHON as BU, PLANET_4547G as PG, UTRA as UT, EVIL_STARZILLA as ES, WAKING as WK } from './patrick.js';
+import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRIPOD_PRISON as TPR, MARTIAN_RESCUE as MRS, PHOBOS as PHO, PANDORA as PAN, SCATTERED as SC7, JAMES_McCULLEN as JMC, ATMOSPHERES as ATMO, ATMO_TITANS as ATT, BLACK_HOLE as BHC, DOOMSDAY as DSC, IRON_TIDE as ITC, BIG_RIP as BRC, RED_RETURNS as RRC, NEXT_RIP as NRC, RING as RGC, TRI_ZONES as TZ, FIRE_MECHS as FM, WEATHER as WX, WALKING_HIVE as WH, COOPER as CP, VENTURE as VS, TITANIUM as TI, BABY_UNKHON as BU, PLANET_4547G as PG, UTRA as UT, EVIL_STARZILLA as ES, WAKING as WK } from './patrick.js';
 
 // ---------------------------------------------------------------- setup
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -81,10 +81,13 @@ const INSIDE = { x: -3000, z: -3000, R: 40 }; // the room inside a factory titan
 const inFactoryAt = (x, z) => x < -2400 && z < -2400;
 const NW = { x: -3200, z: 3200, R: 450 }; // THE NEW WORLD through Hardin's portal (Patrick, Dec 14)
 const inNewWorldAt = (x, z) => x < -2400 && z > 2400;
+const RW = { x: -3200, z: 0, R: 300, RR: 520 }; // THE RING (pod 0.3, Patrick, Dec 17): you stand on the inside, it curves up into the sky
+const inRingAt = (x, z) => x < -2400 && z > -2000 && z < 2000;
+function ringHeight(x, z) { const dx = Math.min(Math.abs(x - RW.x), RW.RR - 5), dz = Math.abs(z - RW.z); return RW.RR - Math.sqrt(RW.RR * RW.RR - dx * dx) + 1.2 + Math.sin(x * 0.05) * 0.6 + Math.cos(z * 0.043) * 0.6 + Math.max(0, dz - RW.R + 30) * 0.9; }
 function randHollow(minR = 90, maxR = HOL.R - 150) { const a = Math.random() * Math.PI * 2, r = rand(minR, maxR); return [HOL.x + Math.cos(a) * r, HOL.z + Math.sin(a) * r]; }
 function biomeAt(x, z) {
   if (inHollowAt(x, z)) return 'hollow';
-  if (inFactoryAt(x, z) || inNewWorldAt(x, z)) return 'plains';
+  if (inFactoryAt(x, z) || inNewWorldAt(x, z) || inRingAt(x, z)) return 'plains';
   if (x > 2400) return Math.hypot(x - ISL.x, z - ISL.z) < ISL.R ? 'island' : 'ocean';
   const w = biomeWeights(x, z);
   if (Math.hypot(x, z) > SHORE_R) return 'ocean';
@@ -95,6 +98,7 @@ function heightAt(x, z) {
   if (inHollowAt(x, z)) return hollowHeight(x, z);
   if (inNewWorldAt(x, z)) { const r = Math.hypot(x - NW.x, z - NW.z); return 6 + Math.sin(x * 0.02) * 5 + Math.cos(z * 0.017) * 4 + Math.sin((x - z) * 0.045) * 1.5 + Math.max(0, r - NW.R + 60) * 0.8; }
   if (inFactoryAt(x, z)) return 2;
+  if (inRingAt(x, z)) return ringHeight(x, z);
   if (x > 2400) return islandHeight(x, z);
   const w = biomeWeights(x, z);
   // Plains: mostly flat, with long gentle rolling hills.
@@ -174,6 +178,7 @@ function randLand(minR = SURV.citySize + 12) {
 
 const clampWorld = v => Math.max(-SHORE_R, Math.min(v > 2000 ? ISL.x + ISL.R + 200 : SHORE_R, v));
 function keepOnLand(p, maxR = SHORE_R - 25) {
+  if (inRingAt(p.x, p.z)) { const m = RW.R - 20; p.x = Math.max(RW.x - m, Math.min(RW.x + m, p.x)); p.z = Math.max(RW.z - m, Math.min(RW.z + m, p.z)); return; }
   if (inNewWorldAt(p.x, p.z)) { const dx = p.x - NW.x, dz = p.z - NW.z, r = Math.hypot(dx, dz), m = NW.R - 30; if (r > m) { p.x = NW.x + dx * m / r; p.z = NW.z + dz * m / r; } return; }
   if (inFactoryAt(p.x, p.z)) { const dx = p.x - INSIDE.x, dz = p.z - INSIDE.z, r = Math.hypot(dx, dz), m = INSIDE.R - 3; if (r > m) { p.x = INSIDE.x + dx * m / r; p.z = INSIDE.z + dz * m / r; } return; }
   if (inHollowAt(p.x, p.z)) { const dx = p.x - HOL.x, dz = p.z - HOL.z, r = Math.hypot(dx, dz), m = HOL.R - 60; if (r > m) { p.x = HOL.x + dx * m / r; p.z = HOL.z + dz * m / r; } return; }
@@ -5686,6 +5691,255 @@ function updateNextRip(dt, time) {
     toast('❄️ Reality froze, the ark went down over the ring, and escape pod 0.3 is landing... TO BE CONTINUED. +40 samples. New journal page: The Big Freeze.', 10); }
 }
 
+// ---------------------------------------------------------------- POD 0.3: THE RING, THE STALKERS, NASTZILLA (Patrick, Dec 17)
+// "Pod 0.3 lands. He finds everything on the ring. The overgrown city. An alien species took it over, and they're all predators."
+// "The Stalkers: they don't see, they hear, so be quick, be quiet. It hears you, then opens its mouth."
+// "Nastzilla is still on this world... trying to destroy the ring. Fire the freeze ray into its mouth. 0.1% chance this will work.
+//  Keep Nastzilla away from the freeze ray while it charges up for 5 seconds."
+const rg = { stage: 0, waitT: -1, built: false, stalkers: [], pod: null, nast: null, ray: null, cc: null, noise: 0, charge: 0, hits: 0, meter: null, fireT: 4, breath: null, frost: null, lastBolts: 0, cam: new THREE.Vector3(), look: new THREE.Vector3() };
+const RGP = { x: RW.x + 30, z: RW.z + 110 }, RGF = { x: RW.x, z: RW.z - 40 }, RGCC = { x: RW.x, z: RW.z - 200 }, RGN = { x: RW.x + 20, z: RW.z + 250 };
+function rgBuild() {
+  if (rg.built) return; rg.built = true; const L = (c, e) => new THREE.MeshLambertMaterial({ color: c, emissive: e || '#000000', flatShading: true }), add = (m, x, y, z) => { m.position.set(x, y, z); scene.add(m); return m; };
+  // the ground of the ring
+  const N = 110, size = RW.R * 2 + 60, geo = new THREE.PlaneGeometry(size, size, N, N); geo.rotateX(-Math.PI / 2); const pos = geo.attributes.position, cols = [], c = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) { const x = pos.getX(i) + RW.x, z = pos.getZ(i) + RW.z; pos.setY(i, ringHeight(x, z)); c.setHSL(0.26 + Math.sin(x * 0.04 + z * 0.03) * 0.03, 0.5, 0.26 + Math.random() * 0.05); cols.push(c.r, c.g, c.b); }
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); geo.computeVertexNormals(); const ground = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })); ground.position.set(RW.x, 0, RW.z); ground.receiveShadow = true; scene.add(ground);
+  // THE VIEW: the rest of the ring curves up into the sky, with forests, oceans, deserts and cities on it
+  const bg = new THREE.CylinderGeometry(RW.RR + 0.6, RW.RR + 0.6, 1000, 160, 8, true); bg.rotateX(Math.PI / 2); const bp = bg.attributes.position, bc = [];
+  for (let i = 0; i < bp.count; i++) { const a = Math.atan2(bp.getY(i), bp.getX(i)), zz = bp.getZ(i), n = Math.sin(a * 7) + Math.sin(a * 13 + zz * 0.01) * 0.6 + Math.cos(zz * 0.006 + a * 3) * 0.5;
+    if (n > 0.9) c.set('#c8b27a'); else if (n > -0.2) c.setHSL(0.3, 0.45, 0.28 + Math.random() * 0.05); else c.setHSL(0.58, 0.55, 0.38 + Math.random() * 0.04); if (Math.random() < 0.05) c.set('#9a9aa4'); bc.push(c.r, c.g, c.b); }
+  bg.setAttribute('color', new THREE.Float32BufferAttribute(bc, 3)); const band = new THREE.Mesh(bg, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false })); band.position.set(RW.x, RW.RR, RW.z); scene.add(band); rg.band = band;
+  for (const sz of [-1, 1]) { const wall = new THREE.Mesh(new THREE.RingGeometry(RW.RR - 70, RW.RR + 2, 128), new THREE.MeshBasicMaterial({ color: '#7a8290', side: THREE.DoubleSide, fog: false })); add(wall, RW.x, RW.RR, RW.z + sz * 500);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(RW.RR - 70, 5, 6, 128), new THREE.MeshBasicMaterial({ color: '#5ad8ff', fog: false })); add(rim, RW.x, RW.RR, RW.z + sz * 500); }
+  // the DESTROYED CITY, overgrown
+  const conc = [L('#8a8a86'), L('#7a7672'), L('#9a948a')], vine = L('#3f8a2e'), moss = L('#5aa03a'), burnt = L('#3a3430');
+  for (let i = 0; i < 46; i++) { let x, z; do { x = RW.x + rand(-200, 200); z = RW.z + rand(-170, 230); } while (Math.hypot(x - RGF.x, z - RGF.z) < 40 || Math.hypot(x - RGP.x, z - RGP.z) < 22 || Math.hypot(x - RGCC.x, z - RGCC.z) < 30 || Math.abs(x - RW.x) < 12);
+    const w = rand(10, 20), d = rand(10, 20), h = rand(12, 48), y = ringHeight(x, z), b = new THREE.Group(); b.position.set(x, y, z); b.rotation.y = rand(-0.2, 0.2); scene.add(b);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), i % 5 === 0 ? burnt : conc[i % 3]); body.position.y = h / 2 - 1; b.add(body);
+    const chunk = new THREE.Mesh(new THREE.BoxGeometry(w * 0.6, h * 0.25, d * 0.7), i % 5 === 0 ? burnt : conc[(i + 1) % 3]); chunk.position.set(w * 0.2, h + h * 0.1, 0); chunk.rotation.z = rand(-0.5, 0.5); b.add(chunk); // broken top
+    for (let k = 0; k < 4; k++) { const vh = rand(h * 0.3, h * 0.9), v = new THREE.Mesh(new THREE.BoxGeometry(rand(1.5, 3.5), vh, 0.6), vine); v.position.set(rand(-w / 2 + 2, w / 2 - 2), vh / 2, (k % 2 ? 1 : -1) * (d / 2 + 0.3)); b.add(v); }
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(w * 0.9, 1.2, d * 0.9), moss); cap.position.y = h - 0.4; b.add(cap);
+    for (let k = 0; k < 3; k++) { const win = new THREE.Mesh(new THREE.BoxGeometry(w * 0.7, 1.4, 0.2), new THREE.MeshBasicMaterial({ color: '#1a1a1e' })); win.position.set(0, h * (0.3 + k * 0.22), d / 2 + 0.12); b.add(win); } }
+  for (let i = 0; i < 90; i++) { const x = RW.x + rand(-240, 240), z = RW.z + rand(-240, 260), r = new THREE.Mesh(new THREE.BoxGeometry(rand(1.5, 5), rand(1, 3), rand(1.5, 5)), i % 3 ? conc[i % 3] : moss); r.rotation.set(rand(0, 1), rand(0, 3), rand(0, 1)); add(r, x, ringHeight(x, z) + 0.6, z); }
+  for (let i = 0; i < 70; i++) { const x = RW.x + rand(-260, 260), z = RW.z + rand(-260, 260); if (Math.hypot(x - RGF.x, z - RGF.z) < 30) continue; const t = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.9, 9, 6), L('#5a3e24')); add(t, x, ringHeight(x, z) + 4.5, z); const top = new THREE.Mesh(new THREE.SphereGeometry(rand(4, 6), 8, 6), L(i % 2 ? '#2e7a28' : '#3e8f2e')); top.position.y = 6; t.add(top); }
+  const blade = new THREE.ConeGeometry(0.3, 2.2, 3), inst = new THREE.InstancedMesh(blade, L('#4f9a36'), 5000), m4 = new THREE.Matrix4();
+  for (let i = 0; i < 5000; i++) { const x = RW.x + rand(-RW.R, RW.R), z = RW.z + rand(-RW.R, RW.R); m4.makeRotationY(Math.random() * 3); m4.setPosition(x, ringHeight(x, z) + 0.9, z); inst.setMatrixAt(i, m4); } scene.add(inst);
+  // the CONTROL CENTER (Nastzilla wants to blast it and destroy the ring)
+  { const g = new THREE.Group(), y = ringHeight(RGCC.x, RGCC.z); g.position.set(RGCC.x, y, RGCC.z); scene.add(g); const met = L('#b8c0cc'), dk = L('#3a4250');
+    const t = new THREE.Mesh(new THREE.CylinderGeometry(7, 11, 56, 10), met); t.position.y = 28; g.add(t); const dome = new THREE.Mesh(new THREE.SphereGeometry(10, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#7ad8ff', emissive: '#1a5a7a' })); dome.position.y = 56; g.add(dome);
+    const dish = new THREE.Mesh(new THREE.SphereGeometry(7, 12, 8, 0, Math.PI * 2, 0, 0.9), dk); dish.material.side = THREE.DoubleSide; dish.position.set(0, 70, 0); dish.rotation.x = 0.8; g.add(dish);
+    for (let k = 0; k < 4; k++) { const l = new THREE.Mesh(new THREE.BoxGeometry(1, 2, 1), new THREE.MeshBasicMaterial({ color: '#5aff8a' })); l.position.set(Math.cos(k * 1.57) * 9.5, 20 + k * 8, Math.sin(k * 1.57) * 9.5); g.add(l); }
+    for (let k = 0; k < 4; k++) { const v = new THREE.Mesh(new THREE.BoxGeometry(2, rand(15, 30), 0.6), vine); v.position.set(Math.cos(k * 1.57 + 0.4) * 9, 10, Math.sin(k * 1.57 + 0.4) * 9); v.rotation.y = -(k * 1.57 + 0.4); g.add(v); } rg.cc = g; }
+  // the FREEZE RAY
+  { const g = new THREE.Group(), y = ringHeight(RGF.x, RGF.z); g.position.set(RGF.x, y, RGF.z); scene.add(g); const met = L('#c8d0da'), dk = L('#3a4250');
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(6, 7, 3, 12), dk); base.position.y = 1.5; g.add(base); const gun = new THREE.Group(); gun.position.y = 7; g.add(gun);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(5, 5, 9), met); gun.add(body); const barrel = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 2, 14, 12), met); barrel.rotation.x = Math.PI / 2; barrel.position.z = 10; gun.add(barrel);
+    const coils = []; for (let k = 0; k < 3; k++) { const co = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.5, 6, 16), new THREE.MeshBasicMaterial({ color: '#3a6a80' })); co.position.z = 6 + k * 4; gun.add(co); coils.push(co); }
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(1.6, 10, 8), new THREE.MeshBasicMaterial({ color: '#3a6a80' })); tip.position.z = 17.5; gun.add(tip);
+    const sign = new THREE.Mesh(new THREE.BoxGeometry(6, 1.6, 0.3), new THREE.MeshBasicMaterial({ color: '#7ae8ff' })); sign.position.set(0, 3.4, 0); gun.add(sign); rg.ray = { g, gun, coils, tip }; }
+  // POD 0.3
+  const pod = jmMakePod('0.3'); pod.scale.setScalar(2); pod.position.set(RGP.x, ringHeight(RGP.x, RGP.z) + 7, RGP.z); pod.userData.flame.visible = false; rg.pod = pod;
+  // the noise meter
+  if (!rg.meter) { const d = document.createElement('div'); Object.assign(d.style, { position: 'fixed', top: '64px', left: '50%', transform: 'translateX(-50%)', padding: '4px 12px', background: 'rgba(0,0,0,0.6)', color: '#fff', font: 'bold 15px sans-serif', borderRadius: '8px', display: 'none', zIndex: 20, textAlign: 'center' }); document.body.appendChild(d); rg.meter = d; }
+}
+// THE STALKERS: ash gray, no eyes, big ear fans, a mouth that opens wide when it hears you
+function makeStalker() {
+  const g = new THREE.Group(), skin = new THREE.MeshLambertMaterial({ color: RGC_STALK(), flatShading: true }), dk = new THREE.MeshLambertMaterial({ color: '#4a4640', flatShading: true }), ear = new THREE.MeshLambertMaterial({ color: '#c09a90', side: THREE.DoubleSide, flatShading: true });
+  const body = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), skin); body.scale.set(1.1, 1, 2.2); body.position.y = 3.2; g.add(body);
+  for (let k = 0; k < 4; k++) { const st = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.15, 0.5), dk); st.position.set(0, 4.15, -1.2 + k * 0.8); g.add(st); } // dark stripes
+  const head = new THREE.Group(); head.position.set(0, 3.8, 2.4); g.add(head);
+  const top = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.8, 2.2), skin); top.position.set(0, 0.35, 0.9); head.add(top); // no eyes at all
+  const jaw = new THREE.Group(); jaw.position.set(0, -0.05, 0); head.add(jaw); const low = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.5, 2.1), skin); low.position.set(0, -0.25, 0.9); jaw.add(low);
+  const inside = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.2, 1.8), new THREE.MeshBasicMaterial({ color: '#ff7a3a' })); inside.position.set(0, 0, 0.9); jaw.add(inside);
+  for (let k = 0; k < 5; k++) { const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.35, 4), new THREE.MeshBasicMaterial({ color: '#f4efe0' })); tooth.position.set(-0.5 + k * 0.25, -0.1, 1.85); tooth.rotation.x = Math.PI; head.add(tooth); }
+  const ears = []; for (const sx of [-1, 1]) { const e = new THREE.Mesh(new THREE.CircleGeometry(1.3, 10, 0, Math.PI), ear); e.position.set(sx * 0.8, 0.6, 0.4); e.rotation.set(0, sx * 1.2, sx * -0.3); head.add(e); ears.push(e); } // THE EARS: what they hunt with
+  const legs = []; for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const l = new THREE.Group(); l.position.set(sx * 0.9, 3, sz * 1.3); const bone = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.12, 3.4, 5), dk); bone.position.set(sx * 0.4, -1.5, 0); bone.rotation.z = sx * 0.25; l.add(bone); g.add(l); legs.push(l); }
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.4, 3, 5), skin); tail.rotation.x = -Math.PI / 2 - 0.2; tail.position.set(0, 3.4, -3.4); g.add(tail);
+  scene.add(g); return { g, head, jaw, ears, legs, pos: g.position, yaw: rand(0, 6.3), state: 'wander', goal: null, heard: null, lostT: 0, open: 0, walkT: rand(0, 6), cool: 0, hp: RGC.stalkerHits, dead: false, deadT: 0, skin };
+}
+function RGC_STALK() { return RGC.stalkerColor; }
+// NASTZILLA: charcoal skin, glowing orange plates, a mouth that opens to breathe fire
+function makeNast() {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body); const skin = new THREE.MeshLambertMaterial({ color: RGC.nastColor, flatShading: true }), glow = new THREE.MeshLambertMaterial({ color: RGC.nastGlow, emissive: RGC.nastGlow, emissiveIntensity: 0.6, flatShading: true }), hot = new THREE.MeshBasicMaterial({ color: RGC.nastGlow });
+  const S = (geo, m, x, y, z, sx = 1, sy = 1, sz = 1) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); body.add(o); return o; };
+  S(new THREE.SphereGeometry(1, 14, 10), skin, 0, 15, 0, 5.2, 7.6, 5.4).rotation.x = 0.2; S(new THREE.SphereGeometry(1, 12, 8), skin, 0, 23, 2.6, 2.8, 3.2, 2.8);
+  const head = new THREE.Group(); head.position.set(0, 26.5, 5); body.add(head);
+  const skull = new THREE.Mesh(new THREE.BoxGeometry(4.6, 3, 6.2), skin); skull.position.set(0, 0.6, 1.6); head.add(skull);
+  for (const sx of [-1.5, 1.5]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 6), hot); e.position.set(sx, 1.2, 4.4); head.add(e); const horn = new THREE.Mesh(new THREE.ConeGeometry(0.6, 3, 5), glow); horn.position.set(sx, 2.6, -0.6); horn.rotation.x = -0.7; head.add(horn); }
+  const jaw = new THREE.Group(); jaw.position.set(0, -0.8, -0.6); head.add(jaw); const lj = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.3, 6), skin); lj.position.set(0, -0.6, 2.4); jaw.add(lj);
+  const inner = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.3, 5.4), hot); inner.position.set(0, 0.1, 2.4); jaw.add(inner);
+  for (let k = 0; k < 6; k++) for (const sy of [0, 1]) { const tth = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.8, 4), new THREE.MeshBasicMaterial({ color: '#e8e0cc' })); tth.position.set(-1.6 + k * 0.64, sy ? -0.9 : 0.3, 4.4); if (sy) tth.rotation.x = Math.PI; (sy ? head : jaw).add(tth); }
+  const mouthPt = new THREE.Object3D(); mouthPt.position.set(0, -0.6, 5); head.add(mouthPt);
+  const legs = []; for (const sx of [-1, 1]) { const leg = new THREE.Group(); leg.position.set(sx * 3.4, 10, -0.4); const th = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 1.8, 9, 8), skin); th.position.y = -4; leg.add(th); const ft = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.4, 5), skin); ft.position.set(0, -9.3, 1.2); leg.add(ft); for (let k = -1; k <= 1; k++) { const cl = new THREE.Mesh(new THREE.ConeGeometry(0.3, 1.2, 4), glow); cl.rotation.x = Math.PI / 2; cl.position.set(k * 1.1, -9.5, 4); leg.add(cl); } body.add(leg); legs.push(leg); }
+  for (const sx of [-1, 1]) { const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.6, 6, 6), skin); arm.position.set(sx * 4.6, 18, 3.4); arm.rotation.x = -0.9; body.add(arm); }
+  for (let i = 0; i < 9; i++) { const r = 3.2 - i * 0.32, seg = S(new THREE.SphereGeometry(r, 10, 8), skin, 0, 8 - i * 0.7, -5 - i * 3.4, 1, 1, 1.6); const sp = new THREE.Mesh(new THREE.ConeGeometry(0.5 + r * 0.25, 1.6 + r * 0.7, 4), glow); sp.position.set(0, r + 0.5, 0); seg.add(sp); sp.scale.set(1, 1, 1 / 1.6); }
+  for (let i = 0; i < 8; i++) for (const sx of [-1, 1]) { const h = 3.8 * (1 - Math.abs(i - 3) * 0.12), pl = S(new THREE.ConeGeometry(0.9, h, 4), glow, sx * 1.4, 22 - i * 2.1, -3.6 - i * 0.5); pl.rotation.set(-0.4, 0.8, sx * 0.35); } // jagged glowing back spikes, in two rows
+  for (let i = 0; i < 40; i++) { const sc = S(new THREE.BoxGeometry(0.9, 0.12, 0.9), hot, rand(-4.6, 4.6), rand(9, 21), 0); const a = rand(-1.2, 1.2); sc.position.x = Math.sin(a) * 5; sc.position.z = Math.cos(a) * 5.1; sc.rotation.y = a; } // glowing cracks in the skin
+  g.scale.setScalar(2.2); scene.add(g);
+  return { g, body, head, jaw, legs, mouthPt, pos: g.position, yaw: Math.PI, walkT: 0, open: 0, mats: [skin, glow], frozen: false };
+}
+function rgBay() { // MECH BAY 6, on Earth
+  const x = 90, z = -60, y = heightAt(x, z); if (rg.bay) { jack.pos.set(x + 6, y + 1, z + 8); return; } rg.bay = { x, y, z }; const g = new THREE.Group(); g.position.set(x, y, z); scene.add(g);
+  const met = new THREE.MeshLambertMaterial({ color: '#7a828e', flatShading: true }), dk = new THREE.MeshLambertMaterial({ color: '#3a4048', flatShading: true }), yel = new THREE.MeshBasicMaterial({ color: '#ffc21a' });
+  const box = (w, h, d, m, bx, by, bz) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(bx, by, bz); g.add(b); return b; };
+  box(44, 1, 44, dk, 0, 0.2, 0); box(44, 34, 1.5, met, 0, 17, -22); box(1.5, 34, 44, met, -22, 17, 0); box(1.5, 34, 44, met, 22, 17, 0); box(46, 1.5, 46, met, 0, 34.5, 0);
+  for (let k = -3; k <= 3; k++) box(2.4, 0.15, 0.8, yel, k * 5, 0.75, 14); // hazard stripes
+  for (const sx of [-1, 1]) for (let k = 0; k < 3; k++) box(1, 1, 1, new THREE.MeshBasicMaterial({ color: '#fff4c0' }), sx * 20.5, 10 + k * 9, -10 + k * 8);
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const c = cv.getContext('2d'); c.fillStyle = '#1a1e24'; c.fillRect(0, 0, 256, 64); c.fillStyle = '#ffc21a'; c.font = 'bold 40px sans-serif'; c.textAlign = 'center'; c.fillText('MECH BAY 6', 128, 46);
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(20, 5), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv) })); sign.position.set(0, 28, -21); g.add(sign);
+  rg.mech = make7278(); rg.mech.pos.set(x, y + 0.6, z - 10); rg.mech.g.rotation.y = 0;
+  jack.inSpace = false; jack.pos.set(x + 6, y + 1, z + 8); jack.vel.set(0, 0, 0); jack.yaw = Math.PI;
+}
+function rgMouth() { return rg.nast.mouthPt.getWorldPosition(new THREE.Vector3()); }
+function startRing() {
+  rg.stage = 1; rgBuild(); rg.stalkers.forEach(s => scene.remove(s.g)); rg.stalkers = []; if (rg.nast) { scene.remove(rg.nast.g); rg.nast = null; }
+  for (let i = 0; i < RGC.stalkers; i++) { const s = makeStalker(); let x, z; do { x = RW.x + rand(-220, 220); z = RW.z + rand(-180, 240); } while (Math.hypot(x - RGP.x, z - RGP.z) < 70); s.pos.set(x, ringHeight(x, z), z); rg.stalkers.push(s); }
+  const sh = rg.stalkers[0]; sh.pos.set(RGP.x - 30, ringHeight(RGP.x - 30, RGP.z - 26), RGP.z - 26); sh.yaw = Math.atan2(RGP.x - sh.pos.x, RGP.z - sh.pos.z); sh.state = 'show';
+  if (jack.inSpace) jack.inSpace = false; jack.pos.set(RGP.x + 6, ringHeight(RGP.x + 6, RGP.z + 6) + 1, RGP.z + 6); jack.vel.set(0, 0, 0); jack.group.visible = false;
+  rg.pod.position.set(RGP.x, ringHeight(RGP.x, RGP.z) + 220, RGP.z - 130); rg.pod.userData.flame.visible = true;
+  cine = { kind: 'rgland', t: 0, step: -1 }; setCine(true, '📻 "This is escape pod 0.3. Boosters ONLINE. Preparing for landing."');
+}
+function rgHear() { return 6 + rg.noise * RGC.hearing; }
+function rgStalkers(dt, time) {
+  const J = jack.pos, range = rgHear();
+  for (const s of rg.stalkers) {
+    if (s.dead) { s.deadT += dt; s.g.scale.setScalar(Math.max(0.01, 1 - s.deadT)); if (s.deadT > 1) s.g.visible = false; continue; }
+    if (s.state === 'frozen') continue;
+    const d = Math.hypot(J.x - s.pos.x, J.z - s.pos.z), hears = !jack.dead && !cine && inRingAt(J.x, J.z) && d < range;
+    if (s.state !== 'show') { if (hears) { if (s.state !== 'hunt') { s.state = 'hunt'; if (d < 70) playRoar(0.25); } s.heard = new THREE.Vector3(J.x, 0, J.z); s.lostT = 0; } else if (s.state === 'hunt') { s.lostT += dt; } }
+    let goal = null, speed = 0;
+    if (s.state === 'hunt') { goal = s.heard; speed = RGC.stalkerSpeed; if (Math.hypot(goal.x - s.pos.x, goal.z - s.pos.z) < 3 || s.lostT > 4) { s.state = 'wander'; s.goal = null; } }
+    else if (s.state === 'wander') { if (!s.goal || Math.hypot(s.goal.x - s.pos.x, s.goal.z - s.pos.z) < 4) s.goal = new THREE.Vector3(Math.max(RW.x - 240, Math.min(RW.x + 240, s.pos.x + rand(-60, 60))), 0, Math.max(RW.z - 240, Math.min(RW.z + 260, s.pos.z + rand(-60, 60)))); goal = s.goal; speed = 3.5; }
+    if (goal && speed > 0) { const want = Math.atan2(goal.x - s.pos.x, goal.z - s.pos.z); let dy = want - s.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; s.yaw += dy * Math.min(1, dt * 5); s.pos.x += Math.sin(s.yaw) * speed * dt; s.pos.z += Math.cos(s.yaw) * speed * dt; s.walkT += dt * speed * 0.7; }
+    s.pos.y = ringHeight(s.pos.x, s.pos.z); s.g.rotation.y = s.yaw;
+    s.legs.forEach((l, k) => { l.rotation.x = Math.sin(s.walkT + (k % 2 ? Math.PI : 0) + (k > 1 ? Math.PI / 2 : 0)) * (speed > 0 ? 0.5 : 0.05); });
+    const wantOpen = s.state === 'hunt' || s.state === 'show' && cine && cine.t > 18 ? 1 : 0; s.open += (wantOpen - s.open) * Math.min(1, dt * 6); s.jaw.rotation.x = s.open * 0.75; s.head.rotation.x = -s.open * 0.25;
+    s.ears.forEach((e, k) => { e.rotation.z = (k ? -0.3 : 0.3) + Math.sin(time * 9 + k) * (s.state === 'hunt' ? 0.25 : 0.06); });
+    s.cool -= dt; if (s.state === 'hunt' && d < 3.4 && s.cool <= 0 && !jack.dead && !cine) { s.cool = 1.5; hurtJack(RGC.stalkerBite); const k = new THREE.Vector3(J.x - s.pos.x, 0, J.z - s.pos.z).normalize(); jack.pos.addScaledVector(k, 3); roarShake = Math.max(roarShake, 0.6); toast('🦇 A STALKER got you! Be QUIET (sneak with C / 🤫) or run!', 2.5); }
+  }
+}
+function rgFrostAll() { const ice = new THREE.MeshLambertMaterial({ color: RGC.iceColor, emissive: '#2a5a7a', flatShading: true });
+  for (const s of rg.stalkers) if (!s.dead) { s.state = 'frozen'; s.g.traverse(o => { if (o.isMesh) o.material = ice; }); }
+  if (rg.nast) { rg.nast.frozen = true; rg.nast.g.traverse(o => { if (o.isMesh) o.material = ice; }); } }
+function rgPush(n) { const N = rg.nast, d = Math.hypot(N.pos.x - RGF.x, N.pos.z - RGF.z) || 1; N.pos.x += (N.pos.x - RGF.x) / d * n; N.pos.z += (N.pos.z - RGF.z) / d * n; N.pos.x = Math.max(RW.x - 260, Math.min(RW.x + 260, N.pos.x)); N.pos.z = Math.min(RW.z + 270, N.pos.z); }
+function hitRG(b) {
+  if (rg.stage < 2 || rg.stage > 3) return false; const p = b.mesh.position; if (!inRingAt(p.x, p.z)) return false;
+  for (const s of rg.stalkers) { if (s.dead || s.state === 'frozen') continue; if (Math.hypot(p.x - s.pos.x, p.z - s.pos.z) < 2.6 && Math.abs(p.y - s.pos.y - 3.3) < 2.6) { boom(p.clone(), 1.6); s.hp--; s.state = 'hunt'; s.heard = jack.pos.clone(); s.lostT = 0; if (s.hp <= 0) { s.dead = true; s.deadT = 0; jack.samples += 2; const left = rg.stalkers.filter(q => !q.dead).length; toast(`🦇 A STALKER is down. ${left} left.`, 2.5); } return true; } }
+  const N = rg.nast; if (rg.stage === 3 && N && !N.frozen && Math.hypot(p.x - N.pos.x, p.z - N.pos.z) < 14 && p.y < N.pos.y + 66) { boom(p.clone(), 3); rgPush(RGC.pushBack); rg.hits++;
+    if (rg.hits % 10 === 0) { rgPush(12); roarShake = 1.5; playRoar(0.7); toast('🦖 NASTZILLA STUMBLES BACK! Keep shooting!', 2.5); } return true; }
+  return false;
+}
+function nearRGRay() { return rg.stage === 2 && !cine && Math.hypot(jack.pos.x - RGF.x, jack.pos.z - RGF.z) < 16; }
+function nearRGPod() { return rg.stage === 4 && !cine && rg.pod && Math.hypot(jack.pos.x - rg.pod.position.x, jack.pos.z - rg.pod.position.z) < 10; }
+function rgGoHome() { jack.pos.set(20, heightAt(20, 60) + 2, 60); jack.vel.set(0, 0, 0); flash(600); toast('🚀 Pod 0.3 flies Jack home to Earth. (Fly back with the creative menu any time.)', 6); }
+function rgStartFight() { cine = { kind: 'rgnast', t: 0, step: -1 }; setCine(true, 'Jack finds the FREEZE RAY. But the ground starts to SHAKE...');
+  if (rg.nast) scene.remove(rg.nast.g); rg.nast = makeNast(); rg.nast.pos.set(RGN.x, ringHeight(RGN.x, RGN.z) - 60, RGN.z); rg.nast.yaw = Math.atan2(RGF.x - RGN.x, RGF.z - RGN.z); rg.nast.g.rotation.y = rg.nast.yaw; rg.charge = 0; rg.hits = 0; rg.fireT = 4; }
+function rgBreath(on, from, to) {
+  if (!rg.breath) { rg.breath = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 7, 1, 12, 1, true), new THREE.MeshBasicMaterial({ color: RGC.nastGlow, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide })); scene.add(rg.breath); }
+  rg.breath.visible = on; if (!on) return; const d = from.distanceTo(to); rg.breath.position.copy(from).add(to).multiplyScalar(0.5); rg.breath.scale.set(1 + Math.random() * 0.3, d, 1 + Math.random() * 0.3); rg.breath.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize());
+  if (Math.random() < 0.3) boom(to.clone().add(new THREE.Vector3(rand(-4, 4), 0, rand(-4, 4))), 5);
+}
+function rgNast(dt, time) {
+  const N = rg.nast; if (!N || N.frozen) return; const dRay = Math.hypot(N.pos.x - RGF.x, N.pos.z - RGF.z);
+  // it walks to the freeze ray (and then the control center behind it)
+  const want = Math.atan2(RGF.x - N.pos.x, RGF.z - N.pos.z); N.yaw += (want - N.yaw) * Math.min(1, dt * 1.5); const sp = RGC.nastSpeed * (dRay < RGC.rayRange ? 1.25 : 1);
+  N.pos.x += Math.sin(N.yaw) * sp * dt; N.pos.z += Math.cos(N.yaw) * sp * dt; N.walkT += dt * 2.2; N.pos.y = ringHeight(N.pos.x, N.pos.z); N.g.rotation.y = N.yaw;
+  N.legs.forEach((l, k) => { l.rotation.x = Math.sin(N.walkT + k * Math.PI) * 0.35; }); N.body.rotation.z = Math.sin(N.walkT) * 0.04; if (Math.sin(N.walkT) > 0.97) roarShake = Math.max(roarShake, 0.5);
+  // the freeze ray charges while Nastzilla is in range (so it can aim at the mouth)
+  if (dRay < RGC.rayRange) rg.charge = Math.min(RGC.chargeTime, rg.charge + dt);
+  rg.ray.coils.forEach((c, k) => c.material.color.set(rg.charge / RGC.chargeTime > (k + 1) / 4 ? '#8af4ff' : '#3a6a80')); rg.ray.tip.material.color.set(rg.charge > 0 ? (Math.sin(time * 20) > 0 ? '#eaffff' : '#5ad8ff') : '#3a6a80');
+  rg.ray.gun.rotation.y = Math.atan2(N.pos.x - RGF.x, N.pos.z - RGF.z); rg.ray.gun.rotation.x = -0.35;
+  if (dRay < RGC.tooClose) { rg.charge = 0; rgPush(120); flash(200); roarShake = 3; playRoar(1); boom(new THREE.Vector3(RGF.x, ringHeight(RGF.x, RGF.z) + 8, RGF.z), 14); toast('💥 NASTZILLA got too close and knocked the freeze ray! The charge is GONE. Keep it AWAY this time!', 5); }
+  // fire breath at Jack
+  rg.fireT -= dt; const J = jack.pos, dJ = Math.hypot(J.x - N.pos.x, J.z - N.pos.z);
+  if (rg.fireT < 1.2 && rg.fireT > 0) N.open = Math.min(1, N.open + dt * 2); else if (rg.fireT <= 0 && rg.fireT > -1.6) { N.open = 1; if (!rg.aim) rg.aim = new THREE.Vector3(J.x, ringHeight(J.x, J.z) + 1, J.z); const m = rgMouth(), tgt = rg.aim.clone(); rgBreath(true, m, tgt);
+    if (!jack.dead && new THREE.Vector3(J.x, J.y + 1, J.z).distanceTo(tgt) < 9) hurtJack(RGC.fireDamage * dt); }
+  else if (rg.fireT <= -1.6) { rgBreath(false); rg.aim = null; rg.fireT = dJ < 140 ? rand(4, 6) : 3; } else N.open = Math.max(0, N.open - dt * 2);
+  N.jaw.rotation.x = N.open * 0.7; N.head.rotation.x = -N.open * 0.2;
+  if (rg.charge >= RGC.chargeTime) { rgBreath(false); rg.aim = null; cine = { kind: 'rgfreeze', t: 0, step: -1 }; setCine(true, '❄️ The FREEZE RAY is CHARGED!'); }
+}
+function updateRing(dt, time) {
+  if (nr.stage === 4 && rg.stage === 0 && rg.waitT < 0) rg.waitT = RGC.arrivesAfter;
+  if (!story.citadel && rg.built) updateBooms(dt);
+  if (rg.waitT > 0 && rg.stage === 0 && !cine) { rg.waitT -= dt; if (rg.waitT <= 0) startRing(); }
+  if (!rg.built && inRingAt(jack.pos.x, jack.pos.z)) { rgBuild(); rg.pod.position.set(RGP.x, ringHeight(RGP.x, RGP.z) + 7, RGP.z); }
+  const here = rg.built && inRingAt(jack.pos.x, jack.pos.z) && !jack.inSpace;
+  if (rg.band) rg.band.visible = here || (cine && cine.kind.startsWith('rg'));
+  // noise: running is LOUD, walking is quieter, sneaking is very quiet, shooting is LOUDEST
+  const sp = Math.hypot(jack.vel.x, jack.vel.z); let nz = Math.min(1, sp / JACK.sprintSpeed); if (jack.sneaking) nz *= 0.35; if (!jack.onGround) nz = Math.max(nz, 0.5); if (jack.fireCooldown > 0.18) nz = 1;
+  rg.noise += (nz - rg.noise) * Math.min(1, dt * (nz > rg.noise ? 8 : 2.5));
+  if (rg.meter) { const show = here && (rg.stage === 2 || rg.stage === 3) && !cine; rg.meter.style.display = show ? 'block' : 'none';
+    if (show) { const n = Math.round(rg.noise * 10), col = rg.noise > 0.6 ? '#ff5a5a' : rg.noise > 0.3 ? '#ffd24a' : '#7aff8a';
+      let h = `🔊 NOISE <span style="display:inline-block;width:150px;height:12px;background:#0007;border-radius:6px;vertical-align:middle;overflow:hidden"><span style="display:block;height:100%;width:${rg.noise * 100}%;background:${col}"></span></span> ${n > 6 ? 'LOUD!' : n > 3 ? 'they can hear you' : 'quiet'}`;
+      if (rg.stage === 3) { const dR = rg.nast ? Math.hypot(rg.nast.pos.x - RGF.x, rg.nast.pos.z - RGF.z) : 999; h += `<br>❄️ FREEZE RAY <span style="display:inline-block;width:150px;height:12px;background:#0007;border-radius:6px;vertical-align:middle;overflow:hidden"><span style="display:block;height:100%;width:${rg.charge / RGC.chargeTime * 100}%;background:#8af4ff"></span></span> ${dR < RGC.rayRange ? 'CHARGING... shoot Nastzilla to push it BACK!' : 'waiting for Nastzilla to come in range'}`; }
+      rg.meter.innerHTML = h; } }
+  if (rg.stage >= 2 && rg.built) rgStalkers(dt, time);
+  if (rg.stage === 3 && !cine) rgNast(dt, time);
+  if (rg.stage === 4 && rg.nast && !cine) { rg.nast.jaw.rotation.x = 0.7; }
+  if (rg.pod && rg.stage >= 2) rg.pod.userData.flame.visible = false;
+  if (!cine) return;
+  if (cine.kind === 'rgland') { const T = (cine.t += dt), say = (at, txt) => { if (T >= at && cine.step < at) { cine.step = at; setCine(true, txt); return true; } return false; }, P = rg.pod, gy = ringHeight(RGP.x, RGP.z);
+    jack.vel.set(0, 0, 0); rgStalkers(dt, time);
+    if (T < 4.5) { const k = T / 4.5, e = 1 - (1 - k) * (1 - k); P.position.set(RGP.x, gy + 7 + (1 - e) * 213, RGP.z - 130 * (1 - e)); P.userData.flame.scale.y = 1.5 + Math.random(); rg.cam.set(RGP.x - 50, gy + 18, RGP.z + 45); rg.look.copy(P.position); }
+    if (say(4.5, 'Pod 0.3 lands... ON THE RING.')) { P.position.set(RGP.x, gy + 7, RGP.z); P.userData.flame.visible = false; roarShake = 1.5; for (let i = 0; i < 6; i++) boom(new THREE.Vector3(RGP.x + rand(-6, 6), gy + 1, RGP.z + rand(-6, 6)), 5); }
+    if (say(7.5, 'Jack climbs out. A DESTROYED CITY... all overgrown with plants and trees.')) { jack.group.visible = true; }
+    if (T >= 7.5 && T < 13) { const a = (T - 7.5) * 0.18; rg.cam.set(RGP.x + Math.sin(a) * 30, gy + 10, RGP.z + Math.cos(a) * 30); rg.look.set(RW.x, gy + 12, RW.z); }
+    say(13, 'He looks UP. The ring curves up into the sky, all the way around and over his head. What a VIEW.');
+    if (T >= 13 && T < 19) { rg.cam.set(RGP.x, gy + 6, RGP.z + 20); rg.look.set(RW.x - 300, gy + 60 + (T - 13) * 45, RGP.z - 60); }
+    if (say(19, 'But something took over this world. An alien species of PREDATORS... THE STALKERS.')) { const s = rg.stalkers[0]; s.state = 'show'; }
+    if (T >= 19 && T < 27) { const s = rg.stalkers[0]; s.pos.x += Math.sin(s.yaw) * dt * 1.5; s.pos.z += Math.cos(s.yaw) * dt * 1.5; s.walkT += dt; rg.cam.set(s.pos.x + Math.sin(s.yaw) * 9 - 3, s.pos.y + 5, s.pos.z + Math.cos(s.yaw) * 9); rg.look.set(s.pos.x, s.pos.y + 3.6, s.pos.z); s.ears.forEach((e, k) => e.rotation.z = (k ? -0.3 : 0.3) + Math.sin(T * 12) * 0.35); }
+    say(23, 'They can NOT see. They HEAR. It hears you... then it opens its mouth.');
+    if (say(27, 'So be QUICK... and be QUIET. 🤫')) { const s = rg.stalkers[0]; s.state = 'wander'; s.pos.set(RGP.x - 70, 0, RGP.z - 60); }
+    if (T >= 27) { rg.cam.set(jack.pos.x + 10, jack.pos.y + 5, jack.pos.z + 14); rg.look.copy(jack.pos); }
+    if (T > 31) { cine = null; setCine(false); rg.stage = 2; jack.samples += 20;
+      if (!seenDeep.has('hearing')) { seenDeep.add('hearing'); FACTS.push({ title: '🦉 Hunting by Sound', text: 'Some real animals hunt mostly with their <b>ears</b>. A <b>barn owl</b> can catch a mouse under the snow in total darkness, just by hearing it. Its face is shaped like a dish that collects sound, and one ear is a little higher than the other, so it can tell exactly where a sound comes from. <b>Bats</b> make clicks and listen for the echoes to “see” in the dark. That is called <b>echolocation</b>.' }); FACTS.push({ title: '💍 Ring Worlds', text: 'A <b>ring world</b> is a giant ring in space that people could live on the inside of. If the ring <b>spins</b>, everything on the inside gets pushed outward against the floor, and that feels like gravity! That is why the ground curves UP into the sky in both directions. Nobody has built one yet. It is an idea scientists and writers dream about.' }); factsKnown = FACTS.length; }
+      toast('🦇 THE STALKERS hunt by SOUND. Running is LOUD, sneaking (C / 🤫) is quiet. Watch the NOISE meter. Find the FREEZE RAY (blue dot) in the middle of the city. +20 samples.', 10); }
+    return; }
+  if (cine.kind === 'rgnast') { const T = (cine.t += dt), say = (at, txt) => { if (T >= at && cine.step < at) { cine.step = at; setCine(true, txt); return true; } return false; }, N = rg.nast, gy = ringHeight(RGN.x, RGN.z);
+    jack.vel.set(0, 0, 0); roarShake = Math.max(roarShake, T < 7 ? 1.2 : 0);
+    if (T < 7) { N.pos.y = gy - 60 + Math.min(1, T / 6) * 60; if (Math.random() < 0.3) boom(new THREE.Vector3(N.pos.x + rand(-25, 25), gy + 2, N.pos.z + rand(-25, 25)), 8); }
+    rg.cam.set(RGF.x + 30, ringHeight(RGF.x, RGF.z) + 14, RGF.z - 30); rg.look.set(N.pos.x, N.pos.y + 40, N.pos.z);
+    say(3, 'Something rises out of the ruins... the thing that DESTROYED this city.');
+    if (say(7, 'NASTZILLA. It is STILL on this world.')) playRoar(1);
+    if (T >= 9 && T < 12) { N.open = Math.min(1, N.open + dt * 2); N.jaw.rotation.x = N.open * 0.7; if (T > 10) { const m = rgMouth(), tg = new THREE.Vector3(RW.x - 120, ringHeight(RW.x - 120, RW.z + 120) + 10, RW.z + 120); rgBreath(true, m, tg); } }
+    if (say(9, 'It opens its mouth and breathes FIRE... enough to burn down a whole city.')) {}
+    if (T >= 12 && cine.step < 12) { rgBreath(false); N.open = 0; N.jaw.rotation.x = 0; }
+    if (say(12, 'It wants to blast the CONTROL CENTER and DESTROY THE RING.')) {}
+    if (T >= 12 && T < 16) { rg.cam.set(RGCC.x + 40, ringHeight(RGCC.x, RGCC.z) + 30, RGCC.z + 40); rg.look.set(RGCC.x, ringHeight(RGCC.x, RGCC.z) + 40, RGCC.z); }
+    say(16, 'The FREEZE RAY needs 5 SECONDS to charge. Then it fires into Nastzilla’s mouth. There is a 0.1% chance this will work...');
+    say(21, 'Keep Nastzilla AWAY from the freeze ray while it charges! Shoot it to push it back.');
+    if (T > 25) { cine = null; setCine(false); rg.stage = 3; rg.fireT = 4; playRoar(1); toast('❄️ Shoot NASTZILLA (big orange dot) to PUSH IT BACK. The freeze ray charges while it is close, but if it gets TOO close, it smashes the charge!', 10); }
+    return; }
+  if (cine.kind === 'rgfreeze') { const T = (cine.t += dt), say = (at, txt) => { if (T >= at && cine.step < at) { cine.step = at; setCine(true, txt); return true; } return false; }, N = rg.nast;
+    jack.vel.set(0, 0, 0); const gy = ringHeight(RGF.x, RGF.z); rg.cam.set(RGF.x - 26, gy + 12, RGF.z - 22); rg.look.set((RGF.x + N.pos.x) / 2, gy + 30, (RGF.z + N.pos.z) / 2);
+    if (T < 3) { N.open = Math.min(1, N.open + dt * 1.5); N.jaw.rotation.x = N.open * 0.7; }
+    say(1.5, 'Nastzilla opens its mouth to breathe fire...');
+    if (say(3, 'FIRE THE FREEZE RAY!')) { const tip = rg.ray.tip.getWorldPosition(new THREE.Vector3()); rg.beam = tpBeam(tip, rgMouth(), '#bff6ff', 2.2); rg.beam.material = new THREE.MeshBasicMaterial({ color: '#bff6ff', fog: false }); flash(150); roarShake = 2; }
+    if (rg.beam && T < 9) rg.beam.scale.set(1 + Math.random() * 0.4, 1, 1 + Math.random() * 0.4);
+    say(5, '0.1% chance... 0.1% chance...');
+    if (say(7, 'IT WORKS! Nastzilla is FREEZING from the INSIDE!')) { rgFrostAll(); playRoar(0.6); }
+    if (T >= 9 && rg.beam) { scene.remove(rg.beam); rg.beam = null; }
+    if (say(9.5, 'The cold blast spreads through the whole city... and every STALKER freezes solid too.')) { const f = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshBasicMaterial({ color: '#dff6ff', transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide })); f.position.set(N.pos.x, N.pos.y + 20, N.pos.z); scene.add(f); rg.frost = f; }
+    if (rg.frost) { const k = Math.min(1, (T - 9.5) / 4); rg.frost.scale.setScalar(20 + k * 420); rg.frost.material.opacity = 0.5 * (1 - k); if (T >= 9.5 && T < 14) { rg.cam.set(RGF.x - 60, gy + 60, RGF.z - 80); rg.look.set(N.pos.x, gy + 20, N.pos.z); } }
+    if (say(14, 'THE RING IS OURS.')) { if (rg.frost) { scene.remove(rg.frost); rg.frost = null; } }
+    if (T >= 14) { rg.cam.set(RGP.x, ringHeight(RGP.x, RGP.z) + 8, RGP.z + 24); rg.look.set(RW.x, 400, RW.z - 260); }
+    // Patrick: "And then he gets attacked in first person, then wakes up. It was all a dream. In MECH BAY 6, he sees his new mech 7278. It turns out 7278 is real."
+    if (say(18, 'Then, right behind Jack... the ice CRACKS.')) { jack.pos.set(RGF.x, ringHeight(RGF.x, RGF.z + 16) + 1, RGF.z + 16); jack.yaw = 0; const q = makeStalker(); rg.jumper = q; const f = new THREE.Vector3(Math.sin(jack.yaw), 0, Math.cos(jack.yaw)); q.pos.set(jack.pos.x + f.x * 11, ringHeight(jack.pos.x + f.x * 11, jack.pos.z + f.z * 11), jack.pos.z + f.z * 11); q.yaw = Math.atan2(-f.x, -f.z); q.g.rotation.y = q.yaw; q.skin.color.set('#c8e8f4'); }
+    if (T >= 18 && T < 22 && rg.jumper) { const q = rg.jumper, f = new THREE.Vector3(Math.sin(jack.yaw), 0, Math.cos(jack.yaw)); rg.cam.set(jack.pos.x, jack.pos.y + 3.2, jack.pos.z); rg.look.set(q.pos.x, q.pos.y + 3.5, q.pos.z); jack.group.visible = false;
+      if (T >= 20) { const k = Math.min(1, (T - 20) / 1.4); q.pos.set(jack.pos.x + f.x * 11 * (1 - k), ringHeight(jack.pos.x, jack.pos.z) + Math.sin(k * Math.PI) * 3 + k * 1, jack.pos.z + f.z * 11 * (1 - k)); q.open = 1; q.jaw.rotation.x = 0.8; q.head.rotation.x = -0.3; q.ears.forEach(e => e.rotation.z *= -1); if (cine.step < 20) { cine.step = 20; setCine(true, 'It HEARD him.'); playRoar(1); } } }
+    if (T >= 21.4 && cine.step < 21.4) { cine.step = 21.4; fader.style.background = '#000'; fader.style.opacity = 1; setCine(true, '...'); if (rg.jumper) { scene.remove(rg.jumper.g); rg.jumper = null; } }
+    if (say(23.5, 'Jack WAKES UP... in MECH BAY 6.')) { rgBay(); fader.style.opacity = 0; setTimeout(() => { fader.style.background = '#e8c8ff'; }, 1500); jack.group.visible = true; }
+    if (T >= 23.5) { const B = rg.bay; rg.cam.set(B.x + 18, B.y + 9, B.z + 26); rg.look.set(B.x, B.y + 12, B.z - 10); if (T >= 29.5) { rg.cam.set(B.x + 8, B.y + 14, B.z + 14); rg.look.set(B.x, B.y + 24, B.z - 14); } }
+    say(26.5, 'The ring, the Stalkers, Nastzilla... it was ALL A DREAM.');
+    say(29.5, 'And standing in the bay is his NEW MECH... 7278.');
+    if (say(32.5, 'It turns out 7278 is REAL.')) { rg.mech.arms.forEach(a => a.rotation.x = -0.4); }
+    say(35.5, '🤖 7278: "Jack. Our job is real. Let&#39;s get to work."'.replace(/&#39;/g, '’'));
+    say(39.5, 'Then Jack is SHOCKED. Everyone on the ship SAW THE RING too... so was it really a dream?');
+    say(44, 'TO BE CONTINUED...');
+    if (T > 47) { cine = null; setCine(false); rg.stage = 4; jack.samples += 60; jack.pos.set(rg.bay.x + 6, rg.bay.y + 1, rg.bay.z + 8); jack.vel.set(0, 0, 0); toast('🤖 Jack woke up in MECH BAY 6 with his new mech 7278. But everyone on the ship saw the ring too... +60 samples. TO BE CONTINUED.', 10); }
+    return; }
+}
+
 // ---------------------------------------------------------------- THE TRIPODS WAKE UP (Patrick, Dec 14)
 const wk = { stage: 0, waitT: 0, tris: [], crawlers: [], caps: [], portal: null, px: -260, pz: 280, msgT: 0, hardin: null };
 function makeSharpTri() {
@@ -6363,6 +6617,8 @@ function hollowCamera() {
     const b = cine.p.b; camera.position.set(b.x + b.R + 50, SPACE_Y + 35, b.z + 50); camera.lookAt(b.x, SPACE_Y, b.z);
   } else if (cine.kind === 'rrwash') {
     camera.position.set(RPB.x + 150, SPACE_Y + 110, RPB.z + 150); camera.lookAt(RPB.x, SPACE_Y + 20, RPB.z);
+  } else if (cine.kind === 'rgland' || cine.kind === 'rgnast' || cine.kind === 'rgfreeze') {
+    camera.position.copy(rg.cam); camera.lookAt(rg.look);
   } else if (cine.kind === 'nbr') {
     camera.position.copy(nr.cam); camera.lookAt(nr.look);
   } else if (cine.kind === 'brip') {
@@ -7237,6 +7493,8 @@ function action() {
   if (nearRRDrop()) { cine = { kind: 'rrwash', t: 0, step: -1 }; setCine(true, 'Jack gives the signal...'); return; }
   if (nearDSTri()) { fireDSTri(nearDSTri()); return; }
   if (nearBHMachine()) { useBHMachine(nearBHMachine()); return; }
+  if (nearRGRay()) { rgStartFight(); return; }
+  if (nearRGPod()) { rgGoHome(); return; }
   if (nearJMPod()) { openJMPod(); return; }
   if (nearPhDock()) { startPhobos(); return; }
   if (nearPaDock()) { startPandora(); return; }
@@ -7597,6 +7855,7 @@ function hurtJack(n, laser = false) {
       if (jack.inSea) leaveSea(true);
       const wasInSpace = jack.inSpace;
       jack.dead = false; jack.health = jack.maxHealth; jack.hunger = Math.max(jack.hunger, 60); jack.pos.set(0, CAMP.y, 10); jack.inSpace = false; jack.vel.set(0, 0, 0);
+      if (inRingAt(deathSpot.x, deathSpot.z) && rg.built) { jack.pos.set(RGP.x + 6, ringHeight(RGP.x + 6, RGP.z + 6) + 1, RGP.z + 6); if (rg.stage === 3 && rg.nast) { rg.charge = 0; rg.nast.pos.set(RGN.x, ringHeight(RGN.x, RGN.z), RGN.z); } for (const q of rg.stalkers) if (q.state === 'hunt') q.state = 'wander'; setTimeout(() => toast('💍 Back at pod 0.3. Stay QUIET.', 4), 3100); return; }
       if (inHollowAt(deathSpot.x, deathSpot.z)) { jack.pos.set(HOL.x + 8, hollowHeight(HOL.x + 8, HOL.z + 8) + 1, HOL.z + 8); setTimeout(() => toast('🌀 You woke up in New Haven, deep in Hollow Earth.', 4), 3100); return; }
       const op = !wasInSpace && nearestBuiltOutpost(deathSpot); if (op && Math.hypot(op.x - deathSpot.x, op.z - deathSpot.z) < Math.hypot(deathSpot.x, deathSpot.z)) { jack.pos.set(op.x + 6, heightAt(op.x + 6, op.z) + 1, op.z); setTimeout(() => toast(`🏕️ You woke up at the ${op.name} outpost.`, 3), 100); }
       toast('You\'re safe in the Last City. Tip: sneak (C) in tall grass to hide!', 4);
@@ -7640,6 +7899,7 @@ function updateBolts(dt) {
     if (!hit) hit = hitPA(b);
     if (!hit) hit = hitAtmo(b);
     if (!hit) hit = hitIT(b);
+    if (!hit) hit = hitRG(b);
     if (!hit) hit = hitCooper(b);
     if (!hit) for (const t of tripods) if (!t.dead && b.mesh.position.distanceTo(t.headPos) < 7) { hit = true; damageTripod(t, b.dmg); }
     if (!hit) for (const c of crawlers) if (!c.dead && b.mesh.position.distanceTo(tmp.set(c.pos.x, c.pos.y + c.h * 0.5, c.pos.z)) < c.r + 1) { hit = true; damageCrawler(c, b.dmg); break; }
@@ -7680,6 +7940,8 @@ function updateHUD() {
     else if (nearUtPortal()) p = '🌀 Press E (✋) to open the REALITY PORTAL';
     else if (nearUtTri()) p = '🔺 Press E (✋) to ask the space tripod to TEAM UP';
     else if (nearWKPortalGo()) p = '🌀 Press E (✋) to go through the PORTAL to the new world';
+    else if (nearRGRay()) p = '❄️ Press E (✋) to switch on the FREEZE RAY';
+    else if (nearRGPod()) p = '🚀 Press E (✋) to fly POD 0.3 home to Earth';
     else if (nearJMPod()) p = '📦 Press E (✋) to open ESCAPE POD 0.1';
     else if (nearBHMachine()) p = '⚙️ Press E (✋) to switch on the PORTAL MACHINE';
     else if (nearDSTri()) p = '🔺 Press E (✋) to signal the TRIPOD to fire';
@@ -7738,6 +8000,7 @@ function updateHUD() {
     radar.fillStyle = c; radar.beginPath(); radar.arc(R - px, R - pz, s, 0, 7); radar.fill();
   };
   if (ds.stage === 2 && !jack.inSpace) for (const t of ds.tris) if (!t.fired) dot(t.pos.x, t.pos.z, '#5aff5a', 7);
+  if ((rg.stage === 2 || rg.stage === 3) && inRingAt(jack.pos.x, jack.pos.z)) { dot(RGCC.x, RGCC.z, '#ffffff', 6); dot(RGF.x, RGF.z, '#5ad8ff', 7); for (const s of rg.stalkers) if (!s.dead && s.state !== 'frozen') dot(s.pos.x, s.pos.z, s.state === 'hunt' ? '#ff3a3a' : '#c8a0a0', 4); if (rg.nast && rg.stage === 3) dot(rg.nast.pos.x, rg.nast.pos.z, '#ff7a1a', 9); }
   if (it.stage === 2 && !jack.inSpace) { dot(SPI.x, SPI.z, '#ff7a2a', 7); for (const t of it.sents) if (!t.dead) dot(t.pos.x, t.pos.z, t === it.last ? '#9ad8ff' : '#e8e8ff', 6); }
   if (jack.inSea) {
     dot(0, 0, '#ffffff', 6);
@@ -7842,7 +8105,7 @@ function loop() {
     updateRaid(dt, time);
     updateShots(dt);
     updateSpace(dt, time);
-    updateWeather(dt, time); updateTitanium(dt); update47(dt); update47Cine(dt); updateBabyUnkhon(dt, time); updatePG(dt, time); updateUtra(dt, time); updateEvilStar(dt, time); updateWaking(dt, time); updateNewWorld(dt, time); updateTripodPrison(dt, time); updateMartianRescue(dt, time); updatePhobos(dt, time); updatePandora(dt, time); updateScattered(dt, time); updateJM(dt, time); updateBlackHole(dt, time); updateDoomsday(dt, time); updateIronTide(dt, time); updateBigRip(dt, time); updateRedReturns(dt, time); updateNextRip(dt, time); updateAtmosphere(dt, time);
+    updateWeather(dt, time); updateTitanium(dt); update47(dt); update47Cine(dt); updateBabyUnkhon(dt, time); updatePG(dt, time); updateUtra(dt, time); updateEvilStar(dt, time); updateWaking(dt, time); updateNewWorld(dt, time); updateTripodPrison(dt, time); updateMartianRescue(dt, time); updatePhobos(dt, time); updatePandora(dt, time); updateScattered(dt, time); updateJM(dt, time); updateBlackHole(dt, time); updateDoomsday(dt, time); updateIronTide(dt, time); updateBigRip(dt, time); updateRedReturns(dt, time); updateNextRip(dt, time); updateRing(dt, time); updateAtmosphere(dt, time);
     updateMegaMission(dt, time);
     updateHive(dt, time);
     updateCooper(dt, time);
@@ -7870,6 +8133,7 @@ function startCreative() {
 }
 // call any creature to come right next to Jack
 const SUMMONS = [
+  ['💍 POD 0.3 lands on THE RING (Stalkers + Nastzilla)', () => null, () => startRing()],
   ['🦍 ATLAS the Giant Ape (with Powerhouse)', () => null, () => { const x = jack.pos.x - Math.sin(camYaw) * 30, z = jack.pos.z - Math.cos(camYaw) * 30; ape.pos.set(x, heightAt(x, z), z); ape.g.visible = true; ape.friend = true; if (!ape.powerhouse) attachPowerhouse(); }],
   ['🧬 TITAN LINK: become Plasmazilla!', () => null, () => startLink()],
   ['⏩ Jump to the FUTURE (Jack is 22)', () => null, () => { if (!story.future) { story.futureT = 0.1; } }],
@@ -7972,7 +8236,7 @@ function saveGame() {
       babyEaten: baby.eaten, babyTamed: baby.tamed, soldiers: soldiers.length, armyMode, tamedTitans: titans.filter(t => t.tamed).length, aquarium: [...aquarium.caught],
       survivors: survivors.map(sv => sv.state === 'home' || sv.state === 'island' ? sv.state : 'hiding'),
       facts: FACTS.slice(0, factsKnown).map(f => [f.title, f.text]),
-      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, cooper: cp.stage, titanium: [tis.have, tis.book], k47: [...k47.found], babyUnkhon: bu.stage === 3, p4547g: pg.stage === 3, utra: ut.stage === 3, jackBack: es.stage === 3, waking: wk.stage === 3, newWorld: nw.stage === 3, tripodPrison: tp.stage === 3, phobos: ph.stage === 3, pandora: pa.stage === 3, scattered: sc.stage >= 2 ? sc.stage : 0, jamesMc: jm.stage === 3, blackHole: bh.stage === 4, doomsday: ds.stage === 4, ironTide: it.stage === 4, bigRip: br.stage === 4, nextRip: nr.stage === 4, redReturns: rr.stage === 4 ? [...rr.drained] : 0, martianRescue: [mr.stage >= 2 ? Math.max(2, mr.stage) : 0, mr.own], venture: vs.stage === 3, hiveDone: hive.state === 'done', fireMech: fm.stage, mega: [mm.stage, [...mm.have]], myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
+      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, cooper: cp.stage, titanium: [tis.have, tis.book], k47: [...k47.found], babyUnkhon: bu.stage === 3, p4547g: pg.stage === 3, utra: ut.stage === 3, jackBack: es.stage === 3, waking: wk.stage === 3, newWorld: nw.stage === 3, tripodPrison: tp.stage === 3, phobos: ph.stage === 3, pandora: pa.stage === 3, scattered: sc.stage >= 2 ? sc.stage : 0, jamesMc: jm.stage === 3, blackHole: bh.stage === 4, doomsday: ds.stage === 4, ironTide: it.stage === 4, bigRip: br.stage === 4, nextRip: nr.stage === 4, ring: rg.stage === 4, redReturns: rr.stage === 4 ? [...rr.drained] : 0, martianRescue: [mr.stage >= 2 ? Math.max(2, mr.stage) : 0, mr.own], venture: vs.stage === 3, hiveDone: hive.state === 'done', fireMech: fm.stage, mega: [mm.stage, [...mm.have]], myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (e) { /* saving isn't allowed here; the game still works */ }
@@ -8017,6 +8281,7 @@ function applySave(d) {
   if (d.ironTide) it.stage = 4;
   if (d.bigRip) br.stage = 4;
   if (d.nextRip) nr.stage = 4;
+  if (d.ring) rg.stage = 4;
   if (d.redReturns) { rr.stage = 4; d.redReturns.forEach(id => rr.drained.add(id)); }
   if (d.tripodPrison) tp.stage = 3;
   if (d.phobos) { ph.stage = 3; phDestroyBody(); }
