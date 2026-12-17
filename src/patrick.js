@@ -636,3 +636,19 @@ export const RING = {
   tooClose: 55,            // if Nastzilla gets this close, it smashes the charge
   iceColor: '#bfeaff',
 };
+
+// NYMUS + THE SS MANILA (Patrick, Dec 17): Jack explores the ocean of the ring. A purple BREACH on the sea floor. Out comes a long purple
+// leviathan, NYMUS (full of radiation; its roar stops everyone from moving). It ATE the sub. Then a ship comes down from space, right through
+// the ring. The ring's lasers fire at it. It's the SS MANILA (from KBS), and Cooper is on it! Shoot its guns so Cooper can launch his
+// escape pod. Then an EVIL SHIP comes through and shoots the SS Manila. Fire all lasers at the evil ship!
+export const NYMUS = {
+  arrivesAfter: 25,        // seconds after Mech Bay 6
+  nymusColor: '#6a2a9a',   // strong purple
+  glowColor: '#d07aff',    // its radiation glow
+  segments: 46,            // how long Nymus is
+  manilaGuns: 4,           // guns to shoot on the SS Manila
+  gunHits: 6,              // hits per gun
+  gunDamage: 10,           // a Manila laser that hits Jack
+  evilHits: 50,            // hits to bring down the evil ship
+  ringLaserDamage: 2,      // the ring's lasers help (hits per shot)
+};

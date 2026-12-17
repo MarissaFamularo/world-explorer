@@ -390,3 +390,10 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - FREEZE RAY: E to switch on. It charges for 5 s while Nastzilla is in range; shoot Nastzilla to push it back. If it gets too close it smashes the charge. Charged: the ray fires into its open mouth ("0.1% chance"), it freezes from the inside, the cold blast freezes every Stalker. THE RING IS OURS.
 - Ending: a Stalker jumps at Jack (first person), black screen, Jack wakes up in MECH BAY 6 with his new mech 7278. "It was all a dream", 7278: "Jack. Our job is real. Let's get to work." Then Jack is shocked: everyone on the ship saw the ring too. TO BE CONTINUED.
 - Steered: "xenomorphs" (Alien films) -> THE STALKERS; Stranger Things petal face -> plain opening mouth; "Shin" + freeze-with-trains + tail/back lasers (Shin Godzilla) -> NASTZILLA + freeze ray, mouth fire only; "uphold the mission" (Titanfall BT line) -> Claude-written custom line (Patrick: "Cusom").
+
+## Nymus and the SS Manila (Dec 17)
+- Jack explores the ring's ocean in the sub. A purple BREACH (glowing crack) on the sea floor; Geiger clicks.
+- NYMUS (Patrick's name): a long, strong purple leviathan with glowing radiation spots. Its roar stops everything from moving. It eats the sub; Jack squeezes out just in time.
+- A ship comes down from space, through the ring; the ring's lasers fire at it. It's the SS MANILA (KBS), with Cooper on board. Its guns fire at everything: shoot the 4 red guns so Cooper can launch his escape pod.
+- An EVIL SHIP (Venture Star look) comes through and shoots the SS Manila. Shoot it; the ring's green lasers help. Then Cooper's escape pod lands by Jack.
+- A STAR LASER from space destroys the SS Manila; Cooper is the only survivor. "Someone has the shooting star ops" (who fired it = next mystery). TO BE CONTINUED.
