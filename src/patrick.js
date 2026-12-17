@@ -669,3 +669,17 @@ export const SHOOTING_STAR = {
   stalkerBite: 12,
   cannonColor: '#5af0ff', // the ENERGY CANNON
 };
+
+// THE INFINITE + ARMOR 118 (Patrick, Dec 17): Jack gets on a ship called THE INFINITE. He gets bigger and his bones get stronger.
+// Then he gets the IMPROVED TITANIUM ARMOR: green, orange visor, 118 on the front (Patrick changed it from 117).
+// His first mission: a giant snake (NYMUS comes back) and the new suit gets DESTROYED.
+export const INFINITE = {
+  arrivesAfter: 25,        // seconds after Shooting Star Ops
+  shipColor: '#c8ced6',    // THE INFINITE
+  armorColor: '#4a9a44',   // armor 118 green
+  visorColor: '#ffa01e',   // orange visor
+  armor: 0.2,              // you only take 20% of hits in armor 118
+  bigger: 1.2,             // how much bigger Jack gets
+  nymusHits: 30,           // hits on Nymus before it destroys the suit
+  bite: 15,                // Nymus bite damage
+};

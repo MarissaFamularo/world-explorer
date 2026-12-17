@@ -3,7 +3,7 @@
 // researches them back at camp, and builds better tech.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRIPOD_PRISON as TPR, MARTIAN_RESCUE as MRS, PHOBOS as PHO, PANDORA as PAN, SCATTERED as SC7, JAMES_McCULLEN as JMC, ATMOSPHERES as ATMO, ATMO_TITANS as ATT, BLACK_HOLE as BHC, DOOMSDAY as DSC, IRON_TIDE as ITC, BIG_RIP as BRC, RED_RETURNS as RRC, NEXT_RIP as NRC, RING as RGC, NYMUS as NYC, SHOOTING_STAR as SSC, TRI_ZONES as TZ, FIRE_MECHS as FM, WEATHER as WX, WALKING_HIVE as WH, COOPER as CP, VENTURE as VS, TITANIUM as TI, BABY_UNKHON as BU, PLANET_4547G as PG, UTRA as UT, EVIL_STARZILLA as ES, WAKING as WK } from './patrick.js';
+import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRIPOD_PRISON as TPR, MARTIAN_RESCUE as MRS, PHOBOS as PHO, PANDORA as PAN, SCATTERED as SC7, JAMES_McCULLEN as JMC, ATMOSPHERES as ATMO, ATMO_TITANS as ATT, BLACK_HOLE as BHC, DOOMSDAY as DSC, IRON_TIDE as ITC, BIG_RIP as BRC, RED_RETURNS as RRC, NEXT_RIP as NRC, RING as RGC, NYMUS as NYC, SHOOTING_STAR as SSC, INFINITE as INFC, TRI_ZONES as TZ, FIRE_MECHS as FM, WEATHER as WX, WALKING_HIVE as WH, COOPER as CP, VENTURE as VS, TITANIUM as TI, BABY_UNKHON as BU, PLANET_4547G as PG, UTRA as UT, EVIL_STARZILLA as ES, WAKING as WK } from './patrick.js';
 
 // ---------------------------------------------------------------- setup
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -6194,6 +6194,101 @@ function updateShootingStar(dt, time) {
     return; }
 }
 
+// ---------------------------------------------------------------- THE INFINITE + ARMOR 118 (Patrick, Dec 17)
+const inf = { stage: 0, waitT: -1, suit: false, ship: null, room: null, twin: null, plate: null, ny: null, path: [], hp: 0, roarT: 6, frozenT: 0, hold: null, cool: 0, saved: null, cam: new THREE.Vector3(), look: new THREE.Vector3(), a: Math.atan2(-260, 220) };
+function infShip() { // THE INFINITE: a huge long gray-white ship
+  const g = new THREE.Group(), m = new THREE.MeshLambertMaterial({ color: INFC.shipColor, flatShading: true }), d = new THREE.MeshLambertMaterial({ color: '#3a4250', flatShading: true }), bl = new THREE.MeshBasicMaterial({ color: '#7ad8ff' });
+  const B = (w, h, l, mm, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), mm); o.position.set(x, y, z); g.add(o); return o; };
+  B(40, 18, 220, m, 0, 0, 0); B(30, 10, 180, d, 0, -12, -10); const nose = new THREE.Mesh(new THREE.ConeGeometry(22, 50, 4), m); nose.rotation.x = Math.PI / 2; nose.rotation.y = Math.PI / 4; nose.position.z = 134; g.add(nose);
+  B(16, 22, 30, m, 0, 18, -50); B(14, 2, 0.5, bl, 0, 24, -34.6); for (const sx of [-1, 1]) { B(30, 4, 60, m, sx * 34, -2, -40); for (let k = 0; k < 10; k++) B(0.5, 2, 6, bl, sx * 20.3, 3, -90 + k * 18); }
+  for (const sx of [-12, 0, 12]) { const e = new THREE.Mesh(new THREE.CylinderGeometry(7, 8, 12, 10), d); e.rotation.x = Math.PI / 2; e.position.set(sx, 0, -116); g.add(e); const f = new THREE.Mesh(new THREE.ConeGeometry(6, 20, 10), bl); f.rotation.x = -Math.PI / 2; f.position.set(sx, 0, -132); g.add(f); }
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 64; const c = cv.getContext('2d'); c.fillStyle = '#c8ced6'; c.fillRect(0, 0, 512, 64); c.fillStyle = '#2a3240'; c.font = 'bold 52px sans-serif'; c.textAlign = 'center'; c.fillText('INFINITE', 256, 52);
+  const nm2 = new THREE.Mesh(new THREE.PlaneGeometry(80, 10), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv) })); nm2.position.set(20.2, 2, 40); nm2.rotation.y = Math.PI / 2; g.add(nm2);
+  scene.add(g); return g;
+}
+function infRoom() { // the chamber on the ship where Jack gets bigger and stronger
+  const g = new THREE.Group(), H = ssTown(); g.position.set(H.x, 900, H.z); scene.add(g); const w = new THREE.MeshLambertMaterial({ color: '#d8dee6', side: THREE.BackSide }), fl = new THREE.MeshLambertMaterial({ color: '#4a525e' });
+  const room = new THREE.Mesh(new THREE.BoxGeometry(40, 20, 40), w); room.position.y = 10; g.add(room); const f = new THREE.Mesh(new THREE.BoxGeometry(40, 0.4, 40), fl); g.add(f);
+  const tube = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 7, 20, 1, true), new THREE.MeshBasicMaterial({ color: '#7ae8ff', transparent: true, opacity: 0.25, side: THREE.DoubleSide, depthWrite: false })); tube.position.set(0, 3.7, 0); g.add(tube); inf.tube = tube;
+  for (const y of [0.3, 7.2]) { const r = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.4, 0.6, 20), new THREE.MeshLambertMaterial({ color: '#3a4250' })); r.position.y = y; g.add(r); }
+  const lt = new THREE.PointLight('#bff4ff', 30, 40); lt.position.set(0, 12, 6); g.add(lt);
+  // the armor 118 on a stand
+  const st = new THREE.Group(); st.position.set(9, 0, -4); g.add(st); const ar = new THREE.MeshLambertMaterial({ color: INFC.armorColor, flatShading: true }); const tor = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.8, 0.8), ar); tor.position.y = 2.4; st.add(tor); const hd = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.9, 0.9), ar); hd.position.y = 3.8; st.add(hd); const vz = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.25, 0.05), new THREE.MeshBasicMaterial({ color: INFC.visorColor })); vz.position.set(0, 3.85, 0.46); st.add(vz); const pl = infPlate(); pl.position.set(0, 2.6, 0.41); pl.scale.setScalar(1.3); st.add(pl); inf.stand = st;
+  return g;
+}
+function infPlate() { const cv = document.createElement('canvas'); cv.width = 128; cv.height = 64; const c = cv.getContext('2d'); c.fillStyle = '#1e3a1c'; c.fillRect(0, 0, 128, 64); c.fillStyle = '#ffa01e'; c.font = 'bold 48px sans-serif'; c.textAlign = 'center'; c.fillText('118', 64, 50); return new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.31), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv) })); }
+function infWear(on) {
+  const M = jack.mats; if (on) { if (!inf.saved) inf.saved = [M.suit.color.getHex(), M.armor.color.getHex(), M.visor.color.getHex()]; M.suit.color.set('#2f6a2c'); M.armor.color.set(INFC.armorColor); M.visor.color.set(INFC.visorColor); if (!inf.plate) { inf.plate = infPlate(); inf.plate.position.set(0, 2.05, 0.335); jack.group.add(inf.plate); } inf.plate.visible = true; inf.suit = true; }
+  else { if (inf.saved) { M.suit.color.setHex(inf.saved[0]); M.armor.color.setHex(inf.saved[1]); M.visor.color.setHex(inf.saved[2]); } if (inf.plate) inf.plate.visible = false; inf.suit = false; }
+}
+function infNymus() { // NYMUS comes back, in Earth's sea
+  const ny = { g: new THREE.Group(), segs: [], head: new THREE.Group(), jaw: new THREE.Group() }, skin = new THREE.MeshLambertMaterial({ color: NYC.nymusColor, emissive: '#2a0a4a', flatShading: true }), glow = new THREE.MeshBasicMaterial({ color: NYC.glowColor });
+  scene.add(ny.g); for (let i = 0; i < NYC.segments; i++) { const r = 7 * (1 - i / NYC.segments * 0.75), s = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), skin); s.scale.z = 1.4; if (i % 3 === 0) { const fin = new THREE.Mesh(new THREE.ConeGeometry(r * 0.35, r * 1.4, 4), glow); fin.position.y = r * 0.95; s.add(fin); for (const sx of [-1, 1]) { const sp = new THREE.Mesh(new THREE.SphereGeometry(r * 0.22, 6, 4), glow); sp.position.set(sx * r * 0.9, r * 0.3, 0); s.add(sp); } } ny.g.add(s); ny.segs.push(s); }
+  const sk = new THREE.Mesh(new THREE.BoxGeometry(12, 7, 18), skin); sk.position.z = 9; ny.head.add(sk); for (const sx of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(1.4, 8, 6), glow); e.position.set(sx * 5, 3, 14); ny.head.add(e); }
+  ny.jaw.position.set(0, -3, 2); ny.head.add(ny.jaw); const lj = new THREE.Mesh(new THREE.BoxGeometry(11, 3, 17), skin); lj.position.set(0, -1.5, 8); ny.jaw.add(lj); const tg = new THREE.Mesh(new THREE.BoxGeometry(9, 0.4, 15), glow); tg.position.set(0, 0.2, 8); ny.jaw.add(tg);
+  for (let k = 0; k < 7; k++) { const t = new THREE.Mesh(new THREE.ConeGeometry(0.5, 2.2, 4), new THREE.MeshBasicMaterial({ color: '#f0e8ff' })); t.position.set(-4.5 + k * 1.5, -3.6, 17); t.rotation.x = Math.PI; ny.head.add(t); }
+  ny.g.add(ny.head); inf.ny = ny; const C = infSea(); inf.path = []; for (let i = 0; i < 400; i++) inf.path.push(new THREE.Vector3(C.x, WATER_Y - 30, C.z)); return ny;
+}
+function infSea() { return new THREE.Vector3(Math.cos(inf.a) * 760, WATER_Y, Math.sin(inf.a) * 760); }
+function infBeach() { const x = Math.cos(inf.a) * 630, z = Math.sin(inf.a) * 630; return new THREE.Vector3(x, heightAt(x, z), z); }
+function infMove(hp) { const ny = inf.ny, P = inf.path; P.unshift(hp.clone()); P.length = 400; ny.head.position.copy(hp); if (P[3] && P[3].distanceToSquared(hp) > 0.0001) ny.head.lookAt(hp.clone().add(hp.clone().sub(P[3]).normalize())); ny.segs.forEach((s, i) => { const p = P[Math.min(399, 4 + i * 4)]; s.position.copy(p); const q = P[Math.min(399, 6 + i * 4)]; if (q.distanceToSquared(p) > 0.001) s.lookAt(q); }); }
+function startInfinite() {
+  inf.stage = 1; const H = ssTown(); if (!inf.ship) inf.ship = infShip(); inf.ship.position.set(H.x - 80, 220, H.z + 40); inf.ship.rotation.y = 0.6; inf.ship.visible = true; if (!inf.room) inf.room = infRoom();
+  jack.inSpace = false; jack.pos.set(H.x - 20, heightAt(H.x - 20, H.z + 60) + 1, H.z + 60); jack.vel.set(0, 0, 0);
+  cine = { kind: 'inf1', t: 0, step: -1 }; setCine(true, 'A giant ship arrives over New Earth...');
+}
+function hitInf(b) { if (inf.stage !== 2 || !inf.ny) return false; const p = b.mesh.position, h = inf.ny.head.position; if (p.distanceTo(h) < 12) { boom(p.clone(), 3); inf.hp--; return true; } for (let i = 0; i < 12; i++) if (p.distanceTo(inf.ny.segs[i].position) < 7) { boom(p.clone(), 2); return true; } return false; }
+function updateInfinite(dt, time) {
+  if (ss.stage === 4 && inf.stage === 0 && inf.waitT < 0) inf.waitT = INFC.arrivesAfter;
+  if (inf.waitT > 0 && inf.stage === 0 && !cine) { inf.waitT -= dt; if (inf.waitT <= 0) startInfinite(); }
+  if (inf.ship && inf.ship.visible) inf.ship.position.y += Math.sin(time * 0.5) * dt * 2;
+  if (inf.stage === 2 && !cine && inf.ny) {
+    const C = infSea(), J = jack.pos, dJ = Math.hypot(J.x - C.x, J.z - C.z); let hp;
+    if (dJ < 220 && !jack.dead) { const tgt = new THREE.Vector3(J.x, J.y + 2, J.z), cur = inf.path[0].clone(); hp = cur.add(tgt.sub(cur).normalize().multiplyScalar(Math.min(cur.distanceTo(new THREE.Vector3(J.x, J.y + 2, J.z)), dt * 26))); if (Math.sin(time * 0.8) < -0.3) hp.lerp(new THREE.Vector3(C.x + Math.sin(time) * 50, WATER_Y + 8, C.z + Math.cos(time) * 50), dt * 2); }
+    else hp = new THREE.Vector3(C.x + Math.sin(time * 0.6) * 70, WATER_Y + 6 + Math.sin(time * 2) * 4, C.z + Math.cos(time * 0.6) * 70);
+    hp.y = Math.max(hp.y, WATER_Y + 2); infMove(hp); inf.ny.jaw.rotation.x = 0.3 + Math.sin(time * 3) * 0.2;
+    inf.cool -= dt; if (hp.distanceTo(new THREE.Vector3(J.x, J.y + 1, J.z)) < 9 && inf.cool <= 0 && !jack.dead) { inf.cool = 1.4; hurtJack(INFC.bite); roarShake = 1; toast('🐍 NYMUS bit Jack! Armor 118 took most of it.', 2); }
+    inf.roarT -= dt; if (inf.roarT <= 0 && dJ < 260) { inf.roarT = rand(8, 11); inf.frozenT = 1.6; inf.hold = J.clone(); playRoar(1); roarShake = 2; toast('🐍 Nymus ROARS... Jack can’t move!', 2); }
+    if (inf.frozenT > 0) { inf.frozenT -= dt; if (inf.hold) { J.x = inf.hold.x; J.z = inf.hold.z; } }
+    if (inf.hp <= 0) { cine = { kind: 'inf2', t: 0, step: -1 }; setCine(true, 'Nymus is HURT... and FURIOUS.'); }
+  }
+  if (!cine || !cine.kind.startsWith('inf')) return;
+  const T = (cine.t += dt), say = (at, txt) => { if (T >= at && cine.step < at) { cine.step = at; setCine(true, txt); return true; } return false; }; jack.vel.set(0, 0, 0);
+  if (cine.kind === 'inf1') { const S = inf.ship, R = inf.room, H = ssTown();
+    if (T < 3) { inf.cam.set(jack.pos.x + 30, jack.pos.y + 12, jack.pos.z + 60); inf.look.copy(S.position); } else if (T < 8) { inf.cam.copy(S.localToWorld(new THREE.Vector3(170, -10, 40))); inf.look.copy(S.localToWorld(new THREE.Vector3(0, 0, 30))); }
+    say(3, 'Its name is painted on the side: THE INFINITE.');
+    if (say(6, 'Jack goes aboard.')) { flash(400); }
+    if (T >= 8 && !inf.twin) { inf.twin = jack.group.clone(); inf.twin.visible = true; inf.twin.position.set(0, 0.6, 0); inf.twin.rotation.y = 0.5; R.add(inf.twin); jack.group.visible = false; }
+    if (T >= 8 && T < 24) { inf.cam.set(R.position.x + 10, R.position.y + 5, R.position.z + 14); inf.look.set(R.position.x + 1, R.position.y + 3, R.position.z); }
+    say(8.5, 'Inside the Infinite, Jack steps into a glowing chamber...');
+    if (T >= 11 && T < 16) { inf.tube.material.opacity = 0.25 + Math.abs(Math.sin(T * 6)) * 0.5; inf.twin.scale.setScalar(1 + Math.min(1, (T - 11) / 4) * (INFC.bigger - 1)); }
+    say(11, 'Jack gets BIGGER... and his BONES get STRONGER.');
+    if (say(16, 'Then they give him the IMPROVED TITANIUM ARMOR.')) { inf.tube.material.opacity = 0.2; }
+    if (T >= 16 && T < 24) { inf.cam.set(R.position.x + 6, R.position.y + 4, R.position.z + 7); inf.look.set(R.position.x + 6, R.position.y + 3, R.position.z - 3); }
+    if (say(19.5, 'Green... orange visor... and 118 on the front.')) { infWear(true); inf.stand.visible = false; if (inf.twin) { R.remove(inf.twin); inf.twin = jack.group.clone(); inf.twin.visible = true; inf.twin.position.set(6, 0.6, -2); inf.twin.rotation.y = Math.PI + 0.3; R.add(inf.twin); } flash(200); }
+    if (T >= 24) { inf.cam.set(H.x + 60, heightAt(H.x, H.z) + 40, H.z + 120); inf.look.copy(S.position); }
+    say(24, '📻 "Jack, your first mission: a GIANT SNAKE is in the sea, heading for NEW EARTH."');
+    say(28, 'It is NYMUS. It came back.');
+    if (T > 31.5) { cine = null; setCine(false); if (inf.twin) { inf.room.remove(inf.twin); inf.twin = null; } jack.group.visible = true; jack.group.scale.setScalar(INFC.bigger); const B = infBeach(); jack.pos.set(B.x, B.y + 1, B.z); jack.vel.set(0, 0, 0);
+      inf.stage = 2; if (!inf.ny) infNymus(); inf.ny.g.visible = true; inf.hp = INFC.nymusHits; inf.roarT = 6;
+      if (!seenDeep.has('bones')) { seenDeep.add('bones'); FACTS.push({ title: '🦴 Strong Bones', text: 'Your skeleton has <b>206 bones</b>. Bones are alive: they are always breaking down a tiny bit and rebuilding. Running, jumping and lifting make them <b>stronger</b>. In space there is no gravity pulling on astronauts, so their bones get weaker. That is why astronauts exercise about <b>2 hours every day</b> on the space station.' }); factsKnown = FACTS.length; }
+      toast('🐍 MISSION: stop NYMUS at the beach before it reaches New Earth! Armor 118 blocks 80% of damage. Watch out for its ROAR.', 9); }
+    return; }
+  if (cine.kind === 'inf2') { const ny = inf.ny, J = jack.pos;
+    inf.cam.set(J.x - Math.cos(inf.a) * 34, J.y + 22, J.z - Math.sin(inf.a) * 34); inf.look.set(J.x, J.y + 3, J.z);
+    if (T < 4) { const hp = inf.path[0].clone().lerp(new THREE.Vector3(J.x, J.y + 3, J.z), Math.min(1, dt * 2)); infMove(hp); ny.jaw.rotation.x = Math.min(0.9, T * 0.4); }
+    if (say(2, 'NYMUS lunges and GRABS Jack in its jaws!')) { playRoar(1.2); roarShake = 2.5; }
+    if (T >= 4 && T < 8) { ny.jaw.rotation.x = 0.1; roarShake = Math.max(roarShake, 1.2); if (Math.random() < dt * 12) { const sp = new THREE.Mesh(new THREE.BoxGeometry(rand(0.3, 0.8), rand(0.3, 0.8), 0.2), new THREE.MeshLambertMaterial({ color: INFC.armorColor })); sp.position.set(J.x + rand(-2, 2), J.y + rand(1, 4), J.z + rand(-2, 2)); scene.add(sp); boom(sp.position.clone(), 1.5); setTimeout(() => scene.remove(sp), 2500); } }
+    say(4, 'CRUNCH! The armor cracks... sparks fly...');
+    if (say(7.5, 'Jack&#39;s NEW SUIT is DESTROYED.'.replace(/&#39;/g, '’'))) { infWear(false); flash(300); }
+    if (T >= 8 && T < 14) { infMove(inf.path[0].clone().lerp(infSea().add(new THREE.Vector3(0, -40, 0)), Math.min(1, dt * 0.8))); }
+    say(9.5, 'Nymus drops Jack on the beach and dives back into the deep.');
+    say(13, 'Jack is OK. His bones are stronger now. But the 118 armor is gone...');
+    say(17, 'TO BE CONTINUED...');
+    if (T > 20) { cine = null; setCine(false); inf.stage = 4; inf.ny.g.visible = false; jack.samples += 60; toast('🐍 Nymus destroyed the 118 armor on its very first mission. Jack is bigger and stronger now, though. +60 samples. TO BE CONTINUED.', 10); }
+    return; }
+}
+
 // ---------------------------------------------------------------- THE TRIPODS WAKE UP (Patrick, Dec 14)
 const wk = { stage: 0, waitT: 0, tris: [], crawlers: [], caps: [], portal: null, px: -260, pz: 280, msgT: 0, hardin: null };
 function makeSharpTri() {
@@ -6871,6 +6966,8 @@ function hollowCamera() {
     const b = cine.p.b; camera.position.set(b.x + b.R + 50, SPACE_Y + 35, b.z + 50); camera.lookAt(b.x, SPACE_Y, b.z);
   } else if (cine.kind === 'rrwash') {
     camera.position.set(RPB.x + 150, SPACE_Y + 110, RPB.z + 150); camera.lookAt(RPB.x, SPACE_Y + 20, RPB.z);
+  } else if (cine.kind.startsWith('inf')) {
+    camera.position.copy(inf.cam); camera.lookAt(inf.look);
   } else if (cine.kind.startsWith('sso')) {
     camera.position.copy(ss.cam); camera.lookAt(ss.look);
   } else if (cine.kind.startsWith('nm')) {
@@ -8103,6 +8200,7 @@ function hurtJack(n, laser = false) {
   if (piloting) n *= MECH.armor * (techs.mech ? 0.5 : 1);
   if (riding) n *= 0.5;
   if (tis.have && !piloting && !riding) n *= laser ? TI.laserArmor : TI.armor;
+  if (inf.suit && !piloting && !riding) n *= INFC.armor;
   jack.health -= n; jack.hurtFlash = 0.25;
   if (jack.health <= 0) {
     jack.dead = true; jack.health = 0;
@@ -8161,6 +8259,7 @@ function updateBolts(dt) {
     if (!hit) hit = hitRG(b);
     if (!hit) hit = hitNM(b);
     if (!hit) hit = hitSS(b);
+    if (!hit) hit = hitInf(b);
     if (!hit) hit = hitCooper(b);
     if (!hit) for (const t of tripods) if (!t.dead && b.mesh.position.distanceTo(t.headPos) < 7) { hit = true; damageTripod(t, b.dmg); }
     if (!hit) for (const c of crawlers) if (!c.dead && b.mesh.position.distanceTo(tmp.set(c.pos.x, c.pos.y + c.h * 0.5, c.pos.z)) < c.r + 1) { hit = true; damageCrawler(c, b.dmg); break; }
@@ -8262,6 +8361,7 @@ function updateHUD() {
     radar.fillStyle = c; radar.beginPath(); radar.arc(R - px, R - pz, s, 0, 7); radar.fill();
   };
   if (ds.stage === 2 && !jack.inSpace) for (const t of ds.tris) if (!t.fired) dot(t.pos.x, t.pos.z, '#5aff5a', 7);
+  if (inf.stage === 2 && inf.ny) dot(inf.ny.head.position.x, inf.ny.head.position.z, '#c06aff', 9);
   if (ss.stage === 2) { for (const f of ss.foes) if (!f.dead) dot(f.pos.x, f.pos.z, '#ff3a3a', 4); for (const c of ss.caps) if (!c.landed) dot(c.x, c.z, '#ff9a3a', 6); if (!ss.haveCannon && ss.cannon) dot(ss.cannon.position.x, ss.cannon.position.z, '#5af0ff', 7); }
   if (nm.stage === 3 && nm.ship) for (const gn of nm.ship.guns) if (!gn.dead) { const w = gn.t.getWorldPosition(new THREE.Vector3()); dot(w.x, w.z, '#ff3a3a', 5); }
   if (nm.stage === 4 && nm.evil) dot(nm.evil.g.position.x, nm.evil.g.position.z, '#ff7a1a', 9);
@@ -8370,7 +8470,7 @@ function loop() {
     updateRaid(dt, time);
     updateShots(dt);
     updateSpace(dt, time);
-    updateWeather(dt, time); updateTitanium(dt); update47(dt); update47Cine(dt); updateBabyUnkhon(dt, time); updatePG(dt, time); updateUtra(dt, time); updateEvilStar(dt, time); updateWaking(dt, time); updateNewWorld(dt, time); updateTripodPrison(dt, time); updateMartianRescue(dt, time); updatePhobos(dt, time); updatePandora(dt, time); updateScattered(dt, time); updateJM(dt, time); updateBlackHole(dt, time); updateDoomsday(dt, time); updateIronTide(dt, time); updateBigRip(dt, time); updateRedReturns(dt, time); updateNextRip(dt, time); updateRing(dt, time); updateNymus(dt, time); updateShootingStar(dt, time); updateAtmosphere(dt, time);
+    updateWeather(dt, time); updateTitanium(dt); update47(dt); update47Cine(dt); updateBabyUnkhon(dt, time); updatePG(dt, time); updateUtra(dt, time); updateEvilStar(dt, time); updateWaking(dt, time); updateNewWorld(dt, time); updateTripodPrison(dt, time); updateMartianRescue(dt, time); updatePhobos(dt, time); updatePandora(dt, time); updateScattered(dt, time); updateJM(dt, time); updateBlackHole(dt, time); updateDoomsday(dt, time); updateIronTide(dt, time); updateBigRip(dt, time); updateRedReturns(dt, time); updateNextRip(dt, time); updateRing(dt, time); updateNymus(dt, time); updateShootingStar(dt, time); updateInfinite(dt, time); updateAtmosphere(dt, time);
     updateMegaMission(dt, time);
     updateHive(dt, time);
     updateCooper(dt, time);
@@ -8398,6 +8498,7 @@ function startCreative() {
 }
 // call any creature to come right next to Jack
 const SUMMONS = [
+  ['🚀 THE INFINITE + armor 118 (Nymus returns)', () => null, () => startInfinite()],
   ['⭐ SHOOTING STAR OPS (the ring spins out of control)', () => null, () => startShootingStar()],
   ['🐍 NYMUS + the SS MANILA (the ring&#39;s ocean)'.replace(/&#39;/g, '’'), () => null, () => startNymus()],
   ['💍 POD 0.3 lands on THE RING (Stalkers + Nastzilla)', () => null, () => startRing()],
@@ -8503,7 +8604,7 @@ function saveGame() {
       babyEaten: baby.eaten, babyTamed: baby.tamed, soldiers: soldiers.length, armyMode, tamedTitans: titans.filter(t => t.tamed).length, aquarium: [...aquarium.caught],
       survivors: survivors.map(sv => sv.state === 'home' || sv.state === 'island' ? sv.state : 'hiding'),
       facts: FACTS.slice(0, factsKnown).map(f => [f.title, f.text]),
-      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, cooper: cp.stage, titanium: [tis.have, tis.book], k47: [...k47.found], babyUnkhon: bu.stage === 3, p4547g: pg.stage === 3, utra: ut.stage === 3, jackBack: es.stage === 3, waking: wk.stage === 3, newWorld: nw.stage === 3, tripodPrison: tp.stage === 3, phobos: ph.stage === 3, pandora: pa.stage === 3, scattered: sc.stage >= 2 ? sc.stage : 0, jamesMc: jm.stage === 3, blackHole: bh.stage === 4, doomsday: ds.stage === 4, ironTide: it.stage === 4, bigRip: br.stage === 4, nextRip: nr.stage === 4, ring: rg.stage === 4, nymus: nm.stage === 5, shootingStar: ss.stage === 4, redReturns: rr.stage === 4 ? [...rr.drained] : 0, martianRescue: [mr.stage >= 2 ? Math.max(2, mr.stage) : 0, mr.own], venture: vs.stage === 3, hiveDone: hive.state === 'done', fireMech: fm.stage, mega: [mm.stage, [...mm.have]], myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
+      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, cooper: cp.stage, titanium: [tis.have, tis.book], k47: [...k47.found], babyUnkhon: bu.stage === 3, p4547g: pg.stage === 3, utra: ut.stage === 3, jackBack: es.stage === 3, waking: wk.stage === 3, newWorld: nw.stage === 3, tripodPrison: tp.stage === 3, phobos: ph.stage === 3, pandora: pa.stage === 3, scattered: sc.stage >= 2 ? sc.stage : 0, jamesMc: jm.stage === 3, blackHole: bh.stage === 4, doomsday: ds.stage === 4, ironTide: it.stage === 4, bigRip: br.stage === 4, nextRip: nr.stage === 4, ring: rg.stage === 4, nymus: nm.stage === 5, shootingStar: ss.stage === 4, infinite: inf.stage === 4, redReturns: rr.stage === 4 ? [...rr.drained] : 0, martianRescue: [mr.stage >= 2 ? Math.max(2, mr.stage) : 0, mr.own], venture: vs.stage === 3, hiveDone: hive.state === 'done', fireMech: fm.stage, mega: [mm.stage, [...mm.have]], myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (e) { /* saving isn't allowed here; the game still works */ }
@@ -8551,6 +8652,7 @@ function applySave(d) {
   if (d.ring) rg.stage = 4;
   if (d.nymus) nm.stage = 5;
   if (d.shootingStar) { ss.stage = 4; ss.spin = 0.6; }
+  if (d.infinite) { inf.stage = 4; jack.group.scale.setScalar(INFC.bigger); }
   if (d.redReturns) { rr.stage = 4; d.redReturns.forEach(id => rr.drained.add(id)); }
   if (d.tripodPrison) tp.stage = 3;
   if (d.phobos) { ph.stage = 3; phDestroyBody(); }
