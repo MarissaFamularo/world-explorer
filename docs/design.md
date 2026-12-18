@@ -417,5 +417,6 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - Giant worm under the sand, stone plates on its back, round mouth that opens in three parts with rings of teeth.
 - No eyes: it FEELS footsteps (footsteps meter). Sneak or walk slowly to stay quiet.
 - To fight: make noise, run to one of the 5 BIG ROCKS; it crashes into the rock and is stunned for 7 s. Shoot its mouth (24 hits).
+- If it bursts up right under Jack it SWALLOWS him (dark inside), Jack blasts out, it spits him back out (Claude picked, Patrick said "Random"). Worm loses 3 HP.
 - Win: it dives deep and leaves; +40 samples; journal page "Feeling Footsteps".
 - Saved for later: Patrick's MACHINE STALKER (part robot, part Stalker, shoots lava, heals Stalkers; Jack pilots 7278). Spikes pin Jack instead of going through him.

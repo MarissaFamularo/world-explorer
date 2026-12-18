@@ -6339,7 +6339,7 @@ function updateSandworm(dt, time) {
       const L = sw.lunge, u = Math.min(1, sw.t / 1.8), along = L.hitRock ? Math.min(u * 26, Math.hypot(L.hitRock.position.x - L.from.x, L.hitRock.position.z - L.from.z) - 7) : u * 30;
       const px = L.from.x + L.dir.x * along, pz = L.from.z + L.dir.z * along, g = heightAt(px, pz), y = g - 14 + Math.sin(Math.min(u, L.hitRock ? 0.5 : 1) * Math.PI) * 40;
       sw.mound.visible = false; swMove(new THREE.Vector3(px, y, pz), new THREE.Vector3(L.dir.x, Math.cos(u * Math.PI) * 1.5, L.dir.z)); swOpen(Math.min(1, sw.t * 2));
-      if (!L.bit && !L.hitRock && Math.hypot(J.x - px, J.z - pz) < 7 && Math.abs(J.y - y) < 10) { L.bit = true; hurtJack(SWC.bite); jack.vel.y = 14; toast('🪱 The SANDWORM burst up under you! Stand by a BIG ROCK so it crashes into it.', 3); }
+      if (!L.bit && !L.hitRock && Math.hypot(J.x - px, J.z - pz) < 7 && Math.abs(J.y - y) < 10) { L.bit = true; sw.state = 'under'; sw.t = 0; cine = { kind: 'sweat', t: 0, step: -1 }; setCine(true, 'GULP!'); }
       if (L.hitRock && u >= 0.5) { sw.state = 'stun'; sw.t = 0; roarShake = 2; swPuff(sw.head.position.clone(), 24); flash(120); toast('🪨 CRASH! The sandworm hit the rock and is STUNNED! Shoot its MOUTH!', 3); }
       else if (u >= 1) { sw.state = 'under'; sw.t = 0; }
     } else if (sw.state === 'stun') {
@@ -6361,6 +6361,14 @@ function updateSandworm(dt, time) {
     if (T > 11) { cine = null; setCine(false); sw.stage = 2; sw.state = 'under'; sw.hp = SWC.hits; sw.vib = 0;
       if (!seenDeep.has('vibes')) { seenDeep.add('vibes'); FACTS.push({ title: '🪱 Feeling Footsteps', text: 'Some animals feel the ground instead of looking. A <b>sand cat</b> and many snakes can sense tiny <b>vibrations</b> in the sand. Footsteps send little waves through the ground, the same kind of waves (much smaller) that scientists measure in an <b>earthquake</b> with a <b>seismometer</b>.' }); factsKnown = FACTS.length; }
       toast('🪱 THE SANDWORM feels footsteps. Walk slowly or sneak (C) to stay quiet. To fight: make noise, run to a BIG ROCK, and it will crash into the rock. Then shoot its MOUTH!', 10); }
+    return; }
+  if (cine.kind === 'sweat') { const L = sw.lunge, g = heightAt(J.x, J.z);
+    sw.cam.set(J.x - L.dir.z * 70, g + 32, J.z + L.dir.x * 70); sw.look.set(J.x, g + 6, J.z);
+    if (say(0, 'GULP! The SANDWORM swallowed Jack!')) { fader.style.background = '#3a1208'; fader.style.opacity = 1; jack.group.visible = false; playRoar(0.9); }
+    if (say(1.6, 'It is dark and squishy in here... Jack BLASTS his way out!')) { roarShake = 2; }
+    if (T > 1.6 && T < 3.4 && Math.random() < dt * 5) { roarShake = Math.max(roarShake, 1); }
+    if (say(3.4, 'PTOOEY! It spits Jack back out. It has a tummy ache.')) { fader.style.opacity = 0; setTimeout(() => { fader.style.background = '#e8c8ff'; }, 900); swMove(new THREE.Vector3(J.x, g + 8, J.z), new THREE.Vector3(L.dir.x, 0.3, L.dir.z)); swOpen(1); J.x += L.dir.x * 18; J.z += L.dir.z * 18; J.y = heightAt(J.x, J.z) + 1; jack.group.visible = true; swPuff(new THREE.Vector3(J.x, J.y + 2, J.z), 14); sw.hp = Math.max(1, sw.hp - 3); }
+    if (T > 6) { cine = null; setCine(false); hurtJack(SWC.bite); toast('🪱 The sandworm ATE you and spat you out! Stand by a BIG ROCK so it crashes into the rock instead.', 4); }
     return; }
   if (cine.kind === 'swwin') { const h = sw.head.position;
     const A = sw.camAt; sw.cam.set(A.x + 55, A.y + 26, A.z + 55); sw.look.set(A.x, A.y - 4, A.z);
