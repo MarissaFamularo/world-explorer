@@ -431,3 +431,10 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - FREE KONNIES: Patrick's own coiled astronaut snakes from his Konnie Space Program; one joins and follows Jack.
 - Dec 1 to 25: the whole map is snowy, snow falls, and Christmas lights circle New Earth (Patrick).
 - Fishing boat gift: needs a fishing game first (backlog).
+
+## THE WINTER OBBY (Patrick, Dec 18; obstacles Claude's, "custom")
+- Frozen Land, blue WINTER OBBY sign: E to start. Floating course, no jump pack, falling = back to last checkpoint.
+- Obstacles: ice stepping stones, moving ice platforms, spinning candy-cane sweeper, snowball bridge, cracking ice blocks, present staircase, gold FINISH.
+- Prize (Patrick): your own FRIGATE warship. Flies in space, made to conquer enemy planets, one shot destroys a tripod, "but don't use it now, it's Winterfest".
+- Ending: Jack gives presents to his friends (Cooper a helmet, 7278 a winter paint job, his Konnie a tiny rocket); frigate flies to space by the station.
+- Next (Patrick): command the fleet from the frigate.

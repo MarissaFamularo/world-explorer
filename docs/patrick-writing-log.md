@@ -262,3 +262,7 @@ Detail: "Go on a mission and then his new suit gets destroyed"
 **2026-12-18, daily gifts:** "And now the game has gifts. Every day before Christmas, the game will give out something for free. Once it hits the 25th, it stops." / "Well the mega mech 1000000000000000000000000000000000000 ore and boats  🛥️ to catch fish" / "And koonies fro. Koonie space programs by game" / "No by old old game" / "Before kbs"
 
 **2026-12-18, snow:** "And from December 1st to 25th, the entire map will be Christmas themed. Covered in snow. Lights everywhere. Well, not everywhere, like around the town."
+
+**2026-12-18, winter obby:** "Text the winter obby" / "Random and the prize is your own friget" / "Warship" / "Fly in space and command  the fleet"
+
+**2026-12-18, winter obby final description:** "I went to hobby with custom obstacles. And the prize is one of your own friggin' warships. Made to conquer enemy planet. You can destroy a tripod in one shot, but don't use it now. It's Winterfest. What are you gonna give to one of your friends? What are you gonna give to"

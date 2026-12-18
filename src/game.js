@@ -3,7 +3,7 @@
 // researches them back at camp, and builds better tech.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRIPOD_PRISON as TPR, MARTIAN_RESCUE as MRS, PHOBOS as PHO, PANDORA as PAN, SCATTERED as SC7, JAMES_McCULLEN as JMC, ATMOSPHERES as ATMO, ATMO_TITANS as ATT, BLACK_HOLE as BHC, DOOMSDAY as DSC, IRON_TIDE as ITC, BIG_RIP as BRC, RED_RETURNS as RRC, NEXT_RIP as NRC, RING as RGC, NYMUS as NYC, SHOOTING_STAR as SSC, INFINITE as INFC, SANDWORM as SWC, CHRISTMAS as XMC, TRI_ZONES as TZ, FIRE_MECHS as FM, WEATHER as WX, WALKING_HIVE as WH, COOPER as CP, VENTURE as VS, TITANIUM as TI, BABY_UNKHON as BU, PLANET_4547G as PG, UTRA as UT, EVIL_STARZILLA as ES, WAKING as WK } from './patrick.js';
+import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRIPOD_PRISON as TPR, MARTIAN_RESCUE as MRS, PHOBOS as PHO, PANDORA as PAN, SCATTERED as SC7, JAMES_McCULLEN as JMC, ATMOSPHERES as ATMO, ATMO_TITANS as ATT, BLACK_HOLE as BHC, DOOMSDAY as DSC, IRON_TIDE as ITC, BIG_RIP as BRC, RED_RETURNS as RRC, NEXT_RIP as NRC, RING as RGC, NYMUS as NYC, SHOOTING_STAR as SSC, INFINITE as INFC, SANDWORM as SWC, CHRISTMAS as XMC, WINTER_OBBY as OBC, TRI_ZONES as TZ, FIRE_MECHS as FM, WEATHER as WX, WALKING_HIVE as WH, COOPER as CP, VENTURE as VS, TITANIUM as TI, BABY_UNKHON as BU, PLANET_4547G as PG, UTRA as UT, EVIL_STARZILLA as ES, WAKING as WK } from './patrick.js';
 
 // ---------------------------------------------------------------- setup
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -6544,6 +6544,93 @@ function updateChristmas(dt, time) {
     return; }
 }
 
+// ---------------------------------------------------------------- THE WINTER OBBY (Patrick, Dec 18)
+const ob = { built: false, active: false, won: false, plats: [], cp: null, start: null, B: 0, sweep: null, balls: [], ballT: 0, frigate: null, finish: null, told: false, sign: null, cam: new THREE.Vector3(), look: new THREE.Vector3() };
+function obSpot() { if (ob.start) return ob.start; let best = null; for (let k = 0; k < 80; k++) { const s = spotIn('ice'); let ok = true; for (let x = -10; x <= 130; x += 20) if (biomeAt(s[0] + x, s[1]) !== 'ice') { ok = false; break; } if (ok) { best = s; break; } if (!best) best = s; } ob.start = new THREE.Vector3(best[0], heightAt(best[0], best[1]), best[1]); return ob.start; }
+function obBuild() {
+  ob.built = true; const S = obSpot(); let mx = -1e9; for (let x = 0; x <= 130; x += 4) for (let z = -10; z <= 10; z += 5) mx = Math.max(mx, heightAt(S.x + x, S.z + z)); ob.B = mx + OBC.height; const B = ob.B;
+  const ice = new THREE.MeshLambertMaterial({ color: '#bfe8ff', flatShading: true }), snowM = new THREE.MeshLambertMaterial({ color: '#ffffff', flatShading: true }), red = new THREE.MeshLambertMaterial({ color: '#d0202a' }), gold = new THREE.MeshLambertMaterial({ color: '#ffd24a' });
+  const P = (x, z, w, d, kind = 'still', mat = snowM, extra = {}) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 1, d), kind === 'melt' ? new THREE.MeshLambertMaterial({ color: '#9ad8ff', transparent: true, opacity: 0.9 }) : mat); const p = { m, x: S.x + x, z: S.z + z, w, d, top: B, kind, ox: S.x + x, oz: S.z + z, t: 0, ...extra }; m.position.set(p.x, B - 0.5, p.z); scene.add(m); ob.plats.push(p); return p; };
+  ob.first = P(0, 0, 6, 6); ob.cps = [ob.first];
+  // 1. ice stepping stones
+  for (let i = 1; i <= 5; i++) P(i * 5.5, (i % 2 ? 1.5 : -1.5), 2.6, 2.6, 'still', ice);
+  ob.cps.push(P(33, 0, 5, 5, 'still', snowM)); // checkpoint
+  // 2. moving platforms
+  P(40, 0, 3.5, 3.5, 'move', ice, { amp: 5, sp: 0.9, ph: 0 }); P(46.5, 0, 3.5, 3.5, 'move', ice, { amp: 5, sp: 0.9, ph: Math.PI });
+  // 3. spinning candy cane sweeper
+  const sp = P(55, 0, 9, 9, 'still', snowM); ob.sweep = { p: sp, a: 0, g: new THREE.Group() }; ob.sweep.g.position.set(sp.x, B + 1, sp.z); scene.add(ob.sweep.g);
+  for (let k = 0; k < 9; k++) { const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.9, 8), k % 2 ? red : snowM); seg.rotation.z = Math.PI / 2; seg.position.x = -4 + k * 0.9 + 0.45; ob.sweep.g.add(seg); } const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 1.4, 10), red); ob.sweep.g.add(hub);
+  ob.cps.push(P(63, 0, 4, 4, 'still', snowM));
+  // 4. snowball bridge
+  ob.bridge = P(73, 0, 14, 3, 'still', ice);
+  ob.cps.push(P(84, 0, 4, 4, 'still', snowM));
+  // 5. cracking ice blocks
+  for (let i = 0; i < 5; i++) P(89 + i * 3.6, (i % 2 ? 1 : -1), 2.6, 2.6, 'melt');
+  ob.cps.push(P(108, 0, 4, 4, 'still', snowM));
+  // 6. present staircase to the finish
+  for (let i = 0; i < 4; i++) { const p = P(112 + i * 3.4, 0, 2.8, 2.8, 'still', [red, gold, new THREE.MeshLambertMaterial({ color: '#2a8a3a' })][i % 3]); p.top = B + (i + 1) * 1.6; p.m.position.y = p.top - 0.5; p.m.scale.y = 1; }
+  ob.finish = P(128, 0, 7, 7, 'still', gold); ob.finish.top = B + 7.4; ob.finish.m.position.y = ob.finish.top - 0.5;
+  const flag = new THREE.Mesh(new THREE.BoxGeometry(0.2, 5, 0.2), new THREE.MeshLambertMaterial({ color: '#444' })); flag.position.set(ob.finish.x + 2.5, ob.finish.top + 2.5, ob.finish.z); scene.add(flag); const fl = xmSign('FINISH', 3.6, '#2a8a3a'); fl.position.set(ob.finish.x + 2.5, ob.finish.top + 4.3, ob.finish.z + 1.9); fl.rotation.y = Math.PI / 2; scene.add(fl);
+  // start sign on the ground
+  const sg = xmSign('WINTER OBBY', 7, '#3a6ac8'); sg.position.set(S.x - 6, S.y + 4, S.z + 6); scene.add(sg); const pole = new THREE.Mesh(new THREE.BoxGeometry(0.3, 4, 0.3), new THREE.MeshLambertMaterial({ color: '#5a4030' })); pole.position.set(S.x - 6, S.y + 2, S.z + 6); scene.add(pole); ob.signPos = new THREE.Vector3(S.x - 6, S.y, S.z + 6);
+  ob.cp = ob.first;
+}
+function obFloor(x, z, y) { if (!ob.built) return -1e9; let g = -1e9; for (const p of ob.plats) { if (!p.m.visible) continue; if (Math.abs(x - p.x) < p.w / 2 + 0.3 && Math.abs(z - p.z) < p.d / 2 + 0.3 && y >= p.top - 1.2 && p.top > g) { g = p.top; ob.on = p; } } return g; }
+function obRespawn(msg) { const c = ob.cp; jack.pos.set(c.x, c.top + 1, c.z); jack.vel.set(0, 0, 0); if (msg) toast(msg, 2); }
+function nearObSign() { return ob.built && !ob.active && !cine && !jack.inSpace && Math.hypot(jack.pos.x - ob.signPos.x, jack.pos.z - ob.signPos.z) < 7; }
+function obEnter() { ob.active = true; ob.cp = ob.first; obRespawn(); toast('❄️ WINTER OBBY! Jump from block to block. No jump pack here. Fall and you go back to the last checkpoint.', 7); }
+function makeFrigate() { // Patrick's FRIGATE: original look, long gray-white warship with a big front cannon and blue engines
+  const g = new THREE.Group(), m = new THREE.MeshLambertMaterial({ color: OBC.frigateColor, flatShading: true }), d = new THREE.MeshLambertMaterial({ color: '#3a4250', flatShading: true }), gl = new THREE.MeshBasicMaterial({ color: OBC.frigateGlow });
+  const B = (w, h, l, mm, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), mm); o.position.set(x, y, z); g.add(o); return o; };
+  B(10, 5, 60, m, 0, 0, 0); B(7, 3, 46, d, 0, -3.5, -4); const nose = new THREE.Mesh(new THREE.ConeGeometry(6, 16, 4), m); nose.rotation.x = Math.PI / 2; nose.rotation.y = Math.PI / 4; nose.position.z = 38; g.add(nose);
+  B(5, 6, 10, m, 0, 5, -12); B(4.6, 1, 0.3, gl, 0, 7, -6.9); for (const sx of [-1, 1]) { B(12, 1.2, 18, m, sx * 10, -1, -14); B(0.3, 1, 14, gl, sx * 5.2, 1, 4); }
+  const gun = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 1, 18, 10), d); gun.rotation.x = Math.PI / 2; gun.position.set(0, 3.6, 22); g.add(gun); const tip = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), gl); tip.position.set(0, 3.6, 31); g.add(tip);
+  for (const sx of [-3.5, 3.5]) { const e = new THREE.Mesh(new THREE.CylinderGeometry(2, 2.4, 4, 10), d); e.rotation.x = Math.PI / 2; e.position.set(sx, 0, -31); g.add(e); const f = new THREE.Mesh(new THREE.ConeGeometry(1.8, 7, 10), gl); f.rotation.x = -Math.PI / 2; f.position.set(sx, 0, -36); g.add(f); }
+  scene.add(g); return g;
+}
+function updateObby(dt, time) {
+  const onE = !jack.inSpace && !jack.inSea;
+  if (!ob.built && onE && biomeAt(jack.pos.x, jack.pos.z) === 'ice') { const S = obSpot(); if (Math.hypot(jack.pos.x - S.x, jack.pos.z - S.z) < 300) obBuild(); }
+  if (!ob.built) return;
+  if (!ob.told && !ob.won && Math.hypot(jack.pos.x - ob.signPos.x, jack.pos.z - ob.signPos.z) < 60) { ob.told = true; toast('❄️ The WINTER OBBY is here! Press E (✋) at the blue sign to start. The prize: your own FRIGATE warship.', 7); }
+  // moving platforms, sweeper, cracking ice, snowballs
+  for (const p of ob.plats) { if (p.kind === 'move') { const nz = p.oz + Math.sin(time * p.sp + p.ph) * p.amp; if (ob.active && ob.on === p && Math.abs(jack.pos.y - p.top) < 0.3) jack.pos.z += nz - p.z; p.z = nz; p.m.position.z = nz; }
+    if (p.kind === 'melt') { if (p.gone > 0) { p.gone -= dt; if (p.gone <= 0) { p.m.visible = true; p.t = 0; p.m.material.opacity = 0.9; } } else if (ob.active && ob.on === p && Math.abs(jack.pos.y - p.top) < 0.3 && Math.abs(jack.pos.x - p.x) < p.w / 2 + 0.3 && Math.abs(jack.pos.z - p.z) < p.d / 2 + 0.3) { p.t += dt; p.m.material.opacity = 0.9 - p.t / OBC.meltTime * 0.6; p.m.position.x = p.x + Math.sin(time * 60) * 0.06; if (p.t > OBC.meltTime) { p.m.visible = false; p.gone = 2.5; } } } }
+  const sw2 = ob.sweep; sw2.a += dt * OBC.sweeperSpeed; sw2.g.rotation.y = sw2.a;
+  if (ob.active && !cine) { const rx = jack.pos.x - sw2.p.x, rz = jack.pos.z - sw2.p.z, dx = Math.cos(-sw2.a), dz = Math.sin(-sw2.a), along = rx * dx + rz * dz, side = -rx * dz + rz * dx; if (Math.abs(jack.pos.y - (sw2.p.top + 0.5)) < 1.5 && Math.abs(along) < 4.2 && Math.abs(side) < 0.8) { jack.pos.x += -dz * Math.sign(side || 1) * 5 + rx * 0.4; jack.pos.z += dx * Math.sign(side || 1) * 5 + rz * 0.4; jack.vel.y = 6; toast('🍬 WHACK! The candy cane got you!', 1.5); } }
+  ob.ballT -= dt; if (ob.active && ob.ballT <= 0) { ob.ballT = OBC.snowballEvery; const br = ob.bridge, m = new THREE.Mesh(new THREE.SphereGeometry(0.9, 10, 8), new THREE.MeshLambertMaterial({ color: '#ffffff' })); const bx = br.x + rand(-6, 6); m.position.set(bx, br.top + 0.9, br.z - 8); scene.add(m); ob.balls.push({ m, life: 0 }); }
+  for (let i = ob.balls.length - 1; i >= 0; i--) { const b = ob.balls[i]; b.life += dt; b.m.position.z += dt * 9; b.m.rotation.x += dt * 10; if (b.life > 1.2 && b.life < 2.0) b.m.position.y = ob.bridge.top + 0.9; else if (b.life >= 2.0) b.m.position.y -= dt * 20; if (ob.active && b.m.position.distanceTo(new THREE.Vector3(jack.pos.x, jack.pos.y + 0.9, jack.pos.z)) < 1.8) { jack.pos.z += 4; jack.vel.y = 5; toast('☃️ SPLAT! Dodge the rolling snowballs!', 1.5); } if (b.life > 4) { scene.remove(b.m); ob.balls.splice(i, 1); } }
+  if (ob.active && !cine) {
+    jack.fuel = 0; // no jump pack in the obby
+    for (const c of ob.cps) if (c !== ob.cp && Math.abs(jack.pos.x - c.x) < c.w / 2 && Math.abs(jack.pos.z - c.z) < c.d / 2 && Math.abs(jack.pos.y - c.top) < 0.5 && ob.cps.indexOf(c) > ob.cps.indexOf(ob.cp)) { ob.cp = c; toast('🚩 CHECKPOINT!', 1.5); }
+    if (jack.pos.y < ob.B - 6) obRespawn('❄️ You fell! Back to the checkpoint.');
+    const f = ob.finish; if (Math.abs(jack.pos.x - f.x) < f.w / 2 && Math.abs(jack.pos.z - f.z) < f.d / 2 && Math.abs(jack.pos.y - f.top) < 0.6) { ob.active = false; cine = { kind: 'obwin', t: 0, step: -1 }; setCine(true, 'YOU BEAT THE WINTER OBBY!'); }
+    if (Math.hypot(jack.pos.x - ob.start.x - 64, jack.pos.z - ob.start.z) > 120) { ob.active = false; }
+  }
+  if (ob.frigate && !cine && ob.won) { ob.frigate.position.y += Math.sin(time * 0.6) * dt * 0.8; }
+  if (!cine || !cine.kind.startsWith('ob')) return;
+  const T = (cine.t += dt), say = (at, txt) => { if (T >= at && cine.step < at) { cine.step = at; setCine(true, txt); return true; } return false; }, J = jack.pos; jack.vel.set(0, 0, 0);
+  if (cine.kind === 'obwin') { const f = ob.finish;
+    if (T < 0.1) { J.set(f.x, f.top, f.z); for (let i = 0; i < 3; i++) xmFirework(new THREE.Vector3(f.x + rand(-10, 10), f.top + 20 + i * 5, f.z + rand(-10, 10))); }
+    if (!ob.frigate) { ob.frigate = makeFrigate(); ob.frigate.position.set(f.x - 220, f.top + 60, f.z); ob.frigate.rotation.y = Math.PI / 2; }
+    const F = ob.frigate;
+    if (T < 9) { F.position.x += (f.x - 40 - F.position.x) * Math.min(1, dt * 0.6); F.position.y += (f.top + 30 - F.position.y) * Math.min(1, dt * 0.6); xm.cam.set(f.x + 30, f.top + 12, f.z + 75); xm.look.set(F.position.x, F.position.y, F.position.z); ob.cam.copy(xm.cam); ob.look.copy(xm.look); }
+    say(2, 'The prize flies in...');
+    say(4.5, 'YOUR OWN FRIGATE! A warship made to conquer enemy planets.');
+    if (say(8, 'Its big cannon can destroy a tripod in ONE shot...')) { const tip = F.localToWorld(new THREE.Vector3(0, 3.6, 31)); flash(80); xmFirework(tip.clone().add(new THREE.Vector3(0, 10, 0))); }
+    say(11, '...but not now. It is WINTERFEST.');
+    if (T >= 9 && T < 14) { ob.cam.set(f.x + 10, f.top + 8, f.z + 60); ob.look.set(F.position.x, F.position.y, F.position.z); }
+    // presents for friends
+    if (say(14, 'What does Jack give his friends?')) { ob.gifts = []; const names = [['COOPER', '#c8102e'], ['7278', '#2a8a3a'], ['KONNIE', '#3a6ac8']]; names.forEach(([n, c], i) => { const gb = new THREE.Group(); const bx = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.4, 1.4), new THREE.MeshLambertMaterial({ color: c })); gb.add(bx); const tag = xmSign(n, 2.4, '#222'); tag.position.y = 1.4; gb.add(tag); gb.position.set(f.x - 2 + i * 2, f.top + 0.7, f.z + 2); scene.add(gb); ob.gifts.push(gb); }); }
+    if (T >= 14) { ob.cam.set(f.x + 2, f.top + 4, f.z + 9); ob.look.set(f.x, f.top + 1, f.z + 2); }
+    say(15.5, 'Cooper gets a new helmet. 7278 gets a shiny winter paint job.');
+    say(19, 'And his Konnie gets a tiny rocket of its own.');
+    if (say(22.5, 'Then the frigate flies up to join the fleet in space.')) { ob.gifts && ob.gifts.forEach(g => scene.remove(g)); }
+    if (T >= 22.5) { F.position.y += dt * 60; ob.cam.set(f.x + 30, f.top + 10, f.z + 30); ob.look.copy(F.position); }
+    if (T > 27) { cine = null; setCine(false); ob.won = true; F.position.set(60, SPACE_Y + 70, -80); F.rotation.y = 0.8; jack.samples += 50; toast('🚀 You won YOUR OWN FRIGATE! It waits in space by the station. +50 samples. Merry Winterfest!', 9); }
+    return; }
+}
+
 // ---------------------------------------------------------------- THE TRIPODS WAKE UP (Patrick, Dec 14)
 const wk = { stage: 0, waitT: 0, tris: [], crawlers: [], caps: [], portal: null, px: -260, pz: 280, msgT: 0, hardin: null };
 function makeSharpTri() {
@@ -7221,6 +7308,8 @@ function hollowCamera() {
     const b = cine.p.b; camera.position.set(b.x + b.R + 50, SPACE_Y + 35, b.z + 50); camera.lookAt(b.x, SPACE_Y, b.z);
   } else if (cine.kind === 'rrwash') {
     camera.position.set(RPB.x + 150, SPACE_Y + 110, RPB.z + 150); camera.lookAt(RPB.x, SPACE_Y + 20, RPB.z);
+  } else if (cine.kind.startsWith('ob')) {
+    camera.position.copy(ob.cam); camera.lookAt(ob.look);
   } else if (cine.kind.startsWith('xm')) {
     camera.position.copy(xm.cam); camera.lookAt(xm.look);
   } else if (cine.kind.startsWith('sw')) {
@@ -8107,6 +8196,7 @@ function action() {
   if (nearRRDrop()) { cine = { kind: 'rrwash', t: 0, step: -1 }; setCine(true, 'Jack gives the signal...'); return; }
   if (nearDSTri()) { fireDSTri(nearDSTri()); return; }
   if (nearBHMachine()) { useBHMachine(nearBHMachine()); return; }
+  if (nearObSign()) { obEnter(); return; }
   if (xmAction()) return;
   if (nearSSCannon()) { takeSSCannon(); return; }
   if (nearRGRay()) { rgStartFight(); return; }
@@ -8337,6 +8427,7 @@ function updateJack(dt, time) {
       if (jack.pos.y <= t.pos.y + titanBackY() && jack.vel.y <= 0) landedOn = t;
       gy = Math.max(gy, t.pos.y + titanBackY());
     }
+    if (ob.built) gy = Math.max(gy, obFloor(jack.pos.x, jack.pos.z, jack.pos.y));
   }
   if (jack.pos.y <= gy) { jack.pos.y = gy; jack.vel.y = 0; jack.onGround = true; jack.jumpReleased = false; }
   if (landedOn && !piloting && rodeoCool <= 0) { if (landedOn.tamed) mountTitan(landedOn); else startRodeo(landedOn); return; }
@@ -8561,6 +8652,7 @@ function updateHUD() {
     else if (nearUtPortal()) p = '🌀 Press E (✋) to open the REALITY PORTAL';
     else if (nearUtTri()) p = '🔺 Press E (✋) to ask the space tripod to TEAM UP';
     else if (nearWKPortalGo()) p = '🌀 Press E (✋) to go through the PORTAL to the new world';
+    else if (nearObSign()) p = '❄️ Press E (✋) to start the WINTER OBBY';
     else if (xmPrompt()) p = xmPrompt();
     else if (nearSSCannon()) p = '⚡ Press E (✋) to take the ENERGY CANNON';
     else if (nearRGRay()) p = '❄️ Press E (✋) to switch on the FREEZE RAY';
@@ -8733,7 +8825,7 @@ function loop() {
     updateRaid(dt, time);
     updateShots(dt);
     updateSpace(dt, time);
-    updateWeather(dt, time); updateTitanium(dt); update47(dt); update47Cine(dt); updateBabyUnkhon(dt, time); updatePG(dt, time); updateUtra(dt, time); updateEvilStar(dt, time); updateWaking(dt, time); updateNewWorld(dt, time); updateTripodPrison(dt, time); updateMartianRescue(dt, time); updatePhobos(dt, time); updatePandora(dt, time); updateScattered(dt, time); updateJM(dt, time); updateBlackHole(dt, time); updateDoomsday(dt, time); updateIronTide(dt, time); updateBigRip(dt, time); updateRedReturns(dt, time); updateNextRip(dt, time); updateRing(dt, time); updateNymus(dt, time); updateShootingStar(dt, time); updateInfinite(dt, time); updateSandworm(dt, time); updateChristmas(dt, time); updateAtmosphere(dt, time);
+    updateWeather(dt, time); updateTitanium(dt); update47(dt); update47Cine(dt); updateBabyUnkhon(dt, time); updatePG(dt, time); updateUtra(dt, time); updateEvilStar(dt, time); updateWaking(dt, time); updateNewWorld(dt, time); updateTripodPrison(dt, time); updateMartianRescue(dt, time); updatePhobos(dt, time); updatePandora(dt, time); updateScattered(dt, time); updateJM(dt, time); updateBlackHole(dt, time); updateDoomsday(dt, time); updateIronTide(dt, time); updateBigRip(dt, time); updateRedReturns(dt, time); updateNextRip(dt, time); updateRing(dt, time); updateNymus(dt, time); updateShootingStar(dt, time); updateInfinite(dt, time); updateSandworm(dt, time); updateChristmas(dt, time); updateObby(dt, time); updateAtmosphere(dt, time);
     updateMegaMission(dt, time);
     updateHive(dt, time);
     updateCooper(dt, time);
@@ -8761,6 +8853,7 @@ function startCreative() {
 }
 // call any creature to come right next to Jack
 const SUMMONS = [
+  ['❄️ WINTER OBBY (go to the start)', () => null, () => { const S = obSpot(); if (!ob.built) obBuild(); jack.inSpace = false; jack.inSea = false; jack.pos.set(ob.signPos.x + 2, ob.signPos.y + 1, ob.signPos.z + 2); jack.vel.set(0, 0, 0); }],
   ['🎄 Christmas festival (Santa comes)', () => null, () => { const S = xmSpot(); jack.inSpace = false; jack.inSea = false; jack.pos.set(S.x + 8, S.y + 1, S.z + 20); jack.vel.set(0, 0, 0); xm.santa = false; xm.santaT = XMC.santaAfter - 3; }],
   ['🪱 THE SANDWORM', () => null, () => { sw.stage = 0; startSandworm(); }],
   ['🚀 THE INFINITE + armor 118 (Nymus returns)', () => null, () => startInfinite()],
@@ -8869,7 +8962,7 @@ function saveGame() {
       babyEaten: baby.eaten, babyTamed: baby.tamed, soldiers: soldiers.length, armyMode, tamedTitans: titans.filter(t => t.tamed).length, aquarium: [...aquarium.caught],
       survivors: survivors.map(sv => sv.state === 'home' || sv.state === 'island' ? sv.state : 'hiding'),
       facts: FACTS.slice(0, factsKnown).map(f => [f.title, f.text]),
-      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, cooper: cp.stage, titanium: [tis.have, tis.book], k47: [...k47.found], babyUnkhon: bu.stage === 3, p4547g: pg.stage === 3, utra: ut.stage === 3, jackBack: es.stage === 3, waking: wk.stage === 3, newWorld: nw.stage === 3, tripodPrison: tp.stage === 3, phobos: ph.stage === 3, pandora: pa.stage === 3, scattered: sc.stage >= 2 ? sc.stage : 0, jamesMc: jm.stage === 3, blackHole: bh.stage === 4, doomsday: ds.stage === 4, ironTide: it.stage === 4, bigRip: br.stage === 4, nextRip: nr.stage === 4, ring: rg.stage === 4, nymus: nm.stage === 5, shootingStar: ss.stage === 4, infinite: inf.stage === 4, sandworm: sw.stage === 4, xmSanta: xm.santa, xmGift: xm.gift, xmKonnie: !!xm.konnie, xmDays: [new Date().getFullYear(), ...xm.days], redReturns: rr.stage === 4 ? [...rr.drained] : 0, martianRescue: [mr.stage >= 2 ? Math.max(2, mr.stage) : 0, mr.own], venture: vs.stage === 3, hiveDone: hive.state === 'done', fireMech: fm.stage, mega: [mm.stage, [...mm.have]], myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
+      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, cooper: cp.stage, titanium: [tis.have, tis.book], k47: [...k47.found], babyUnkhon: bu.stage === 3, p4547g: pg.stage === 3, utra: ut.stage === 3, jackBack: es.stage === 3, waking: wk.stage === 3, newWorld: nw.stage === 3, tripodPrison: tp.stage === 3, phobos: ph.stage === 3, pandora: pa.stage === 3, scattered: sc.stage >= 2 ? sc.stage : 0, jamesMc: jm.stage === 3, blackHole: bh.stage === 4, doomsday: ds.stage === 4, ironTide: it.stage === 4, bigRip: br.stage === 4, nextRip: nr.stage === 4, ring: rg.stage === 4, nymus: nm.stage === 5, shootingStar: ss.stage === 4, infinite: inf.stage === 4, sandworm: sw.stage === 4, xmSanta: xm.santa, xmGift: xm.gift, xmKonnie: !!xm.konnie, obby: ob.won, xmDays: [new Date().getFullYear(), ...xm.days], redReturns: rr.stage === 4 ? [...rr.drained] : 0, martianRescue: [mr.stage >= 2 ? Math.max(2, mr.stage) : 0, mr.own], venture: vs.stage === 3, hiveDone: hive.state === 'done', fireMech: fm.stage, mega: [mm.stage, [...mm.have]], myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (e) { /* saving isn't allowed here; the game still works */ }
@@ -8918,7 +9011,7 @@ function applySave(d) {
   if (d.nymus) nm.stage = 5;
   if (d.shootingStar) { ss.stage = 4; ss.spin = 0.6; }
   if (d.sandworm) sw.stage = 4;
-  if (d.xmSanta) xm.santa = true; if (d.xmGift) xm.gift = true; if (d.xmKonnie) xm.konnie = true; if (d.xmDays && d.xmDays[0] === new Date().getFullYear()) d.xmDays.slice(1).forEach(k => xm.days.add(k));
+  if (d.xmSanta) xm.santa = true; if (d.xmGift) xm.gift = true; if (d.xmKonnie) xm.konnie = true; if (d.obby) { ob.won = true; ob.frigate = makeFrigate(); ob.frigate.position.set(60, SPACE_Y + 70, -80); ob.frigate.rotation.y = 0.8; } if (d.xmDays && d.xmDays[0] === new Date().getFullYear()) d.xmDays.slice(1).forEach(k => xm.days.add(k));
   if (d.infinite) { inf.stage = 4; jack.group.scale.setScalar(INFC.bigger); }
   if (d.redReturns) { rr.stage = 4; d.redReturns.forEach(id => rr.drained.add(id)); }
   if (d.tripodPrison) tp.stage = 3;

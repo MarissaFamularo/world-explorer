@@ -710,3 +710,14 @@ export const CHRISTMAS = {
   lightsColor: '#4dff9a', // northern lights green
   lightsTop: '#b45aff',   // northern lights purple top
 };
+
+// THE WINTER OBBY (Patrick, Dec 18): an obstacle course in the Frozen Land ("custom obstacles": Claude picked them).
+// The prize is your own FRIGATE warship: flies in space, made to conquer enemy planets, one shot destroys a tripod.
+export const WINTER_OBBY = {
+  height: 8,             // how high above the snow the course floats
+  frigateColor: '#d8dee8',
+  frigateGlow: '#5ad0ff',
+  snowballEvery: 1.4,    // seconds between rolling snowballs
+  sweeperSpeed: 1.6,     // how fast the candy cane spins
+  meltTime: 0.8,         // seconds before a cracking ice block falls
+};
