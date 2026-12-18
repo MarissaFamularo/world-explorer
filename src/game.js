@@ -3,7 +3,7 @@
 // researches them back at camp, and builds better tech.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRIPOD_PRISON as TPR, MARTIAN_RESCUE as MRS, PHOBOS as PHO, PANDORA as PAN, SCATTERED as SC7, JAMES_McCULLEN as JMC, ATMOSPHERES as ATMO, ATMO_TITANS as ATT, BLACK_HOLE as BHC, DOOMSDAY as DSC, IRON_TIDE as ITC, BIG_RIP as BRC, RED_RETURNS as RRC, NEXT_RIP as NRC, RING as RGC, NYMUS as NYC, SHOOTING_STAR as SSC, INFINITE as INFC, SANDWORM as SWC, CHRISTMAS as XMC, WINTER_OBBY as OBC, TRI_ZONES as TZ, FIRE_MECHS as FM, WEATHER as WX, WALKING_HIVE as WH, COOPER as CP, VENTURE as VS, TITANIUM as TI, BABY_UNKHON as BU, PLANET_4547G as PG, UTRA as UT, EVIL_STARZILLA as ES, WAKING as WK } from './patrick.js';
+import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRIPOD_PRISON as TPR, MARTIAN_RESCUE as MRS, PHOBOS as PHO, PANDORA as PAN, SCATTERED as SC7, JAMES_McCULLEN as JMC, ATMOSPHERES as ATMO, ATMO_TITANS as ATT, BLACK_HOLE as BHC, DOOMSDAY as DSC, IRON_TIDE as ITC, BIG_RIP as BRC, RED_RETURNS as RRC, NEXT_RIP as NRC, RING as RGC, NYMUS as NYC, SHOOTING_STAR as SSC, INFINITE as INFC, SANDWORM as SWC, CHRISTMAS as XMC, WINTER_OBBY as OBC, SKI as SKC, TRI_ZONES as TZ, FIRE_MECHS as FM, WEATHER as WX, WALKING_HIVE as WH, COOPER as CP, VENTURE as VS, TITANIUM as TI, BABY_UNKHON as BU, PLANET_4547G as PG, UTRA as UT, EVIL_STARZILLA as ES, WAKING as WK } from './patrick.js';
 
 // ---------------------------------------------------------------- setup
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -6416,7 +6416,17 @@ function xmBuild() {
   const ks = xmSign('FREE KONNIES', 7, '#2a8a3a'); ks.position.set(0, 3.2, 12.5); g.add(ks);
   if (xm.gift) xmParkShip(false);
   if (xm.konnie) xmKonnieJoin(false);
+  // a big TV with commercials (Patrick)
+  const tv = new THREE.Group(); tv.position.set(-14, 0, -14); tv.rotation.y = Math.PI / 4; g.add(tv); const frame = new THREE.Mesh(new THREE.BoxGeometry(9.6, 5.8, 0.6), L('#1a1a1e')); frame.position.y = 6; tv.add(frame); for (const x of [-3.5, 3.5]) { const lg = new THREE.Mesh(new THREE.BoxGeometry(0.4, 3.2, 0.4), L('#2a2a30')); lg.position.set(x, 1.6, 0); tv.add(lg); }
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 288; xm.tvCtx = cv.getContext('2d'); xm.tvTex = new THREE.CanvasTexture(cv); const scr = new THREE.Mesh(new THREE.PlaneGeometry(9, 5.1), new THREE.MeshBasicMaterial({ map: xm.tvTex })); scr.position.set(0, 6, 0.31); tv.add(scr); const scr2 = scr.clone(); scr2.rotation.y = Math.PI; scr2.position.z = -0.31; tv.add(scr2); xm.tvAd = -1;
 }
+const XM_ADS = [['NEW! PLANET SHIP 2.0', 'Now with MORE engines!', '#1a3a6a'], ['KONNIE SPACE TOYS', 'Coiled. Cosmic. Cute.', '#2a8a3a'], ['HOT COCOA', 'Refills your jump pack!', '#6a3a1a'], ['SKI RACES', 'Biggest mountain in the world!', '#3a6ac8'], ['WINTER OBBY', 'Win your own FRIGATE!', '#5a2a8a'], ['NEW EARTH NEWS', 'Snowman titans spotted on the mountain', '#8a1a1a']];
+function xmTV(time) { if (!xm.tvCtx) return; const k = Math.floor(time / 4) % XM_ADS.length; if (k === xm.tvAd) return; xm.tvAd = k; const [a, b, c] = XM_ADS[k], x = xm.tvCtx; x.fillStyle = c; x.fillRect(0, 0, 512, 288); x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = 'bold 44px sans-serif'; x.fillText(a, 256, 120); x.font = '28px sans-serif'; x.fillText(b, 256, 180); x.font = 'bold 18px sans-serif'; x.fillText('COMMERCIAL', 256, 260); xm.tvTex.needsUpdate = true; }
+function xmDevice(kind) { const g = new THREE.Group(), blk = new THREE.MeshLambertMaterial({ color: '#1a1a20' }), scr = new THREE.MeshBasicMaterial({ color: '#4ab0ff' });
+  if (kind === 0) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.05, 1), blk); b.position.y = 0.1; g.add(b); const s = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.06, 0.9), scr); s.position.y = 0.12; g.add(s); }
+  else if (kind === 1) { const b = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.35, 0.9), new THREE.MeshLambertMaterial({ color: '#e8e8ee' })); b.position.y = 0.2; g.add(b); const c = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.15, 0.4), blk); c.position.set(0.9, 0.1, 0.4); g.add(c); }
+  else { const b = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.3, 0.8), blk); b.position.y = 0.17; g.add(b); const l = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.05, 0.05), new THREE.MeshBasicMaterial({ color: '#5aff7a' })); l.position.set(0.3, 0.33, 0.41); g.add(l); const c = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.15, 0.4), blk); c.position.set(-0.9, 0.1, 0.4); g.add(c); }
+  return g; }
 function xmKonnieJoin(say) { if (!xm.pet) { xm.pet = makeKonnie(); xm.pet.scale.setScalar(1.1); scene.add(xm.pet); xm.pet.position.set(jack.pos.x + 3, heightAt(jack.pos.x + 3, jack.pos.z), jack.pos.z); } xm.konnie = true; if (xm.konnies && xm.konnies.length) { const k = xm.konnies.pop(); k.visible = false; } if (say) toast('🐍 A KONNIE astronaut joins you! It will follow you everywhere on Earth.', 5); }
 function nearXmKonnie() { return xm.built && xmOn() && !xm.konnie && !cine && !jack.inSpace && xm.konnies.some(k => k.visible && k.getWorldPosition(new THREE.Vector3()).distanceTo(jack.pos) < 5); }
 // KONNIES (Patrick's own astronaut snakes from his Konnie Space Program): green coiled snakes, big eyes, open-face helmet, backpack.
@@ -6510,8 +6520,20 @@ function updateChristmas(dt, time) {
   // Santa comes once
   if (!xm.santa && !cine && onEarthNow && dF < 120) { xm.santaT += dt; if (xm.santaT > XMC.santaAfter) { xm.santa = true; cine = { kind: 'xmsanta', t: 0, step: -1 }; setCine(true, 'Bells in the sky...'); } }
   if (xm.ship && xm.ship.visible && !cine && xm.shipSpot) { xm.ship.position.y += (xm.shipSpot.y + 6 - xm.ship.position.y) * Math.min(1, dt); }
+  xmTV(time);
+  { const H = ssTown(), today = new Date().getDate(); if (xm.santa && !cine && !sk.active && today <= 24 && xm.santaDay !== today && onEarthNow && Math.hypot(jack.pos.x - H.x, jack.pos.z - H.z) < 150) { xm.waitS = (xm.waitS || 0) + dt; if (xm.waitS > 8) { xm.waitS = 0; xm.santaDay = today; cine = { kind: 'xmsanta2', t: 0, step: -1 }; setCine(true, 'Bells in the sky again...'); } } }
   if (!cine || !cine.kind.startsWith('xm')) return;
   const T = (cine.t += dt), say = (at, txt) => { if (T >= at && cine.step < at) { cine.step = at; setCine(true, txt); return true; } return false; }, J = jack.pos; jack.vel.set(0, 0, 0);
+  if (cine.kind === 'xmsanta2') { const H = ssTown(), sl = xm.sleigh || (xm.sleigh = xmMakeSleigh());
+    const u = Math.min(1, T / 9), from = new THREE.Vector3(H.x - 260, H.y + 90, H.z + 180), to = new THREE.Vector3(H.x + 260, H.y + 80, H.z - 180); sl.visible = T < 10; sl.position.lerpVectors(from, to, u); sl.lookAt(to.x, sl.position.y, to.z);
+    xm.cam.set(H.x + 50, H.y + 30, H.z + 60); xm.look.set(T < 4 ? sl.position.x : H.x, T < 4 ? sl.position.y : H.y + 8, T < 4 ? sl.position.z : H.z);
+    say(1, 'SANTA is back! This time he has presents for ALL the survivors.');
+    if (T > 3 && T < 8 && Math.random() < dt * 4) { const b = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.6, 1.6), new THREE.MeshLambertMaterial({ color: ['#c8102e', '#2a8a3a', '#3a6ac8'][Math.floor(Math.random() * 3)] })); b.position.copy(sl.position); scene.add(b); const a = rand(0, Math.PI * 2), r = rand(6, 30), x = H.x + Math.cos(a) * r, z = H.z + Math.sin(a) * r; (xm.drops = xm.drops || []).push({ b, to: new THREE.Vector3(x, heightAt(x, z) + 0.8, z), opened: false }); }
+    if (xm.drops) for (const d of xm.drops) { if (!d.opened) d.b.position.lerp(d.to, Math.min(1, dt * 1.5)); if (T > 11 && !d.opened) { d.opened = true; scene.remove(d.b); const dv = xmDevice(Math.floor(Math.random() * 3)); dv.position.copy(d.to).add(new THREE.Vector3(0, -0.7, 0)); dv.scale.setScalar(1.6); scene.add(dv); xmFirework(d.to.clone().add(new THREE.Vector3(0, 12, 0))); } }
+    say(5, 'Presents fall all over New Earth...');
+    say(11, 'The survivors open them: new PHONES, GAME CONSOLES and TABLETS!');
+    if (T > 16) { cine = null; setCine(false); xm.drops = []; sl.visible = false; toast(`🎅 Santa comes every day until December 24. ${24 - new Date().getDate()} more visits to go!`, 6); }
+    return; }
   if (cine.kind === 'xmeat') { const st = xm.seat;
     if (T < 0.1) { J.set(st.x, st.y + 1, st.z); jack.group.rotation.y = Math.PI / 2; }
     xm.cam.set(st.x - 6, st.y + 4.5, st.z + 5); xm.look.set(st.x + 1.5, st.y + 1.6, st.z);
@@ -6629,6 +6651,66 @@ function updateObby(dt, time) {
     if (T >= 22.5) { F.position.y += dt * 60; ob.cam.set(f.x + 30, f.top + 10, f.z + 30); ob.look.copy(F.position); }
     if (T > 27) { cine = null; setCine(false); ob.won = true; F.position.set(60, SPACE_Y + 70, -80); F.rotation.y = 0.8; jack.samples += 50; toast('🚀 You won YOUR OWN FRIGATE! It waits in space by the station. +50 samples. Merry Winterfest!', 9); }
     return; }
+}
+
+// ---------------------------------------------------------------- SKI RACES (Patrick, Dec 18)
+const sk = { built: false, active: false, C: null, peak: null, dir: null, perp: null, L: 0, W: 40, s: 0, u: 0, v: 0, t: 0, gates: [], snowmen: [], balls: [], missed: 0, best: 0, stun: 0, lift: null, told: false };
+function skCone(x, z) { const r = Math.hypot(x - sk.C.x, z - sk.C.z); return SKC.height * (1 - r / SKC.radius); }
+function skCenter(s) { const w = Math.sin(s * 0.012) * 50; return new THREE.Vector3(sk.peak.x + sk.dir.x * s + sk.perp.x * w, 0, sk.peak.z + sk.dir.z * s + sk.perp.z * w); }
+function skPoint(s, u) { const c = skCenter(s); c.x += sk.perp.x * u; c.z += sk.perp.z * u; c.y = skCone(c.x, c.z) + 0.4; return c; }
+function skBuild() {
+  sk.built = true; const S = obSpot(), d = Math.hypot(S.x, S.z) || 1; sk.C = new THREE.Vector3(S.x / d * 960, 0, S.z / d * 960); sk.dir = new THREE.Vector3(-S.x / d, 0, -S.z / d); sk.perp = new THREE.Vector3(-sk.dir.z, 0, sk.dir.x);
+  sk.peak = sk.C.clone().addScaledVector(sk.dir, 18); sk.L = SKC.radius - 40;
+  const mt = new THREE.Mesh(new THREE.ConeGeometry(SKC.radius, SKC.height, 48, 8), new THREE.MeshLambertMaterial({ color: '#eef4fa', flatShading: true })); mt.position.set(sk.C.x, SKC.height / 2, sk.C.z); scene.add(mt);
+  const rock = new THREE.MeshLambertMaterial({ color: '#7a7f88', flatShading: true }); for (let i = 0; i < 26; i++) { const a = rand(0, Math.PI * 2), r = rand(80, SKC.radius - 40), x = sk.C.x + Math.cos(a) * r, z = sk.C.z + Math.sin(a) * r; const m = new THREE.Mesh(new THREE.DodecahedronGeometry(rand(8, 20), 0), rock); m.position.set(x, skCone(x, z), z); scene.add(m); }
+  // clouds around the middle of the mountain
+  const cl = new THREE.MeshLambertMaterial({ color: '#ffffff', transparent: true, opacity: 0.85 }); for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2 + rand(-0.05, 0.05), r = SKC.radius * 0.55 + rand(-20, 40), c = new THREE.Mesh(new THREE.SphereGeometry(rand(25, 45), 8, 6), cl); c.scale.y = 0.35; c.position.set(sk.C.x + Math.cos(a) * r, SKC.height * 0.5 + rand(-8, 8), sk.C.z + Math.sin(a) * r); scene.add(c); }
+  // the ski run (a ribbon of smooth blue snow)
+  const N = 160, pos = [], idx = []; for (let i = 0; i <= N; i++) { const s = i / N * sk.L; for (const u of [-sk.W / 2, sk.W / 2]) { const p = skPoint(s, u); pos.push(p.x, p.y - 0.25, p.z); } if (i < N) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals(); const run = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: '#d4ecff', side: THREE.DoubleSide })); scene.add(run);
+  // gates
+  const red = new THREE.MeshLambertMaterial({ color: '#e0202a' }), blue = new THREE.MeshLambertMaterial({ color: '#2a5ae0' });
+  for (let i = 0; i < SKC.gates; i++) { const s = 50 + i * (sk.L - 90) / SKC.gates, u = rand(-12, 12), g = new THREE.Group(), m = i % 2 ? red : blue; for (const du of [-4, 4]) { const p = skPoint(s, u + du), pole = new THREE.Mesh(new THREE.BoxGeometry(0.4, 4, 0.4), m); pole.position.set(p.x, p.y + 2, p.z); g.add(pole); const fl = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.2, 1.6), m); fl.position.set(p.x, p.y + 3.4, p.z); g.add(fl); } const a = skPoint(s, u - 4), b = skPoint(s, u + 4), ban = new THREE.Mesh(new THREE.BoxGeometry(8, 0.8, 0.2), m); ban.position.set((a.x + b.x) / 2, (a.y + b.y) / 2 + 4.2, (a.z + b.z) / 2); ban.lookAt(ban.position.clone().add(sk.dir)); g.add(ban); scene.add(g); sk.gates.push({ s, u, g, done: false }); }
+  // SNOWMAN TITANS
+  const sn = new THREE.MeshLambertMaterial({ color: '#ffffff', flatShading: true }), coal = new THREE.MeshBasicMaterial({ color: '#111' }), carrot = new THREE.MeshLambertMaterial({ color: '#ff8a1a' }), stick = new THREE.MeshLambertMaterial({ color: '#6a4426' });
+  for (let i = 0; i < SKC.snowmen; i++) { const s = 110 + i * (sk.L - 160) / SKC.snowmen, side = i % 2 ? 1 : -1, u = side * 14, g = new THREE.Group(); const p = skPoint(s, u); g.position.copy(p); scene.add(g);
+    [[5, 5], [3.6, 12.5], [2.6, 18.5]].forEach(([r, y]) => { const b = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), sn); b.position.y = y; g.add(b); });
+    for (const sx of [-0.9, 0.9]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.35, 6, 4), coal); e.position.set(sx, 19.2, 2.3); g.add(e); } const nose = new THREE.Mesh(new THREE.ConeGeometry(0.45, 2.4, 8), carrot); nose.rotation.x = Math.PI / 2; nose.position.set(0, 18.5, 3.6); g.add(nose);
+    const arm = new THREE.Group(); arm.position.set(side * -3.4, 13, 0); g.add(arm); const st = new THREE.Mesh(new THREE.BoxGeometry(9, 0.6, 0.6), stick); st.position.x = side * -4.5; arm.add(st);
+    const hat = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 2.6, 12), coal); hat.position.y = 21.8; g.add(hat);
+    g.lookAt(skPoint(s - 40, 0)); sk.snowmen.push({ s, u, g, arm, side, cool: 0 }); }
+  // start sign + ski lift at the bottom
+  const B = skPoint(sk.L, 0); sk.lift = new THREE.Vector3(B.x + sk.dir.x * 10, 0, B.z + sk.dir.z * 10); sk.lift.y = heightAt(sk.lift.x, sk.lift.z);
+  const sg = xmSign('SKI RACES - SKI LIFT', 9, '#e0202a'); sg.position.set(sk.lift.x, sk.lift.y + 4.5, sk.lift.z); sg.lookAt(sk.lift.x - sk.dir.x, sk.lift.y + 4.5, sk.lift.z - sk.dir.z); scene.add(sg);
+  const pole = new THREE.Mesh(new THREE.BoxGeometry(0.4, 4.5, 0.4), stick); pole.position.set(sk.lift.x, sk.lift.y + 2.2, sk.lift.z); scene.add(pole);
+  const fin = skPoint(sk.L - 6, 0), fb = new THREE.Mesh(new THREE.BoxGeometry(sk.W, 1.2, 0.4), new THREE.MeshLambertMaterial({ color: '#2a8a3a' })); fb.position.set(fin.x, fin.y + 6, fin.z); fb.lookAt(fb.position.clone().add(sk.dir)); scene.add(fb);
+  if (!sk.hud) { const d = document.createElement('div'); Object.assign(d.style, { position: 'fixed', top: '64px', left: '50%', transform: 'translateX(-50%)', padding: '4px 12px', background: 'rgba(0,0,0,0.6)', color: '#fff', font: 'bold 16px sans-serif', borderRadius: '8px', display: 'none', zIndex: 20, textAlign: 'center' }); document.body.appendChild(d); sk.hud = d; }
+}
+function nearSkiLift() { return sk.built && !sk.active && !cine && !jack.inSpace && Math.hypot(jack.pos.x - sk.lift.x, jack.pos.z - sk.lift.z) < 8; }
+function skStart() { if (piloting) exitMech(); sk.active = true; sk.s = 2; sk.u = 0; sk.v = 4; sk.t = 0; sk.missed = 0; sk.stun = 0; sk.gates.forEach(g => { g.done = false; g.g.visible = true; }); sk.count = 3; toast('🎿 The ski lift takes you to the TOP, above the clouds! Steer left/right, hold sprint to tuck, back to brake.', 6); }
+function skEnd(win) { sk.active = false; if (sk.hud) sk.hud.style.display = 'none'; const p = skPoint(sk.L, 0); jack.pos.set(sk.lift.x + sk.perp.x * 6, sk.lift.y + 1, sk.lift.z + sk.perp.z * 6); jack.vel.set(0, 0, 0);
+  if (win) { const T = sk.t + sk.missed * SKC.missPenalty, nb = !sk.best || T < sk.best; if (nb) sk.best = T; jack.samples += SKC.prize; toast(`🏁 FINISH! Time <b>${T.toFixed(1)} s</b> (${sk.missed} gates missed, +${SKC.missPenalty} s each). ${nb ? '🏆 NEW BEST!' : `Best: ${sk.best.toFixed(1)} s`} +${SKC.prize} samples.`, 9); } }
+function skUpdate(dt, time) { // runs instead of normal walking while skiing
+  let mx = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + touch.mx, mz = (keys.KeyS ? 1 : 0) - (keys.KeyW ? 1 : 0) + touch.my; const tuck = keys.ShiftLeft || keys.ShiftRight || touch.sprint;
+  if (sk.count > 0) { sk.count -= dt; sk.hud.style.display = 'block'; sk.hud.innerHTML = `🎿 READY... ${Math.ceil(sk.count)}`; const p = skPoint(sk.s, sk.u); jack.pos.copy(p); return; }
+  sk.t += dt; if (sk.stun > 0) sk.stun -= dt;
+  const cap = SKC.topSpeed * (tuck ? 1 : 0.75); sk.v += (9 * (tuck ? 1.3 : 1) - (mz > 0.3 ? 20 : 0)) * dt; sk.v = Math.max(4, Math.min(cap, sk.v)); if (sk.v > cap) sk.v -= 12 * dt;
+  if (sk.stun <= 0) sk.u += mx * 18 * dt;
+  if (Math.abs(sk.u) > sk.W / 2 - 1) { sk.u = Math.sign(sk.u) * (sk.W / 2 - 1); sk.v *= 1 - dt * 2; }
+  const s0 = sk.s; sk.s += sk.v * dt; const p = skPoint(sk.s, sk.u), ahead = skPoint(sk.s + 3, sk.u); jack.pos.copy(p); jack.vel.set(0, 0, 0); jack.onGround = true; jack.yaw = Math.atan2(ahead.x - p.x, ahead.z - p.z); camYaw = jack.yaw + Math.PI;
+  for (const g of sk.gates) if (!g.done && s0 < g.s && sk.s >= g.s) { g.done = true; if (Math.abs(sk.u - g.u) < 4.2) { toast('✅ GATE!', 0.8); } else { sk.missed++; toast(`❌ Missed a gate! +${SKC.missPenalty} s`, 1.2); } }
+  for (const m of sk.snowmen) { const ds = m.s - sk.s; m.arm.rotation.z = Math.sin(time * 2.5 + m.s) * 0.6; m.cool -= dt;
+    if (ds < 70 && ds > 15 && m.cool <= 0) { m.cool = 2.2; const from = m.g.position.clone().add(new THREE.Vector3(0, 14, 0)), tgt = skPoint(sk.s + sk.v * 1.4, sk.u + rand(-3, 3)); const b = new THREE.Mesh(new THREE.SphereGeometry(1.4, 10, 8), new THREE.MeshLambertMaterial({ color: '#ffffff' })); b.position.copy(from); scene.add(b); sk.balls.push({ m: b, from, tgt, t: 0, dur: 1.4 }); }
+    if (Math.abs(ds) < 4 && Math.abs(sk.u - m.u) < 7 && sk.stun <= 0) { sk.stun = 1.2; sk.v *= 0.25; sk.u += -Math.sign(m.u) * 6; roarShake = 1; toast('☃️ WHAM! A SNOWMAN TITAN swatted you!', 1.5); } }
+  for (let i = sk.balls.length - 1; i >= 0; i--) { const b = sk.balls[i]; b.t += dt; const k = Math.min(1, b.t / b.dur); b.m.position.lerpVectors(b.from, b.tgt, k); b.m.position.y += Math.sin(k * Math.PI) * 18; if (k >= 1) { if (b.m.position.distanceTo(jack.pos) < 3.5 && sk.stun <= 0) { sk.stun = 0.8; sk.v *= 0.4; toast('☃️ SPLAT! Hit by a giant snowball!', 1.2); } scene.remove(b.m); sk.balls.splice(i, 1); } }
+  const T = sk.t + sk.missed * SKC.missPenalty, gl = sk.gates.filter(g => !g.done).length; sk.hud.style.display = 'block'; sk.hud.innerHTML = `🎿 ${T.toFixed(1)} s · speed ${Math.round(sk.v * 2.2)} · gates left ${gl}${sk.best ? ` · best ${sk.best.toFixed(1)} s` : ''}`;
+  if (sk.s >= sk.L - 4) skEnd(true);
+}
+function skCamera() { const back = skPoint(sk.s - 14, sk.u * 0.8); camera.position.set(back.x, back.y + 6, back.z); const f = skPoint(sk.s + 20, sk.u); camera.lookAt(f.x, f.y + 1, f.z); sun.position.set(jack.pos.x + 80, jack.pos.y + 140, jack.pos.z + 40); sun.target.position.copy(jack.pos); }
+function updateSki(dt, time) {
+  if (!sk.built && !jack.inSpace) { const S = obSpot(); if (S && Math.hypot(jack.pos.x, jack.pos.z) > 200 && biomeAt(jack.pos.x, jack.pos.z) === 'ice') skBuild(); }
+  if (sk.built && !sk.told && !sk.active && Math.hypot(jack.pos.x - sk.lift.x, jack.pos.z - sk.lift.z) < 70) { sk.told = true; toast('🎿 SKI RACES! Press E (✋) at the red SKI LIFT sign to ride to the top of the giant mountain.', 7); }
+  if (sk.active && (jack.dead || cine)) skEnd(false);
 }
 
 // ---------------------------------------------------------------- THE TRIPODS WAKE UP (Patrick, Dec 14)
@@ -8196,6 +8278,7 @@ function action() {
   if (nearRRDrop()) { cine = { kind: 'rrwash', t: 0, step: -1 }; setCine(true, 'Jack gives the signal...'); return; }
   if (nearDSTri()) { fireDSTri(nearDSTri()); return; }
   if (nearBHMachine()) { useBHMachine(nearBHMachine()); return; }
+  if (nearSkiLift()) { skStart(); return; }
   if (nearObSign()) { obEnter(); return; }
   if (xmAction()) return;
   if (nearSSCannon()) { takeSSCannon(); return; }
@@ -8364,6 +8447,7 @@ function toggleJournal() {
 const tmp = new THREE.Vector3();
 function updateJack(dt, time) {
   if (jack.dead || launching || rodeo || jack.inSea || pelFlight) return;
+  if (sk.active) { skUpdate(dt, time); jack.group.position.copy(jack.pos); jack.group.rotation.y = jack.yaw; return; }
   let mx = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + touch.mx;
   let mz = (keys.KeyS ? 1 : 0) - (keys.KeyW ? 1 : 0) + touch.my;
   const len = Math.hypot(mx, mz);
@@ -8652,6 +8736,7 @@ function updateHUD() {
     else if (nearUtPortal()) p = '🌀 Press E (✋) to open the REALITY PORTAL';
     else if (nearUtTri()) p = '🔺 Press E (✋) to ask the space tripod to TEAM UP';
     else if (nearWKPortalGo()) p = '🌀 Press E (✋) to go through the PORTAL to the new world';
+    else if (nearSkiLift()) p = '🎿 Press E (✋) to ride the SKI LIFT to the top';
     else if (nearObSign()) p = '❄️ Press E (✋) to start the WINTER OBBY';
     else if (xmPrompt()) p = xmPrompt();
     else if (nearSSCannon()) p = '⚡ Press E (✋) to take the ENERGY CANNON';
@@ -8779,6 +8864,7 @@ function updateHUD() {
 // ---------------------------------------------------------------- camera
 function updateCamera() {
   if (cine) { if (cine.kind) hollowCamera(); else cineCamera(); return; }
+  if (sk.active) { skCamera(); return; }
   if (roarShake > 0) { roarShake -= 1 / 60; }
   const dist = tzCtrl ? 55 : linked ? 80 : pelFlight ? 60 : jack.inSea ? 16 : piloting || riding ? (piloting && mm.mega ? 150 : 34) : 11, h = tzCtrl ? 30 : linked ? 52 : pelFlight ? 18 : piloting ? (mm.mega ? 95 : 14) : riding ? 12 : 3;
   const cx = jack.pos.x + Math.sin(camYaw) * Math.cos(camPitch) * dist;
@@ -8825,7 +8911,7 @@ function loop() {
     updateRaid(dt, time);
     updateShots(dt);
     updateSpace(dt, time);
-    updateWeather(dt, time); updateTitanium(dt); update47(dt); update47Cine(dt); updateBabyUnkhon(dt, time); updatePG(dt, time); updateUtra(dt, time); updateEvilStar(dt, time); updateWaking(dt, time); updateNewWorld(dt, time); updateTripodPrison(dt, time); updateMartianRescue(dt, time); updatePhobos(dt, time); updatePandora(dt, time); updateScattered(dt, time); updateJM(dt, time); updateBlackHole(dt, time); updateDoomsday(dt, time); updateIronTide(dt, time); updateBigRip(dt, time); updateRedReturns(dt, time); updateNextRip(dt, time); updateRing(dt, time); updateNymus(dt, time); updateShootingStar(dt, time); updateInfinite(dt, time); updateSandworm(dt, time); updateChristmas(dt, time); updateObby(dt, time); updateAtmosphere(dt, time);
+    updateWeather(dt, time); updateTitanium(dt); update47(dt); update47Cine(dt); updateBabyUnkhon(dt, time); updatePG(dt, time); updateUtra(dt, time); updateEvilStar(dt, time); updateWaking(dt, time); updateNewWorld(dt, time); updateTripodPrison(dt, time); updateMartianRescue(dt, time); updatePhobos(dt, time); updatePandora(dt, time); updateScattered(dt, time); updateJM(dt, time); updateBlackHole(dt, time); updateDoomsday(dt, time); updateIronTide(dt, time); updateBigRip(dt, time); updateRedReturns(dt, time); updateNextRip(dt, time); updateRing(dt, time); updateNymus(dt, time); updateShootingStar(dt, time); updateInfinite(dt, time); updateSandworm(dt, time); updateChristmas(dt, time); updateObby(dt, time); updateSki(dt, time); updateAtmosphere(dt, time);
     updateMegaMission(dt, time);
     updateHive(dt, time);
     updateCooper(dt, time);
@@ -8853,6 +8939,7 @@ function startCreative() {
 }
 // call any creature to come right next to Jack
 const SUMMONS = [
+  ['🎿 SKI RACES (go to the ski lift)', () => null, () => { if (!sk.built) skBuild(); jack.inSpace = false; jack.inSea = false; jack.pos.set(sk.lift.x + sk.perp.x * 5, sk.lift.y + 1, sk.lift.z + sk.perp.z * 5); jack.vel.set(0, 0, 0); }],
   ['❄️ WINTER OBBY (go to the start)', () => null, () => { const S = obSpot(); if (!ob.built) obBuild(); jack.inSpace = false; jack.inSea = false; jack.pos.set(ob.signPos.x + 2, ob.signPos.y + 1, ob.signPos.z + 2); jack.vel.set(0, 0, 0); }],
   ['🎄 Christmas festival (Santa comes)', () => null, () => { const S = xmSpot(); jack.inSpace = false; jack.inSea = false; jack.pos.set(S.x + 8, S.y + 1, S.z + 20); jack.vel.set(0, 0, 0); xm.santa = false; xm.santaT = XMC.santaAfter - 3; }],
   ['🪱 THE SANDWORM', () => null, () => { sw.stage = 0; startSandworm(); }],
@@ -8962,7 +9049,7 @@ function saveGame() {
       babyEaten: baby.eaten, babyTamed: baby.tamed, soldiers: soldiers.length, armyMode, tamedTitans: titans.filter(t => t.tamed).length, aquarium: [...aquarium.caught],
       survivors: survivors.map(sv => sv.state === 'home' || sv.state === 'island' ? sv.state : 'hiding'),
       facts: FACTS.slice(0, factsKnown).map(f => [f.title, f.text]),
-      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, cooper: cp.stage, titanium: [tis.have, tis.book], k47: [...k47.found], babyUnkhon: bu.stage === 3, p4547g: pg.stage === 3, utra: ut.stage === 3, jackBack: es.stage === 3, waking: wk.stage === 3, newWorld: nw.stage === 3, tripodPrison: tp.stage === 3, phobos: ph.stage === 3, pandora: pa.stage === 3, scattered: sc.stage >= 2 ? sc.stage : 0, jamesMc: jm.stage === 3, blackHole: bh.stage === 4, doomsday: ds.stage === 4, ironTide: it.stage === 4, bigRip: br.stage === 4, nextRip: nr.stage === 4, ring: rg.stage === 4, nymus: nm.stage === 5, shootingStar: ss.stage === 4, infinite: inf.stage === 4, sandworm: sw.stage === 4, xmSanta: xm.santa, xmGift: xm.gift, xmKonnie: !!xm.konnie, obby: ob.won, xmDays: [new Date().getFullYear(), ...xm.days], redReturns: rr.stage === 4 ? [...rr.drained] : 0, martianRescue: [mr.stage >= 2 ? Math.max(2, mr.stage) : 0, mr.own], venture: vs.stage === 3, hiveDone: hive.state === 'done', fireMech: fm.stage, mega: [mm.stage, [...mm.have]], myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
+      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, cooper: cp.stage, titanium: [tis.have, tis.book], k47: [...k47.found], babyUnkhon: bu.stage === 3, p4547g: pg.stage === 3, utra: ut.stage === 3, jackBack: es.stage === 3, waking: wk.stage === 3, newWorld: nw.stage === 3, tripodPrison: tp.stage === 3, phobos: ph.stage === 3, pandora: pa.stage === 3, scattered: sc.stage >= 2 ? sc.stage : 0, jamesMc: jm.stage === 3, blackHole: bh.stage === 4, doomsday: ds.stage === 4, ironTide: it.stage === 4, bigRip: br.stage === 4, nextRip: nr.stage === 4, ring: rg.stage === 4, nymus: nm.stage === 5, shootingStar: ss.stage === 4, infinite: inf.stage === 4, sandworm: sw.stage === 4, xmSanta: xm.santa, xmGift: xm.gift, xmKonnie: !!xm.konnie, xmSantaDay: [new Date().getFullYear(), new Date().getMonth(), xm.santaDay || 0], obby: ob.won, skiBest: sk.best, xmDays: [new Date().getFullYear(), ...xm.days], redReturns: rr.stage === 4 ? [...rr.drained] : 0, martianRescue: [mr.stage >= 2 ? Math.max(2, mr.stage) : 0, mr.own], venture: vs.stage === 3, hiveDone: hive.state === 'done', fireMech: fm.stage, mega: [mm.stage, [...mm.have]], myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (e) { /* saving isn't allowed here; the game still works */ }
@@ -9011,7 +9098,7 @@ function applySave(d) {
   if (d.nymus) nm.stage = 5;
   if (d.shootingStar) { ss.stage = 4; ss.spin = 0.6; }
   if (d.sandworm) sw.stage = 4;
-  if (d.xmSanta) xm.santa = true; if (d.xmGift) xm.gift = true; if (d.xmKonnie) xm.konnie = true; if (d.obby) { ob.won = true; ob.frigate = makeFrigate(); ob.frigate.position.set(60, SPACE_Y + 70, -80); ob.frigate.rotation.y = 0.8; } if (d.xmDays && d.xmDays[0] === new Date().getFullYear()) d.xmDays.slice(1).forEach(k => xm.days.add(k));
+  if (d.xmSanta) xm.santa = true; if (d.xmGift) xm.gift = true; if (d.xmKonnie) xm.konnie = true; if (d.xmSantaDay && d.xmSantaDay[0] === new Date().getFullYear() && d.xmSantaDay[1] === new Date().getMonth()) xm.santaDay = d.xmSantaDay[2]; if (d.skiBest) sk.best = d.skiBest; if (d.obby) { ob.won = true; ob.frigate = makeFrigate(); ob.frigate.position.set(60, SPACE_Y + 70, -80); ob.frigate.rotation.y = 0.8; } if (d.xmDays && d.xmDays[0] === new Date().getFullYear()) d.xmDays.slice(1).forEach(k => xm.days.add(k));
   if (d.infinite) { inf.stage = 4; jack.group.scale.setScalar(INFC.bigger); }
   if (d.redReturns) { rr.stage = 4; d.redReturns.forEach(id => rr.drained.add(id)); }
   if (d.tripodPrison) tp.stage = 3;

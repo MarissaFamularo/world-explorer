@@ -266,3 +266,7 @@ Detail: "Go on a mission and then his new suit gets destroyed"
 **2026-12-18, winter obby:** "Text the winter obby" / "Random and the prize is your own friget" / "Warship" / "Fly in space and command  the fleet"
 
 **2026-12-18, winter obby final description:** "I went to hobby with custom obstacles. And the prize is one of your own friggin' warships. Made to conquer enemy planet. You can destroy a tripod in one shot, but don't use it now. It's Winterfest. What are you gonna give to one of your friends? What are you gonna give to"
+
+**2026-12-18, Winterfest activities:** "Now new activities for winterfest skiing    Any Ofer ideas fire acitivitys 10" / "All"
+
+**2026-12-18, skiing + Santa final description:** "Jack audio log 1862. Try this new activity. It's called skiing maces. It's really fun. I slide down this giant mountain, the biggest one in the entire place. It's it from the bottom. Well, you can't even see its top because it's above the clouds. It's so much fun. You go through octopus, slide through them. And there's even giant snowman titans that try to knock you off. It's great. And now there's commercials on TV. Well, now Santa's coming again. He comes until 24th of December. This time he's dropping off presents for all the survivors. He's dropping off devices like iPhone 18 Pro and an Xbox, PlayStation, so much. So, out and over."

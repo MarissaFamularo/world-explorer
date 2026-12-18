@@ -438,3 +438,11 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - Prize (Patrick): your own FRIGATE warship. Flies in space, made to conquer enemy planets, one shot destroys a tripod, "but don't use it now, it's Winterfest".
 - Ending: Jack gives presents to his friends (Cooper a helmet, 7278 a winter paint job, his Konnie a tiny rocket); frigate flies to space by the station.
 - Next (Patrick): command the fleet from the frigate.
+
+## WINTERFEST PART 1: SKI RACES (Patrick, Dec 18)
+- The biggest mountain in the world, beyond the Frozen Land, top above the clouds. Red SKI LIFT sign at the bottom: E rides to the top.
+- Ski race: steer left/right, sprint = tuck (faster), back = brake. 14 gates (missed gate = +2 s). Timer and best time saved. +30 samples.
+- 5 SNOWMAN TITANS along the run swat you and throw giant snowballs.
+- TV at the festival plays commercials (Planet Ship 2.0, Konnie toys, hot cocoa, ski races, winter obby, news).
+- Santa comes every day until Dec 24 and drops presents on New Earth: phones, game consoles and tablets for all the survivors (made-up devices, no real brands).
+- Still to build from the Winterfest list: sledding, snowball fight, ice skating, snowman titan helper, ice fishing, snowmobile race, hot cocoa stand, present hunt, ice sculptures, snow fort battle.

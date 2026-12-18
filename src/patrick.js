@@ -721,3 +721,15 @@ export const WINTER_OBBY = {
   sweeperSpeed: 1.6,     // how fast the candy cane spins
   meltTime: 0.8,         // seconds before a cracking ice block falls
 };
+
+// SKI RACES (Patrick, Dec 18): the biggest mountain in the world, its top above the clouds.
+// Slide through the gates. Giant SNOWMAN TITANS try to knock you off.
+export const SKI = {
+  height: 320,          // how tall the mountain is (the clouds are at about half)
+  radius: 560,          // how wide the mountain is
+  topSpeed: 46,         // fastest you can ski
+  gates: 14,            // gates to slide through
+  missPenalty: 2,       // seconds added for each missed gate
+  snowmen: 5,           // snowman titans on the run
+  prize: 30,            // samples for finishing
+};
