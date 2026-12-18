@@ -411,3 +411,11 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - Improved titanium ARMOR 118: green, orange visor, 118 on the front. Blocks 80% of damage.
 - First mission: NYMUS (the giant snake) comes back in Earth's sea. Its roar freezes Jack. Shoot its head.
 - Nymus grabs Jack and crushes the suit: the new suit is DESTROYED. Jack is OK. TO BE CONTINUED.
+
+## THE SANDWORM (Patrick picked idea 20, Dec 17; details Claude's, "Everything custom")
+- Starts after 6 seconds in the desert (or from the creative menu).
+- Giant worm under the sand, stone plates on its back, round mouth that opens in three parts with rings of teeth.
+- No eyes: it FEELS footsteps (footsteps meter). Sneak or walk slowly to stay quiet.
+- To fight: make noise, run to one of the 5 BIG ROCKS; it crashes into the rock and is stunned for 7 s. Shoot its mouth (24 hits).
+- Win: it dives deep and leaves; +40 samples; journal page "Feeling Footsteps".
+- Saved for later: Patrick's MACHINE STALKER (part robot, part Stalker, shoots lava, heals Stalkers; Jack pilots 7278). Spikes pin Jack instead of going through him.

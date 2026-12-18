@@ -248,3 +248,7 @@ Detail: "Green orange vizier 118 on the front"
 Detail: "Go on a mission and then his new suit gets destroyed"
 
 **2026-12-17, what destroys the new suit:** "A giant 🐍"
+
+**2026-12-17, machine stalker (saved for later):** "And then a machine stalker comes and makes its spikes go through him and then shred him and then heals a stalker" / "And you colde pilot 7278" / "Robot and stalker then shoots lava"
+
+**2026-12-17, picked idea 20 (sandworm):** "20 now" / "Anythingv" / "Everything custom just work"

@@ -3,7 +3,7 @@
 // researches them back at camp, and builds better tech.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRIPOD_PRISON as TPR, MARTIAN_RESCUE as MRS, PHOBOS as PHO, PANDORA as PAN, SCATTERED as SC7, JAMES_McCULLEN as JMC, ATMOSPHERES as ATMO, ATMO_TITANS as ATT, BLACK_HOLE as BHC, DOOMSDAY as DSC, IRON_TIDE as ITC, BIG_RIP as BRC, RED_RETURNS as RRC, NEXT_RIP as NRC, RING as RGC, NYMUS as NYC, SHOOTING_STAR as SSC, INFINITE as INFC, TRI_ZONES as TZ, FIRE_MECHS as FM, WEATHER as WX, WALKING_HIVE as WH, COOPER as CP, VENTURE as VS, TITANIUM as TI, BABY_UNKHON as BU, PLANET_4547G as PG, UTRA as UT, EVIL_STARZILLA as ES, WAKING as WK } from './patrick.js';
+import { JACK, GRASS_TITAN, ORE, UNLOCKS, POWER_SUIT, BABY_THUNDERCLAW as BABY, SEA_MONSTERS as SEA, SURVIVORS as SURV, SPACE as SPC, TRIPODS as TRI, LAVANAC as LAVA, CRAWLERS as CRAWL, HUNGER, MECH, ARMY, TAMING, SUB, PLASMAZILLA as PZ, DAY_NIGHT as DN, OUTPOSTS as OUTP, ERUPTION as ERUPT, HAVEN_ATTACK as HAVEN, HOLLOW_EARTH as HOLLOW, APE, FALLOUT, NEW_TITANS, MARS, CITADEL, STARZILLA as STAR, TRIPOD_PRISON as TPR, MARTIAN_RESCUE as MRS, PHOBOS as PHO, PANDORA as PAN, SCATTERED as SC7, JAMES_McCULLEN as JMC, ATMOSPHERES as ATMO, ATMO_TITANS as ATT, BLACK_HOLE as BHC, DOOMSDAY as DSC, IRON_TIDE as ITC, BIG_RIP as BRC, RED_RETURNS as RRC, NEXT_RIP as NRC, RING as RGC, NYMUS as NYC, SHOOTING_STAR as SSC, INFINITE as INFC, SANDWORM as SWC, TRI_ZONES as TZ, FIRE_MECHS as FM, WEATHER as WX, WALKING_HIVE as WH, COOPER as CP, VENTURE as VS, TITANIUM as TI, BABY_UNKHON as BU, PLANET_4547G as PG, UTRA as UT, EVIL_STARZILLA as ES, WAKING as WK } from './patrick.js';
 
 // ---------------------------------------------------------------- setup
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -6289,6 +6289,89 @@ function updateInfinite(dt, time) {
     return; }
 }
 
+// ---------------------------------------------------------------- THE SANDWORM (Patrick picked it, Dec 17)
+const SWK = 1.9; // how much bigger than normal the worm is
+const sw = { stage: 0, built: false, g: null, segs: [], head: null, petals: [], path: [], rocks: [], C: null, state: 'under', t: 0, hp: 0, vib: 0, target: null, lunge: null, cool: 0, mound: null, puffs: [], meter: null, cam: new THREE.Vector3(), look: new THREE.Vector3() };
+function swBuild(cx, cz) {
+  sw.built = true; sw.C = new THREE.Vector3(cx, 0, cz); sw.g = new THREE.Group(); scene.add(sw.g);
+  const skin = new THREE.MeshLambertMaterial({ color: SWC.color, flatShading: true }), plate = new THREE.MeshLambertMaterial({ color: SWC.plateColor, flatShading: true }), inner = new THREE.MeshBasicMaterial({ color: SWC.mouthColor }), tooth = new THREE.MeshLambertMaterial({ color: '#f2ead8' });
+  for (let i = 0; i < SWC.segments; i++) { const r = 5.2 * (1 - i / SWC.segments * 0.55), s = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 5, 12), skin); s.rotation.x = Math.PI / 2; const holder = new THREE.Group(); holder.add(s); const p = new THREE.Mesh(new THREE.BoxGeometry(r * 1.3, r * 0.4, 4), plate); p.position.y = r * 0.95; holder.add(p); sw.g.add(holder); holder.scale.setScalar(SWK); sw.segs.push(holder); }
+  const head = new THREE.Group(); sw.g.add(head); sw.head = head; head.scale.setScalar(SWK); const neck = new THREE.Mesh(new THREE.CylinderGeometry(5.4, 5.6, 4, 12), skin); neck.rotation.x = Math.PI / 2; head.add(neck);
+  const throat = new THREE.Mesh(new THREE.CircleGeometry(4.6, 16), inner); throat.position.z = 1.6; head.add(throat);
+  for (let ring = 0; ring < 3; ring++) for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2 + ring * 0.25, rr = 4.2 - ring * 1.2, t = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1.4 - ring * 0.25, 4), tooth); t.position.set(Math.cos(a) * rr, Math.sin(a) * rr, 1.8 + ring * 0.2); t.rotation.x = Math.PI / 2; t.lookAt(t.position.clone().multiplyScalar(0.2).setZ(3)); head.add(t); }
+  for (let k = 0; k < 3; k++) { const piv = new THREE.Group(); piv.rotation.z = k / 3 * Math.PI * 2; head.add(piv); const hinge = new THREE.Group(); hinge.position.set(0, 5.2, 2); piv.add(hinge); const pet = new THREE.Mesh(new THREE.ConeGeometry(4.2, 9, 3, 1, true), skin); pet.material.side = THREE.DoubleSide; pet.rotation.x = Math.PI / 2; pet.position.set(0, -3.4, 4.2); pet.scale.set(1, 1, 0.45); hinge.add(pet); sw.petals.push(hinge); }
+  const C = sw.C; for (let i = 0; i < 400; i++) sw.path.push(new THREE.Vector3(C.x, heightAt(C.x, C.z) - 14, C.z));
+  sw.mound = new THREE.Mesh(new THREE.ConeGeometry(5, 2.4, 10), new THREE.MeshLambertMaterial({ color: '#d8b47a', flatShading: true })); scene.add(sw.mound);
+  const rk = new THREE.MeshLambertMaterial({ color: '#8a6a4a', flatShading: true });
+  for (let i = 0; i < SWC.rocks; i++) { const a = i / SWC.rocks * Math.PI * 2, x = C.x + Math.cos(a) * 55, z = C.z + Math.sin(a) * 55, y = heightAt(x, z); const m = new THREE.Mesh(new THREE.DodecahedronGeometry(8, 0), rk); m.scale.set(1, 1.6, 1); m.position.set(x, y + 6, z); m.rotation.y = a; scene.add(m); sw.rocks.push(m); }
+  if (!sw.meter) { const d = document.createElement('div'); Object.assign(d.style, { position: 'fixed', top: '64px', left: '50%', transform: 'translateX(-50%)', padding: '4px 12px', background: 'rgba(0,0,0,0.6)', color: '#fff', font: 'bold 15px sans-serif', borderRadius: '8px', display: 'none', zIndex: 20, textAlign: 'center' }); document.body.appendChild(d); sw.meter = d; }
+}
+function swMove(hp, dir) { const P = sw.path; P.unshift(hp.clone()); P.length = 400; sw.head.position.copy(hp); const fw = dir || (P[2] ? hp.clone().sub(P[2]) : new THREE.Vector3(0, 0, 1)); if (fw.lengthSq() > 0.0001) sw.head.lookAt(hp.clone().add(fw.normalize())); let j = 0, acc = 0; const pts = []; for (let i = 0; i < sw.segs.length; i++) { const want = (i + 1) * 4.4 * SWK; while (j < 398 && acc + P[j].distanceTo(P[j + 1]) < want) { acc += P[j].distanceTo(P[j + 1]); j++; } const seg = P[j].distanceTo(P[j + 1]) || 1, f = Math.min(1, (want - acc) / seg); pts.push(P[j].clone().lerp(P[j + 1], f)); } sw.segs.forEach((s, i) => { const p = pts[i], q = i ? pts[i - 1] : hp; s.position.copy(p); if (q.distanceToSquared(p) > 0.001) s.lookAt(q); }); }
+function swPuff(p, n = 10) { for (let i = 0; i < n; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(rand(1, 2.4), 6, 4), new THREE.MeshLambertMaterial({ color: '#d8b47a', transparent: true, opacity: 0.85 })); m.position.copy(p).add(new THREE.Vector3(rand(-3, 3), rand(0, 2), rand(-3, 3))); scene.add(m); sw.puffs.push({ m, v: new THREE.Vector3(rand(-6, 6), rand(6, 16), rand(-6, 6)), t: 0 }); } }
+function swOpen(o) { for (const h of sw.petals) h.rotation.x = -o * 1.1; }
+function startSandworm() {
+  let x = jack.pos.x, z = jack.pos.z; const okAt = (x, z) => [[0, 0], [100, 0], [30, 0], [-40, 0], [30, 70], [30, -70], [90, 50], [90, -50]].every(([a, b]) => biomeAt(x + a, z + b) === 'desert');
+  if (!okAt(x, z) || jack.inSpace || jack.inSea) { let s = spotIn('desert'); for (let k = 0; k < 60 && !okAt(s[0], s[1]); k++) s = spotIn('desert'); x = s[0]; z = s[1]; jack.inSpace = false; jack.inSea = false; }
+  if (!sw.built) swBuild(x + 30, z); sw.C.set(x + 30, 0, z); jack.pos.set(x, heightAt(x, z) + 1, z); jack.vel.set(0, 0, 0);
+  sw.stage = 1; sw.g.visible = true; cine = { kind: 'swin', t: 0, step: -1 }; setCine(true, 'The sand starts to shake...');
+}
+function hitSW(b) { if (sw.stage !== 2 || !sw.built) return false; const p = b.mesh.position; if (p.distanceTo(sw.head.position) < 12) { swPuff(p, 2); if (sw.state === 'stun') { sw.hp--; flash(60); } else toast('🪱 Its mouth is too fast! Lure it into a ROCK first.', 1.5); return true; } for (let i = 0; i < sw.segs.length; i += 2) if (p.distanceTo(sw.segs[i].position) < 10) { swPuff(p, 1); return true; } return false; }
+function updateSandworm(dt, time) {
+  for (let i = sw.puffs.length - 1; i >= 0; i--) { const f = sw.puffs[i]; f.t += dt; f.v.y -= 30 * dt; f.m.position.addScaledVector(f.v, dt); f.m.material.opacity = Math.max(0, 0.85 - f.t * 0.5); if (f.t > 1.7) { scene.remove(f.m); sw.puffs.splice(i, 1); } }
+  const inDesert = !jack.inSpace && !jack.inSea && biomeAt(jack.pos.x, jack.pos.z) === 'desert' && !inRingAt(jack.pos.x, jack.pos.z);
+  if (sw.stage === 0 && inDesert && !cine && !jack.dead && jack.samples !== undefined) { sw.wait = (sw.wait || 0) + dt; if (sw.wait > 6) startSandworm(); }
+  if (sw.meter) sw.meter.style.display = 'none';
+  if (sw.stage === 2 && !cine && sw.built) {
+    const J = jack.pos, here = inDesert && Math.hypot(J.x - sw.C.x, J.z - sw.C.z) < 400;
+    const sp = Math.hypot(jack.vel.x, jack.vel.z); let nz = Math.min(1, sp / JACK.sprintSpeed); if (jack.sneaking) nz *= 0.25; if (jack.fireCooldown > 0.18) nz = Math.max(nz, 0.7); if (!here) nz = 0;
+    sw.vib += (nz - sw.vib) * Math.min(1, dt * (nz > sw.vib ? 6 : 1.5));
+    if (here) { sw.meter.style.display = 'block'; const col = sw.vib > 0.55 ? '#ff5a5a' : sw.vib > 0.25 ? '#ffd24a' : '#7aff8a';
+      sw.meter.innerHTML = `🪱 FOOTSTEPS <span style="display:inline-block;width:150px;height:12px;background:#0007;border-radius:6px;vertical-align:middle;overflow:hidden"><span style="display:block;height:100%;width:${sw.vib * 100}%;background:${col}"></span></span> ${sw.vib > 0.55 ? 'it FEELS you!' : sw.vib > 0.25 ? 'careful...' : 'quiet'}<br>SANDWORM <span style="display:inline-block;width:150px;height:12px;background:#0007;border-radius:6px;vertical-align:middle;overflow:hidden"><span style="display:block;height:100%;width:${sw.hp / SWC.hits * 100}%;background:#e05a3a"></span></span>${sw.state === 'stun' ? ' STUNNED! Shoot the mouth!' : ''}`; }
+    const H = sw.path[0].clone(); sw.t += dt;
+    if (sw.state === 'under') {
+      if (sw.vib > 0.3 && here) sw.target = new THREE.Vector3(J.x, 0, J.z);
+      const goal = sw.target || new THREE.Vector3(sw.C.x + Math.sin(time * 0.3) * 80, 0, sw.C.z + Math.cos(time * 0.3) * 80);
+      const d = new THREE.Vector3(goal.x - H.x, 0, goal.z - H.z), dl = d.length(); const step = Math.min(dl, SWC.speed * (sw.target ? 1 : 0.5) * dt); if (dl > 0.01) d.multiplyScalar(step / dl);
+      const nx = H.x + d.x, nz2 = H.z + d.z; swMove(new THREE.Vector3(nx, heightAt(nx, nz2) - 22, nz2)); swOpen(0);
+      sw.mound.visible = true; sw.mound.position.set(nx, heightAt(nx, nz2) + 0.4, nz2); sw.mound.scale.setScalar(1 + Math.sin(time * 8) * 0.1);
+      if (sw.target) { roarShake = Math.max(roarShake, Math.max(0, 0.5 - dl / 120)); if (dl < 4) { sw.state = 'lunge'; sw.t = 0; const dir = new THREE.Vector3(J.x - nx, 0, J.z - nz2); if (dir.lengthSq() < 1) dir.set(1, 0, 0); dir.normalize(); sw.lunge = { from: new THREE.Vector3(nx, 0, nz2), dir, hitRock: null, bit: false }; for (const r of sw.rocks) if (Math.hypot(r.position.x - nx, r.position.z - nz2) < 18) sw.lunge.hitRock = r; swPuff(new THREE.Vector3(nx, heightAt(nx, nz2) + 1, nz2), 18); playRoar(0.8); sw.target = null; } }
+    } else if (sw.state === 'lunge') {
+      const L = sw.lunge, u = Math.min(1, sw.t / 1.8), along = L.hitRock ? Math.min(u * 26, Math.hypot(L.hitRock.position.x - L.from.x, L.hitRock.position.z - L.from.z) - 7) : u * 30;
+      const px = L.from.x + L.dir.x * along, pz = L.from.z + L.dir.z * along, g = heightAt(px, pz), y = g - 14 + Math.sin(Math.min(u, L.hitRock ? 0.5 : 1) * Math.PI) * 40;
+      sw.mound.visible = false; swMove(new THREE.Vector3(px, y, pz), new THREE.Vector3(L.dir.x, Math.cos(u * Math.PI) * 1.5, L.dir.z)); swOpen(Math.min(1, sw.t * 2));
+      if (!L.bit && !L.hitRock && Math.hypot(J.x - px, J.z - pz) < 7 && Math.abs(J.y - y) < 10) { L.bit = true; hurtJack(SWC.bite); jack.vel.y = 14; toast('🪱 The SANDWORM burst up under you! Stand by a BIG ROCK so it crashes into it.', 3); }
+      if (L.hitRock && u >= 0.5) { sw.state = 'stun'; sw.t = 0; roarShake = 2; swPuff(sw.head.position.clone(), 24); flash(120); toast('🪨 CRASH! The sandworm hit the rock and is STUNNED! Shoot its MOUTH!', 3); }
+      else if (u >= 1) { sw.state = 'under'; sw.t = 0; }
+    } else if (sw.state === 'stun') {
+      const h = sw.head.position, g = heightAt(h.x, h.z); h.y += (g + 7 - h.y) * Math.min(1, dt * 3); swMove(h.clone(), new THREE.Vector3(-sw.lunge.dir.x, 0, -sw.lunge.dir.z)); swOpen(0.9 + Math.sin(time * 4) * 0.1);
+      if (sw.t > SWC.stunTime) { sw.state = 'under'; sw.t = 0; swPuff(h.clone(), 12); toast('🪱 It dug back under the sand...', 2); }
+    }
+    if (sw.hp <= 0) { sw.camAt = sw.head.position.clone(); cine = { kind: 'swwin', t: 0, step: -1 }; setCine(true, 'The sandworm screeches...'); sw.meter.style.display = 'none'; }
+  }
+  if (!cine || !cine.kind.startsWith('sw')) return;
+  const T = (cine.t += dt), say = (at, txt) => { if (T >= at && cine.step < at) { cine.step = at; setCine(true, txt); return true; } return false; }, J = jack.pos; jack.vel.set(0, 0, 0);
+  if (cine.kind === 'swin') { const C = sw.C, g = heightAt(C.x, C.z);
+    sw.cam.set(J.x - 50, J.y + 26, J.z + 12); sw.look.set(C.x, g + 30, C.z);
+    if (T < 3) { roarShake = Math.max(roarShake, T * 0.4); swMove(new THREE.Vector3(C.x, g - 16, C.z)); sw.mound.position.set(C.x, g + 0.4, C.z); }
+    if (T >= 3 && T < 7) { const u = Math.min(1, (T - 3) / 1.2); swMove(new THREE.Vector3(C.x, g - 12 + u * 58, C.z), new THREE.Vector3(-2, 0.6, 0.3)); swOpen(Math.max(0, (T - 4.2) / 1.2)); }
+    if (say(3, 'A GIANT SANDWORM bursts out of the desert!')) { swPuff(new THREE.Vector3(C.x, g + 2, C.z), 30); playRoar(1.1); roarShake = 2.5; }
+    say(5.5, 'Its mouth opens in THREE parts... full of teeth.');
+    if (T >= 7 && T < 10) { const u = (T - 7) / 3; swMove(new THREE.Vector3(C.x + u * 14, g + 46 - u * 70, C.z), new THREE.Vector3(0.4, -1, 0)); swOpen(1 - u); }
+    say(8, 'It has NO eyes. It hunts by FEELING your footsteps.');
+    if (T > 11) { cine = null; setCine(false); sw.stage = 2; sw.state = 'under'; sw.hp = SWC.hits; sw.vib = 0;
+      if (!seenDeep.has('vibes')) { seenDeep.add('vibes'); FACTS.push({ title: '🪱 Feeling Footsteps', text: 'Some animals feel the ground instead of looking. A <b>sand cat</b> and many snakes can sense tiny <b>vibrations</b> in the sand. Footsteps send little waves through the ground, the same kind of waves (much smaller) that scientists measure in an <b>earthquake</b> with a <b>seismometer</b>.' }); factsKnown = FACTS.length; }
+      toast('🪱 THE SANDWORM feels footsteps. Walk slowly or sneak (C) to stay quiet. To fight: make noise, run to a BIG ROCK, and it will crash into the rock. Then shoot its MOUTH!', 10); }
+    return; }
+  if (cine.kind === 'swwin') { const h = sw.head.position;
+    const A = sw.camAt; sw.cam.set(A.x + 55, A.y + 26, A.z + 55); sw.look.set(A.x, A.y - 4, A.z);
+    if (T < 2.5) { swOpen(1); roarShake = Math.max(roarShake, 1); if (cine.step < 0) { cine.step = 0; playRoar(1.2); } }
+    if (T >= 2.5 && T < 6) { const u = (T - 2.5) / 3.5, g = heightAt(h.x, h.z); swMove(new THREE.Vector3(h.x + 0.3, g + 4 - u * 30, h.z), new THREE.Vector3(0, -1, 0.1)); swOpen(1 - u); if (Math.random() < dt * 6) swPuff(new THREE.Vector3(h.x, g + 1, h.z), 4); }
+    say(2.5, 'It dives deep, deep under the desert...');
+    say(6, 'The SANDWORM is gone. The desert is safe to walk again.');
+    if (T > 10) { cine = null; setCine(false); sw.stage = 4; sw.g.visible = false; sw.mound.visible = false; jack.samples += 40; toast('🪱 You beat THE SANDWORM! +40 samples.', 6); }
+    return; }
+}
+
 // ---------------------------------------------------------------- THE TRIPODS WAKE UP (Patrick, Dec 14)
 const wk = { stage: 0, waitT: 0, tris: [], crawlers: [], caps: [], portal: null, px: -260, pz: 280, msgT: 0, hardin: null };
 function makeSharpTri() {
@@ -6966,6 +7049,8 @@ function hollowCamera() {
     const b = cine.p.b; camera.position.set(b.x + b.R + 50, SPACE_Y + 35, b.z + 50); camera.lookAt(b.x, SPACE_Y, b.z);
   } else if (cine.kind === 'rrwash') {
     camera.position.set(RPB.x + 150, SPACE_Y + 110, RPB.z + 150); camera.lookAt(RPB.x, SPACE_Y + 20, RPB.z);
+  } else if (cine.kind.startsWith('sw')) {
+    camera.position.copy(sw.cam); camera.lookAt(sw.look);
   } else if (cine.kind.startsWith('inf')) {
     camera.position.copy(inf.cam); camera.lookAt(inf.look);
   } else if (cine.kind.startsWith('sso')) {
@@ -8260,6 +8345,7 @@ function updateBolts(dt) {
     if (!hit) hit = hitNM(b);
     if (!hit) hit = hitSS(b);
     if (!hit) hit = hitInf(b);
+    if (!hit) hit = hitSW(b);
     if (!hit) hit = hitCooper(b);
     if (!hit) for (const t of tripods) if (!t.dead && b.mesh.position.distanceTo(t.headPos) < 7) { hit = true; damageTripod(t, b.dmg); }
     if (!hit) for (const c of crawlers) if (!c.dead && b.mesh.position.distanceTo(tmp.set(c.pos.x, c.pos.y + c.h * 0.5, c.pos.z)) < c.r + 1) { hit = true; damageCrawler(c, b.dmg); break; }
@@ -8361,6 +8447,7 @@ function updateHUD() {
     radar.fillStyle = c; radar.beginPath(); radar.arc(R - px, R - pz, s, 0, 7); radar.fill();
   };
   if (ds.stage === 2 && !jack.inSpace) for (const t of ds.tris) if (!t.fired) dot(t.pos.x, t.pos.z, '#5aff5a', 7);
+  if (sw.stage === 2 && sw.built) dot(sw.head.position.x, sw.head.position.z, '#e0a060', 8);
   if (inf.stage === 2 && inf.ny) dot(inf.ny.head.position.x, inf.ny.head.position.z, '#c06aff', 9);
   if (ss.stage === 2) { for (const f of ss.foes) if (!f.dead) dot(f.pos.x, f.pos.z, '#ff3a3a', 4); for (const c of ss.caps) if (!c.landed) dot(c.x, c.z, '#ff9a3a', 6); if (!ss.haveCannon && ss.cannon) dot(ss.cannon.position.x, ss.cannon.position.z, '#5af0ff', 7); }
   if (nm.stage === 3 && nm.ship) for (const gn of nm.ship.guns) if (!gn.dead) { const w = gn.t.getWorldPosition(new THREE.Vector3()); dot(w.x, w.z, '#ff3a3a', 5); }
@@ -8470,7 +8557,7 @@ function loop() {
     updateRaid(dt, time);
     updateShots(dt);
     updateSpace(dt, time);
-    updateWeather(dt, time); updateTitanium(dt); update47(dt); update47Cine(dt); updateBabyUnkhon(dt, time); updatePG(dt, time); updateUtra(dt, time); updateEvilStar(dt, time); updateWaking(dt, time); updateNewWorld(dt, time); updateTripodPrison(dt, time); updateMartianRescue(dt, time); updatePhobos(dt, time); updatePandora(dt, time); updateScattered(dt, time); updateJM(dt, time); updateBlackHole(dt, time); updateDoomsday(dt, time); updateIronTide(dt, time); updateBigRip(dt, time); updateRedReturns(dt, time); updateNextRip(dt, time); updateRing(dt, time); updateNymus(dt, time); updateShootingStar(dt, time); updateInfinite(dt, time); updateAtmosphere(dt, time);
+    updateWeather(dt, time); updateTitanium(dt); update47(dt); update47Cine(dt); updateBabyUnkhon(dt, time); updatePG(dt, time); updateUtra(dt, time); updateEvilStar(dt, time); updateWaking(dt, time); updateNewWorld(dt, time); updateTripodPrison(dt, time); updateMartianRescue(dt, time); updatePhobos(dt, time); updatePandora(dt, time); updateScattered(dt, time); updateJM(dt, time); updateBlackHole(dt, time); updateDoomsday(dt, time); updateIronTide(dt, time); updateBigRip(dt, time); updateRedReturns(dt, time); updateNextRip(dt, time); updateRing(dt, time); updateNymus(dt, time); updateShootingStar(dt, time); updateInfinite(dt, time); updateSandworm(dt, time); updateAtmosphere(dt, time);
     updateMegaMission(dt, time);
     updateHive(dt, time);
     updateCooper(dt, time);
@@ -8498,6 +8585,7 @@ function startCreative() {
 }
 // call any creature to come right next to Jack
 const SUMMONS = [
+  ['🪱 THE SANDWORM', () => null, () => { sw.stage = 0; startSandworm(); }],
   ['🚀 THE INFINITE + armor 118 (Nymus returns)', () => null, () => startInfinite()],
   ['⭐ SHOOTING STAR OPS (the ring spins out of control)', () => null, () => startShootingStar()],
   ['🐍 NYMUS + the SS MANILA (the ring&#39;s ocean)'.replace(/&#39;/g, '’'), () => null, () => startNymus()],
@@ -8604,7 +8692,7 @@ function saveGame() {
       babyEaten: baby.eaten, babyTamed: baby.tamed, soldiers: soldiers.length, armyMode, tamedTitans: titans.filter(t => t.tamed).length, aquarium: [...aquarium.caught],
       survivors: survivors.map(sv => sv.state === 'home' || sv.state === 'island' ? sv.state : 'hiding'),
       facts: FACTS.slice(0, factsKnown).map(f => [f.title, f.text]),
-      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, cooper: cp.stage, titanium: [tis.have, tis.book], k47: [...k47.found], babyUnkhon: bu.stage === 3, p4547g: pg.stage === 3, utra: ut.stage === 3, jackBack: es.stage === 3, waking: wk.stage === 3, newWorld: nw.stage === 3, tripodPrison: tp.stage === 3, phobos: ph.stage === 3, pandora: pa.stage === 3, scattered: sc.stage >= 2 ? sc.stage : 0, jamesMc: jm.stage === 3, blackHole: bh.stage === 4, doomsday: ds.stage === 4, ironTide: it.stage === 4, bigRip: br.stage === 4, nextRip: nr.stage === 4, ring: rg.stage === 4, nymus: nm.stage === 5, shootingStar: ss.stage === 4, infinite: inf.stage === 4, redReturns: rr.stage === 4 ? [...rr.drained] : 0, martianRescue: [mr.stage >= 2 ? Math.max(2, mr.stage) : 0, mr.own], venture: vs.stage === 3, hiveDone: hive.state === 'done', fireMech: fm.stage, mega: [mm.stage, [...mm.have]], myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
+      visited: [...visited], visitedSpace: [...visitedSpace], seenSea: [...seenSea], seenCrawl: [...seenCrawl], seenTripod, seenDeep: [...seenDeep], dayT: dayNight.t, evacuated: story.evacuated, havenSafe: havenState.safe, fell: story.fell, future: story.future, fallout: story.fallout ? story.falloutLeft : 0, wasteland: !!story.wasteland, newTitans: !!story.newTitans, babyKiris: !!story.babyKiris, cooper: cp.stage, titanium: [tis.have, tis.book], k47: [...k47.found], babyUnkhon: bu.stage === 3, p4547g: pg.stage === 3, utra: ut.stage === 3, jackBack: es.stage === 3, waking: wk.stage === 3, newWorld: nw.stage === 3, tripodPrison: tp.stage === 3, phobos: ph.stage === 3, pandora: pa.stage === 3, scattered: sc.stage >= 2 ? sc.stage : 0, jamesMc: jm.stage === 3, blackHole: bh.stage === 4, doomsday: ds.stage === 4, ironTide: it.stage === 4, bigRip: br.stage === 4, nextRip: nr.stage === 4, ring: rg.stage === 4, nymus: nm.stage === 5, shootingStar: ss.stage === 4, infinite: inf.stage === 4, sandworm: sw.stage === 4, redReturns: rr.stage === 4 ? [...rr.drained] : 0, martianRescue: [mr.stage >= 2 ? Math.max(2, mr.stage) : 0, mr.own], venture: vs.stage === 3, hiveDone: hive.state === 'done', fireMech: fm.stage, mega: [mm.stage, [...mm.have]], myCity: placed.map(p => [p.type, Math.round(p.x), Math.round(p.z), p.rot]), marsDone: !!story.marsDone, citadel: !!story.citadel, starzilla: !!star.friend, factoriesLeft: story.citadel ? factories.filter(f => !f.dead).length : -1, ape: [ape.friend, ape.powerhouse], techs: [techs.mech, techs.tripod, !!techs.triTool], pelicanAt: pelican.at, pzStory: [pzStory.beaten, pzStory.cloneBeaten], outposts: outposts.filter(o => o.built).map(o => o.name), city: [cityState.hp, cityState.destroyed], pzNext: pz.state === 'away' ? pz.nextT : 60,
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (e) { /* saving isn't allowed here; the game still works */ }
@@ -8652,6 +8740,7 @@ function applySave(d) {
   if (d.ring) rg.stage = 4;
   if (d.nymus) nm.stage = 5;
   if (d.shootingStar) { ss.stage = 4; ss.spin = 0.6; }
+  if (d.sandworm) sw.stage = 4;
   if (d.infinite) { inf.stage = 4; jack.group.scale.setScalar(INFC.bigger); }
   if (d.redReturns) { rr.stage = 4; d.redReturns.forEach(id => rr.drained.add(id)); }
   if (d.tripodPrison) tp.stage = 3;

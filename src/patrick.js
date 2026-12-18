@@ -683,3 +683,17 @@ export const INFINITE = {
   nymusHits: 30,           // hits on Nymus before it destroys the suit
   bite: 15,                // Nymus bite damage
 };
+
+// THE SANDWORM (Dec 17): Patrick picked idea 20 and said "Everything custom" (Claude picked the details).
+// A giant worm under the desert. It can't see. It FEELS footsteps. Lure it into the big rocks to stun it, then shoot its mouth.
+export const SANDWORM = {
+  color: '#b48a52',      // sandy brown skin
+  plateColor: '#7a6a58', // stone plates on its back
+  mouthColor: '#e05a3a', // inside the mouth
+  segments: 22,          // how long it is
+  speed: 15,             // how fast it swims under the sand
+  bite: 25,              // damage if it bursts up under you
+  stunTime: 7,           // seconds it stays stunned after hitting a rock
+  hits: 24,              // mouth hits to beat it
+  rocks: 5,              // big rocks it can crash into
+};
