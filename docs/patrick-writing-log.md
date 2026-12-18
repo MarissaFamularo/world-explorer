@@ -254,3 +254,11 @@ Detail: "Go on a mission and then his new suit gets destroyed"
 **2026-12-17, picked idea 20 (sandworm):** "20 now" / "Anythingv" / "Everything custom just work"
 
 **2026-12-18, sandworm description:** "New Enemy sandworm. It heads off the ground. It attacks and eats."
+
+**2026-12-18, festival + northern lights (ideas 97 and 100), detail:** "Cus it’s crismis they share foods for the first crismis of the universe in the nervern  lhogts were free ore for evryone"
+
+**2026-12-18, festival final description:** "It is only on 12. Alright, I'm Jack, and it's the first Christmas of the universe. Everyone's getting free war. And free food. With me. Santa's gonna come this year. A sleigh, and I'm not sure what he's gonna drop off on me. I've been wishing for a new planet ship. Or my own planet ship. Because there's a free ore place where the miners just give out ore to anyone who's waiting. And there's a table where the player can sit down. And it shows him eating free food, and it actually brings up his stamina. This is Jack, out."
+
+**2026-12-18, daily gifts:** "And now the game has gifts. Every day before Christmas, the game will give out something for free. Once it hits the 25th, it stops." / "Well the mega mech 1000000000000000000000000000000000000 ore and boats  🛥️ to catch fish" / "And koonies fro. Koonie space programs by game" / "No by old old game" / "Before kbs"
+
+**2026-12-18, snow:** "And from December 1st to 25th, the entire map will be Christmas themed. Covered in snow. Lights everywhere. Well, not everywhere, like around the town."

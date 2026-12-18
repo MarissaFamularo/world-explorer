@@ -697,3 +697,16 @@ export const SANDWORM = {
   hits: 24,              // mouth hits to beat it
   rocks: 5,              // big rocks it can crash into
 };
+
+// THE FIRST CHRISTMAS OF THE UNIVERSE (Patrick, Dec 18): only in December (month 12).
+// Northern lights, a festival at New Earth with free food, free ore from the miners, fireworks,
+// and Santa's sleigh drops a present: Jack's OWN PLANET SHIP.
+export const CHRISTMAS = {
+  month: 12,            // the festival only happens in this month
+  freeOre: 25,          // ore the miners give you
+  oreWait: 3,           // seconds you wait in line
+  oreAgain: 90,         // seconds before you can get more
+  santaAfter: 20,       // seconds at the festival before Santa comes
+  lightsColor: '#4dff9a', // northern lights green
+  lightsTop: '#b45aff',   // northern lights purple top
+};

@@ -420,3 +420,14 @@ Told to Claude on 2026-12-09. Things marked **(Claude's call)** can be changed a
 - If it bursts up right under Jack it SWALLOWS him (dark inside), Jack blasts out, it spits him back out (Claude picked, Patrick said "Random"). Worm loses 3 HP.
 - Win: it dives deep and leaves; +40 samples; journal page "Feeling Footsteps".
 - Saved for later: Patrick's MACHINE STALKER (part robot, part Stalker, shoots lava, heals Stalkers; Jack pilots 7278). Spikes pin Jack instead of going through him.
+
+## FIRST CHRISTMAS OF THE UNIVERSE (Patrick, Dec 18)
+- Only in December. Festival next to New Earth: tree with lights and star, sign, presents, fireworks at night.
+- FREE FOOD table: sit down (E), Jack eats, stamina, health and jump pack go full.
+- FREE ORE place: wait in line (E, 3 s), miners give 25 ore (again after 90 s).
+- Santa's sleigh comes once (20 s at the festival) and drops a present: Jack's OWN PLANET SHIP, parked at the festival; E flies to space.
+- Northern lights at night (brighter in the Frozen Land); journal page "Northern Lights".
+- Daily gift Dec 1 to 24 (Patrick): ore, samples, full stamina; Dec 18 = MEGA MECH; Dec 24 = 1,000,000 ore.
+- FREE KONNIES: Patrick's own coiled astronaut snakes from his Konnie Space Program; one joins and follows Jack.
+- Dec 1 to 25: the whole map is snowy, snow falls, and Christmas lights circle New Earth (Patrick).
+- Fishing boat gift: needs a fishing game first (backlog).
