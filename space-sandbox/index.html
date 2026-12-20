@@ -351,7 +351,7 @@ function tap(p) {
       break;
     case "gate":
       if (hit) { hint("Tap empty space."); break; }
-      buildGate(p); tool = null; setMode("look");
+      setMode("look"); buildGate(p);
       break;
     case "monster":
       if (hit) { hint("Tap empty space."); break; }
@@ -362,7 +362,8 @@ function tap(p) {
       else hint(hit === earth ? "Earth cannot attack itself." : "Tap a planet or moon.");
       break;
     case "sleep":
-      if (hit && hit.awake) { sleep(hit); blip(330); } else hint("Tap something that is awake. Awake things have open eyes.");
+      if (hit && hit.kind === "star" && hit.awake) { hit.awake = false; blip(330); hint(hit.name + " went back to sleep. KBS Earth is safe for now."); }
+      else if (hit && hit.awake) { sleep(hit); blip(330); } else hint("Tap something that is awake. Awake things have open eyes.");
       break;
     case "erase":
       if (hit && hit.kind !== "star") {
@@ -473,6 +474,7 @@ function destroyEarth(msg, by) {
   hint(msg + extra + " You can Rebuild Earth in the Build menu.");
 }
 function rebuildEarth() {
+  if (world !== "home" && earth.dead) { earth.dead = false; earth.dist = 260; craters = []; cities = []; people = 0; debris = []; for (const s of bodies) if (s.kind === "star") s.awake = false; hint("KBS Earth is back. The sun is asleep."); updatePop(); return; }
   if (!earth.dead) { hint("Earth is still here."); return; }
   earth.dead = false; craters = []; cities = []; people = 0;
   makeMoon();
@@ -486,6 +488,7 @@ function rebuildEarth() {
 let doomRunning = false;
 async function startDoomsday() {
   if (doomRunning) return;
+  if (world !== "home") { hint("Doomsday only works at home. Go back through the Friend Gate."); return; }
   if (earth.dead) { hint("Earth is already destroyed. Rebuild Earth first."); return; }
   const moon = byName("Moon");
   if (!moon) { hint("Earth has no Moon. Rebuild Earth to get the Moon back."); return; }
@@ -559,8 +562,8 @@ function fmtPeople(n) {
 function updatePop() {
   const pct = Math.round(people / START_PEOPLE * 100);
   $("pop").innerHTML = earth && earth.dead
-    ? "<b>Earth: destroyed</b><br>People: 0"
-    : "<b>People: " + fmtPeople(people) + "</b><br>" + pct + "% of the start" + (shield ? " | Shield ON" : "") + "<br>Cities: " + cities.length;
+    ? "<b>" + (earth.name || "Earth") + ": destroyed</b><br>People: 0"
+    : (world !== "home" ? "<b>KBS Earth</b><br>" : "") + "<b>People: " + fmtPeople(people) + "</b><br>" + (world === "home" ? pct + "% of the start" : "") + (shield ? " | Shield ON" : "") + "<br>Cities: " + cities.length;
 }
 let hintTimer = null;
 function hint(s) {
@@ -586,7 +589,7 @@ $("findEarth").addEventListener("click", () => flyTo(earth.x, earth.y, 2));
 $("pauseBtn").addEventListener("click", () => { paused = !paused; $("pauseBtn").textContent = paused ? "Play" : "Pause"; $("pauseBtn").classList.toggle("on", paused); });
 let resetArm = 0;
 $("resetBtn").addEventListener("click", () => {
-  if (Date.now() - resetArm < 3000) { newWorld(); setMode("look"); hint("A new universe."); resetArm = 0; $("resetBtn").textContent = "Reset"; }
+  if (Date.now() - resetArm < 3000) { world = "home"; homeSave = null; newWorld(); setMode("look"); hint("A new universe."); resetArm = 0; $("resetBtn").textContent = "Reset"; }
   else { resetArm = Date.now(); $("resetBtn").textContent = "Tap again"; setTimeout(() => $("resetBtn").textContent = "Reset", 3000); }
 });
 $("startBtn").addEventListener("click", () => { $("title").style.display = "none"; blip(520); hint("Tap anything to learn about it. Use the buttons below to build, summon, or start doomsday."); });
@@ -595,7 +598,8 @@ $("startBtn").addEventListener("click", () => { $("title").style.display = "none
 function update(dt) {
   t += dt;
   for (const b of bodies) {
-    if (b.dead || b.kind === "star") continue;
+    if (b.kind === "star" && !b.dead) { starUpdate(b, dt); continue; }
+    if (b.dead) continue;
     b.eye += ((b.awake ? 1 : 0) - b.eye) * Math.min(1, dt * 3);
     if (b.state === "orbit") {
       b.angle += b.speed * dt;
@@ -754,6 +758,7 @@ function drawBody(b) {
     const grd = ctx.createRadialGradient(b.x, b.y, r * 0.2, b.x, b.y, r * 2.2);
     grd.addColorStop(0, "#fff7c0"); grd.addColorStop(0.45, "#ffcc33"); grd.addColorStop(0.5, "rgba(255,170,40,0.5)"); grd.addColorStop(1, "rgba(255,120,0,0)");
     ctx.fillStyle = grd; ctx.beginPath(); ctx.arc(b.x, b.y, r * 2.2, 0, 6.283); ctx.fill();
+    drawStarFace(b);
     return;
   }
   if (b === earth && earth.dead) return;
@@ -775,6 +780,7 @@ function drawBody(b) {
   ctx.fillStyle = b.color; ctx.fillRect(b.x - r, b.y - r, r * 2, r * 2);
   if (b.bands) { ctx.fillStyle = "rgba(120,60,20,0.25)"; for (let i = -3; i <= 3; i += 2) ctx.fillRect(b.x - r, b.y + i * r / 4, r * 2, r / 6); }
   if (b === earth) drawEarthSurface(b);
+  if (b.kbs) drawKbsEarth(b);
   if (b.kind === "moon" || b.kind === "thrown") { ctx.fillStyle = "rgba(0,0,0,0.15)"; ctx.beginPath(); ctx.arc(b.x - r * 0.3, b.y - r * 0.2, r * 0.25, 0, 6.283); ctx.arc(b.x + r * 0.35, b.y + r * 0.3, r * 0.2, 0, 6.283); ctx.fill(); }
   // shadow side (away from the Sun)
   const sa = Math.atan2(b.y, b.x);
@@ -884,11 +890,13 @@ function gateCard(g) {
   const c = $("card");
   const done = g.build >= 1;
   c.innerHTML = "<h3>Friend Gate</h3><div class='sci'></div>" +
-    (done ? "<button class='open'>Open Wormhole</button> <button class='back'>Travel Back in Time</button> " : "<p>Being built: " + Math.floor(g.build * 100) + "%</p>") +
+    (g.home ? "<button class='home'>Go Home</button> " : done ? "<button class='open'>Open Wormhole</button> <button class='thru'>Go Through the Gate</button> <button class='back'>Travel Back in Time</button> " : "<p>Being built: " + Math.floor(g.build * 100) + "%</p>") +
     "<button class='close'>Close</button>";
   c.querySelector(".sci").textContent = FACTS.Gate;
   c.querySelector(".close").addEventListener("click", hideCard);
-  if (done) {
+  if (g.home) c.querySelector(".home").addEventListener("click", goHome);
+  else if (done) {
+    c.querySelector(".thru").addEventListener("click", goThroughGate);
     c.querySelector(".open").addEventListener("click", () => { hideCard(); openWormhole(g); });
     c.querySelector(".back").addEventListener("click", () => { hideCard(); timeTravel(g); });
   }
@@ -949,7 +957,7 @@ function heldPos(m, gr) {
   return { x: m.x + Math.cos(a) * len, y: m.y + Math.sin(a) * len, a };
 }
 async function timeTravel(g) {
-  if (wormholeBusy) return;
+  if (wormholeBusy || world !== "home") return;
   wormholeBusy = true;
   g.open = 1; boom(0.6);
   await sleepMs(800);
@@ -993,6 +1001,109 @@ function drawGate(g) {
   }
   ctx.restore();
   if (g.build < 1 && Math.random() < 0.3) { const a = rand(0, 6.28); particles.push({ x: g.x + Math.cos(a) * r, y: g.y + Math.sin(a) * r, vx: rand(-6, 6), vy: rand(-6, 6), life: 0.5, max: 0.5, col: "#ffe27a", r: 0.8 }); }
+}
+
+// ---------- through the Friend Gate: the KBS solar system ----------
+let world = "home", homeSave = null;
+const STAR_TYPES = [
+  { c: "#ff7a50", name: "red dwarf", fact: "A red dwarf star. These are the most common stars in our galaxy. They are smaller and cooler than our Sun." },
+  { c: "#ffcc33", name: "yellow star", fact: "A yellow star, like our Sun." },
+  { c: "#9fc4ff", name: "blue giant", fact: "A blue giant star. Blue stars are the hottest stars of all, much hotter than our Sun." },
+  { c: "#ffffff", name: "white star", fact: "A white star. It is hotter than our Sun, but not as hot as a blue star." }
+];
+function randName() {
+  const a = ["Zor", "Kal", "Vex", "Tor", "Nym", "Quo", "Ras", "Drak", "Ul", "Mor", "Xen", "Bry"], b = ["ion", "ara", "ex", "ul", "os", "ith", "an", "or", "is", "a"];
+  return a[Math.floor(rand(0, a.length))] + b[Math.floor(rand(0, b.length))];
+}
+async function goThroughGate() {
+  if (wormholeBusy) return;
+  hideCard();
+  homeSave = { bodies, earth, people, cities, craters, debris, shield, customPlanets, cam: { x: cam.x, y: cam.y, z: cam.z } };
+  await story(["Through the Friend Gate...", "Another solar system.", "KBS Earth is here."], 1500);
+  world = "kbs";
+  bodies = []; debris = []; particles = []; craters = []; cities = []; shield = 0;
+  const st = STAR_TYPES[Math.floor(rand(0, STAR_TYPES.length))];
+  const sun = makeBody({ name: "KBS Sun", r: st.name === "red dwarf" ? 40 : st.name === "blue giant" ? 75 : 58, color: st.c, kind: "star", dist: 0, angle: 0, fact: st.fact + " This star woke up. Real stars cannot wake up, but our own Sun will swell into a red giant in about 5 billion years and may swallow Earth.", baseR: 0 });
+  sun.x = 0; sun.y = 0; sun.baseR = sun.r;
+  earth = makeBody({ name: "KBS Earth", r: 12, color: "#2f7de0", dist: 260, speed: 0.12, fact: "The Earth from Patrick's game KBS. Purple veins and green nests cover it, left over from the tripods.", kbs: true });
+  for (let i = 0; i < 6; i++) addCity(true);
+  people = 2e9;
+  const n = Math.floor(rand(3, 7));
+  const colors = ["#7fd36b", "#c46be0", "#e06b8f", "#6be0c9", "#e0b16b", "#8f9bff", "#d9d9d9", "#ff9f5a"];
+  for (let i = 0; i < n; i++) {
+    const d = 340 + i * rand(110, 170);
+    makeBody({ name: randName(), r: rand(6, 30), color: colors[Math.floor(rand(0, colors.length))], dist: d, speed: 0.12 * Math.pow(260 / d, 1.5), fact: "A random planet in the KBS solar system. It is different every time you come through the gate.", huntSpeed: 12, bands: Math.random() < 0.5, rings: Math.random() < 0.3, tilt: Math.random() < 0.15 });
+  }
+  makeBody({ name: "Friend Gate", r: 14, kind: "gate", dist: 300, angle: earth.angle - 0.25, speed: 0.12 * Math.pow(260 / 300, 1.5), fact: FACTS.Gate, build: 1, open: 0, home: true });
+  belt = [];
+  cam.x = earth.x; cam.y = earth.y; cam.z = 0.9; cam.tx = null;
+  updatePop();
+  hint("You came through the Friend Gate. This sun is a " + st.name + ".");
+  await sleepMs(3500);
+  if (world !== "kbs") return;
+  sun.awake = true;
+  boom(1.2); shake = 10;
+  flyTo(earth.x * 0.5, earth.y * 0.5, 0.7);
+  hint("The sun woke up. It is going to eat KBS Earth. Use God Powers > Put to Sleep on the sun to stop it.");
+}
+function goHome() {
+  if (!homeSave) return;
+  hideCard();
+  ({ bodies, earth, people, cities, craters, debris, shield, customPlanets } = homeSave);
+  cam.x = homeSave.cam.x; cam.y = homeSave.cam.y; cam.z = homeSave.cam.z; cam.tx = null;
+  particles = []; world = "home"; homeSave = null;
+  belt = []; for (let i = 0; i < 260; i++) belt.push({ a: rand(0, 6.28), d: rand(400, 470), s: rand(0.03, 0.05), r: rand(0.6, 1.8) });
+  updatePop(); flash(0.5); boom(0.5);
+  hint("You came back home through the Friend Gate.");
+}
+function starUpdate(s, dt) {
+  s.eye += ((s.awake ? 1 : 0) - s.eye) * Math.min(1, dt * 2);
+  if (!s.baseR) s.baseR = s.r;
+  const want = s.awake ? s.baseR * 1.6 : s.baseR;
+  s.r += (want - s.r) * Math.min(1, dt * 0.5);
+  if (s.awake && earth && !earth.dead && !earth.parent) {
+    earth.dist = Math.max(0, earth.dist - 9 * dt);
+    earth.speed = 0.12 * Math.pow(260 / Math.max(earth.dist, 60), 1.5);
+    if (earth.dist < s.r + earth.r) {
+      burst(earth.x, earth.y, s.color, 100, 30); flash(0.9); shake = 25; boom(2);
+      destroyEarth(s.name + " ate " + earth.name + ".");
+      s.chomp = 1;
+    }
+  }
+  if (s.chomp) s.chomp = Math.max(0, s.chomp - dt);
+}
+function drawStarFace(s) {
+  if (s.eye < 0.05) return;
+  const r = s.r, o = s.eye;
+  for (const side of [-1, 1]) {
+    const ex = s.x + side * r * 0.35, ey = s.y - r * 0.2;
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(ex, ey, r * 0.2, r * 0.15 * o, 0, 0, 6.283); ctx.fill();
+    const dx = earth && !earth.dead ? Math.cos(Math.atan2(earth.y - s.y, earth.x - s.x)) * r * 0.06 : 0;
+    const dy = earth && !earth.dead ? Math.sin(Math.atan2(earth.y - s.y, earth.x - s.x)) * r * 0.05 : 0;
+    ctx.fillStyle = "#c00000"; ctx.beginPath(); ctx.arc(ex + dx, ey + dy, r * 0.08 * o, 0, 6.283); ctx.fill();
+    ctx.strokeStyle = "#5a1a00"; ctx.lineWidth = r * 0.06;
+    ctx.beginPath(); ctx.moveTo(ex - r * 0.22 * side, ey - r * 0.3); ctx.lineTo(ex + r * 0.2 * side, ey - r * 0.16); ctx.stroke();
+  }
+  // big hungry mouth that opens and closes
+  const open = (0.25 + 0.2 * Math.abs(Math.sin(t * 3)) + (s.chomp || 0) * 0.4) * o;
+  ctx.fillStyle = "#3a0a00"; ctx.beginPath(); ctx.ellipse(s.x, s.y + r * 0.35, r * 0.45, r * open * 0.5, 0, 0, 6.283); ctx.fill();
+  ctx.fillStyle = "#fff";
+  for (let i = -3; i <= 3; i++) { const tx = s.x + i * r * 0.11; ctx.beginPath(); ctx.moveTo(tx - r * 0.05, s.y + r * 0.35 - r * open * 0.45); ctx.lineTo(tx + r * 0.05, s.y + r * 0.35 - r * open * 0.45); ctx.lineTo(tx, s.y + r * 0.35 - r * open * 0.2); ctx.fill(); }
+}
+function drawKbsEarth(b) {
+  const r = b.r;
+  ctx.strokeStyle = "rgba(170,60,220,0.85)"; ctx.lineWidth = r * 0.08;
+  for (let i = 0; i < 5; i++) {
+    const a = i * 1.3 + 0.4;
+    ctx.beginPath(); ctx.moveTo(b.x, b.y);
+    ctx.quadraticCurveTo(b.x + Math.cos(a + 0.6) * r * 0.6, b.y + Math.sin(a + 0.6) * r * 0.6, b.x + Math.cos(a) * r, b.y + Math.sin(a) * r);
+    ctx.stroke();
+  }
+  for (let i = 0; i < 4; i++) {
+    const a = i * 1.7 + 1, f = 0.55;
+    ctx.fillStyle = "rgba(120,255,120," + (0.6 + 0.3 * Math.sin(t * 3 + i)) + ")";
+    ctx.beginPath(); ctx.arc(b.x + Math.cos(a) * r * f, b.y + Math.sin(a) * r * f, r * 0.12, 0, 6.283); ctx.fill();
+  }
 }
 
 // ---------- flying down to a planet ----------

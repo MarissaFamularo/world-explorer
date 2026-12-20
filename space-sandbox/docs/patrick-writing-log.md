@@ -23,3 +23,9 @@ Description: "Portal and the humans build stuff like a friend gate to the wormho
 Answer to "when Neptune comes out of the wormhole, what does it do?":
 "The 8 arms monster grabs Neptune by the eye and the Ofer gas gient were plucked"
 Name: "It's called the friend gate"
+
+## 2026-12-20 (Picked idea 3: Friend Gate opens to a new solar system)
+"3 custom planets"
+Answer: "Random"
+Answer to "what do you do when you get to the new solar system?":
+"They. See KBs earth there sun woke up and is Boeing to eat KBs earth from my game kbs"
