@@ -45,6 +45,7 @@ const FACTS = {
   Saturn: "Saturn's rings are made of chunks of ice and rock. Saturn is so light for its size that it would float in a giant bathtub.",
   Uranus: "Uranus spins on its side, like a ball rolling around the Sun.",
   Neptune: "Neptune has the fastest winds in the solar system, faster than a jet plane.",
+  Theia: "Theia is a real idea from science. Scientists think a planet about the size of Mars crashed into Earth about 4.5 billion years ago, and the pieces made our Moon. In this game, Earth wakes up and eats it.",
   Asteroid: "An asteroid about 10 kilometers wide hit Earth 66 million years ago. It ended the age of the dinosaurs.",
   Monster: "Patrica, the 8-armed monster. She is made up for the game. She makes moons and throws them.",
   ThrownMoon: "A moon made by Patrica. It wakes up when it is thrown, then goes back to sleep.",
@@ -124,6 +125,7 @@ const PANELS = {
   summon: [
     ["fear", "Fear (Phobos)", null],
     ["asteroid", "Asteroid", null],
+    ["theia", "Theia", null],
     ["monster", "Patrica", "Tap empty space to summon Patrica, the 8-armed monster."]
   ],
   powers: [
@@ -164,6 +166,7 @@ function chooseTool(id) {
   if (id === "newearth") { rebuildEarth(); return; }
   if (id === "fear") { summonFear(); return; }
   if (id === "asteroid") { summonAsteroid(); return; }
+  if (id === "theia") { summonTheia(); return; }
   tool = id;
   hint(def[2]);
 }
@@ -266,6 +269,28 @@ function summonAsteroid() {
   hint("An asteroid is coming for Earth.");
   flyTo(earth.x, earth.y, 1.2);
 }
+let theiaBusy = false;
+async function summonTheia() {
+  if (earth.dead) { hint("Earth is gone. Rebuild Earth first."); return; }
+  if (byName("Theia") || theiaBusy) { hint("Theia is already coming."); return; }
+  theiaBusy = true;
+  const a = Math.atan2(earth.y, earth.x) + 0.9;
+  const th = makeBody({ name: "Theia", r: 9, color: "#b0785a", kind: "planet", dist: 0, fact: FACTS.Theia, huntSpeed: 13 });
+  th.x = earth.x + Math.cos(a) * 320; th.y = earth.y + Math.sin(a) * 320;
+  th.awake = true; th.state = "hunt";
+  boom(0.8);
+  await story(["Theia is heading to Earth.", "It is coming to destroy all of Earth.", "Everyone on Earth is sad."], 1700);
+  flyTo((earth.x + th.x) / 2, (earth.y + th.y) / 2, 1.2);
+  hint("Theia is heading to Earth. Everyone is sad.");
+  theiaBusy = false;
+}
+function earthEats(b) {
+  burst(b.x, b.y, b.color, 70, 20); boom(1.4); shake = 14;
+  b.dead = true;
+  earth.chomp = 1;
+  hint("Earth woke up and ate Theia. Everyone on Earth is happy again.");
+  setTimeout(() => { earth.faceOn = false; }, 4000);
+}
 function summonMonster(p) {
   makeBody({ name: "Patrica", r: 16, color: "#7b2fb0", kind: "monster", dist: Math.hypot(p.x, p.y), angle: Math.atan2(p.y, p.x), speed: 0.01, fact: FACTS.Monster, awake: true, eye: 1, timer: 2 });
   boom(0.4); burst(p.x, p.y, "#c77dff", 40, 20);
@@ -275,6 +300,7 @@ function summonMonster(p) {
 // ---------- impacts ----------
 function impact(b) {
   if (earth.dead) return;
+  if (b.name === "Theia") { earthEats(b); return; }
   const ang = Math.atan2(b.y - earth.y, b.x - earth.x);
   if (shield > 0) {
     shield = 0;
@@ -370,6 +396,8 @@ async function startDoomsday() {
   hint("Saturn, Uranus, and Jupiter have awakened. They are heading to Earth. Use God Powers or a Shield to stop them.");
   await sleepMs(6000);
   lunarOn = false;
+  await sleepMs(3000);
+  if (!earth.dead) summonTheia();
   doomRunning = false;
 }
 function story(lines, each) {
@@ -498,6 +526,10 @@ function update(dt) {
       if (!earth.dead && Math.hypot(earth.x - b.x, earth.y - b.y) < earth.r + b.r) impact(b);
     }
     if (b.kind === "monster") monsterUpdate(b, dt);
+    if (b.name === "Theia" && b.state === "hunt" && !earth.faceOn && Math.hypot(b.x - earth.x, b.y - earth.y) < earth.r + 80) {
+      earth.faceOn = true; boom(0.6); hint("Earth is waking up.");
+    }
+    if (b === earth) { earth.faceEye = (earth.faceEye || 0) + ((earth.faceOn ? 1 : 0) - (earth.faceEye || 0)) * Math.min(1, dt * 3); if (earth.chomp) earth.chomp = Math.max(0, earth.chomp - dt); }
     if (b.kind === "gate" && b.build < 1 && !earth.dead) { b.build = Math.min(1, b.build + dt / 6); if (b.build >= 1) { hint("The humans finished the Friend Gate. Tap it to use it."); blip(880); } }
   }
   bodies = bodies.filter(b => !b.dead || b === earth);
@@ -922,7 +954,11 @@ function makeMesh(b) {
     glow.scale.set(3.6, 3.6, 1); g.add(glow); g.userData.glow = glow;
     const eyes = new THREE.Sprite(new THREE.SpriteMaterial({ map: EYES_SHUT, transparent: true, depthWrite: false }));
     eyes.scale.set(1.25, 0.62, 1); g.add(eyes); g.userData.eyes = eyes;
-    if (b.name === "Earth" || b.kbs) eyes.visible = false;
+    if (b.name === "Earth" || b.kbs) {
+      eyes.visible = false;
+      const face = new THREE.Sprite(new THREE.SpriteMaterial({ map: STAR_FACE, transparent: true, depthWrite: false }));
+      face.visible = false; g.add(face); g.userData.face = face;
+    }
     const shieldM = new THREE.Mesh(sphereGeo, new THREE.MeshBasicMaterial({ color: "#66ffff", transparent: true, opacity: 0.18, depthWrite: false }));
     shieldM.visible = false; g.add(shieldM); g.userData.shield = shieldM;
   }
@@ -974,9 +1010,16 @@ function syncSpace(dt) {
     if (u.earthKey !== undefined) {
       const key = cities.length + ":" + craters.length;
       if (key !== u.earthKey) { u.earthKey = key; u.ball.material.map.dispose(); u.ball.material.map = earthTex(b); u.ball.material.needsUpdate = true; }
+      if (u.face) {
+        const fe = b.faceEye || 0;
+        u.face.visible = fe > 0.05; u.face.material.opacity = fe;
+        const sc = 1.6 * (1 + (b.chomp || 0) * 0.35); u.face.scale.set(sc, sc, 1);
+        u.face.position.copy(toCamDir(g.position, b.r * 1.03)).sub(g.position).divideScalar(b.r);
+        u.glow.material.opacity = 0.5 * fe;
+      }
       u.shield.visible = b === earth && shield > 0; u.shield.scale.setScalar(1.6 + 0.05 * Math.sin(t * 4));
     }
-    u.glow.material.opacity = 0.55 * b.eye * (0.85 + 0.15 * Math.sin(t * 6));
+    u.glow.material.opacity = Math.max(0.55 * b.eye, 0.5 * (b.faceEye || 0)) * (0.85 + 0.15 * Math.sin(t * 6));
     if (u.eyes.visible) {
       u.eyes.material.map = b.eye > 0.4 ? EYES_OPEN : EYES_SHUT;
       u.eyes.position.copy(toCamDir(g.position, b.r * 1.02)).sub(g.position).divideScalar(b.r);
