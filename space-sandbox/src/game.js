@@ -341,6 +341,7 @@ async function startDoomsday() {
   if (!moon) { hint("Earth has no Moon. Rebuild Earth to get the Moon back."); return; }
   doomRunning = true;
   setMode("look");
+  ensureAC(); lunarOn = true; lunarCol = 0;
   await story(["The Awakening has begun."], 2200);
   flyTo(earth.x, earth.y, 3);
   moon.huntSpeed = 7;
@@ -349,7 +350,7 @@ async function startDoomsday() {
   boom(0.5);
   // wait for impact
   await waitUntil(() => moon.dead || earth.dead || !moon.awake);
-  if (!moon.dead) { doomRunning = false; hint("Doomsday was stopped."); return; }
+  if (!moon.dead) { doomRunning = false; lunarOn = false; hint("Doomsday was stopped."); return; }
   await sleepMs(2500);
   await story([
     "This is the 3rd anniversary of the lunar impact.",
@@ -367,6 +368,8 @@ async function startDoomsday() {
     await sleepMs(1300);
   }
   hint("Saturn, Uranus, and Jupiter have awakened. They are heading to Earth. Use God Powers or a Shield to stop them.");
+  await sleepMs(6000);
+  lunarOn = false;
   doomRunning = false;
 }
 function story(lines, each) {
@@ -1447,7 +1450,7 @@ function songKick(time) {
 function songTick() {
   const patricaHere = bodies.some(b => b.kind === "monster" && !b.dead);
   $("songBtn").style.display = patricaHere ? "" : "none";
-  if (!AC || !songOn || !patricaHere || edOpen) { songNext = 0; return; }
+  if (!AC || !songOn || !patricaHere || edOpen || lunarOn) { songNext = 0; return; }
   if (songNext < AC.currentTime) songNext = AC.currentTime + 0.05;
   if (customSong) {
     while (songNext < AC.currentTime + 0.3) { playColumn(customSong, songGroup % ED_COLS, songNext); songGroup = (songGroup + 1) % ED_COLS; songNext += ED_STEP; }
@@ -1474,7 +1477,14 @@ const ED_ROWS = [
   { name: "Deep D", f: 73.42 }, { name: "Drum", drum: true }
 ];
 const ED_COLS = 16, ED_STEP = 0.15;
-let edGrid = null, edPlaying = false, edCol = 0, edNext = 0, customSong = null, edOpen = false;
+let edGrid = null, edPlaying = false, edCol = 0, edNext = 0, customSong = null, edOpen = false, edTarget = "patrica", lunarSong = null, lunarOn = false, lunarCol = 0, lunarNext = 0;
+function lunarDefault() {
+  const g = ED_ROWS.map(() => Array(ED_COLS).fill(false));
+  [0, 2, 4, 6, 8, 10, 12, 14].forEach(c => g[9][c] = true);
+  [0, 1, 2, 3].forEach(c => g[8][c] = true); [4, 5, 6, 7].forEach(c => g[7][c] = true);
+  [8, 9, 10, 11].forEach(c => g[4][c] = true); [12, 13, 14, 15].forEach(c => g[6][c] = true);
+  return g;
+}
 function edDefault() {
   const g = ED_ROWS.map(() => Array(ED_COLS).fill(false));
   // Patrick's rhythm to start with: dd dddd d ddd
@@ -1483,6 +1493,25 @@ function edDefault() {
   return g;
 }
 try { const s = JSON.parse(localStorage.getItem("patricaSong") || "null"); if (s && s.length === ED_ROWS.length) { customSong = s; } } catch (e) {}
+try { const s = JSON.parse(localStorage.getItem("lunarSong") || "null"); if (s && s.length === ED_ROWS.length) { lunarSong = s; } } catch (e) {}
+function lunarTick() {
+  if (!AC || !lunarOn || edOpen) { lunarNext = 0; return; }
+  if (lunarNext < AC.currentTime) lunarNext = AC.currentTime + 0.05;
+  const g = lunarSong || lunarDefault();
+  while (lunarNext < AC.currentTime + 0.3) { playColumn(g, lunarCol, lunarNext); lunarCol = (lunarCol + 1) % ED_COLS; lunarNext += ED_STEP; }
+}
+setInterval(lunarTick, 100);
+function edTab(which) {
+  if (edGrid) { if (edTarget === "patrica") edDraftP = edGrid; else edDraftL = edGrid; }
+  edTarget = which;
+  edGrid = which === "patrica" ? (edDraftP || (customSong || edDefault()).map(r => r.slice())) : (edDraftL || (lunarSong || lunarDefault()).map(r => r.slice()));
+  $("edTabP").classList.toggle("on", which === "patrica"); $("edTabL").classList.toggle("on", which === "lunar");
+  $("edTitle").textContent = which === "patrica" ? "Patrica's Song" : "Lunar Disaster";
+  $("edUse").textContent = which === "patrica" ? "Use for Patrica" : "Use for Lunar Disaster";
+  $("edOld").textContent = which === "patrica" ? "Patrica's first song" : "First Lunar Disaster";
+  edBuild();
+}
+let edDraftP = null, edDraftL = null;
 function edBuild() {
   const box = $("songGrid"); box.innerHTML = "";
   ED_ROWS.forEach((row, r) => {
@@ -1502,8 +1531,8 @@ function edBuild() {
 }
 function ensureAC() { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); }
 function openEditor() {
-  edOpen = true; edGrid = (customSong || edDefault()).map(r => r.slice());
-  edBuild(); $("songEd").style.display = "flex"; ensureAC();
+  edOpen = true; edGrid = null; edDraftP = null; edDraftL = null;
+  edTab(edTarget); $("songEd").style.display = "flex"; ensureAC();
 }
 function closeEditor() { edOpen = false; edPlaying = false; $("edPlay").textContent = "Play"; $("songEd").style.display = "none"; }
 function playColumn(grid, c, time) {
@@ -1525,14 +1554,16 @@ $("edClose").addEventListener("click", closeEditor);
 $("edPlay").addEventListener("click", () => { ensureAC(); edPlaying = !edPlaying; edCol = 0; edNext = 0; $("edPlay").textContent = edPlaying ? "Stop" : "Play"; });
 $("edClear").addEventListener("click", () => { edGrid = ED_ROWS.map(() => Array(ED_COLS).fill(false)); edBuild(); });
 $("edUse").addEventListener("click", () => {
-  customSong = edGrid.map(r => r.slice());
-  try { localStorage.setItem("patricaSong", JSON.stringify(customSong)); } catch (e) {}
-  closeEditor(); hint("Your song is now Patrica's song. Summon Patrica to hear it.");
+  const copy = edGrid.map(r => r.slice());
+  if (edTarget === "patrica") { customSong = copy; try { localStorage.setItem("patricaSong", JSON.stringify(copy)); } catch (e) {} closeEditor(); hint("Your song is now Patrica's song. Summon Patrica to hear it."); }
+  else { lunarSong = copy; try { localStorage.setItem("lunarSong", JSON.stringify(copy)); } catch (e) {} closeEditor(); hint("Your song is now Lunar Disaster. It plays when the Moon wakes up. Press Doomsday to hear it."); }
 });
 $("edOld").addEventListener("click", () => {
-  customSong = null; try { localStorage.removeItem("patricaSong"); } catch (e) {}
-  closeEditor(); hint("Patrica has her first song back.");
+  if (edTarget === "patrica") { customSong = null; try { localStorage.removeItem("patricaSong"); } catch (e) {} closeEditor(); hint("Patrica has her first song back."); }
+  else { lunarSong = null; try { localStorage.removeItem("lunarSong"); } catch (e) {} closeEditor(); hint("Lunar Disaster is back to the first version."); }
 });
+$("edTabP").addEventListener("click", () => edTab("patrica"));
+$("edTabL").addEventListener("click", () => edTab("lunar"));
 
 // ---------- loop ----------
 let last = performance.now();

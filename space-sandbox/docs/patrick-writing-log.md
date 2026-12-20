@@ -42,3 +42,6 @@ Answer to "how does the song feel?": "Deep d excellent the nots so dd dddd did d
 
 ## 2026-12-20 (Music editor)
 "Just give me a music editer"
+
+## 2026-12-20 (Lunar Disaster song)
+"And I have a song called lunar disaster"
