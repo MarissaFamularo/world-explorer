@@ -1,0 +1,12 @@
+# Patrick's writing log: space sandbox game
+
+Each entry is Patrick's description of a game idea or change, copied word for word, with the date.
+
+## 2026-12-20 (The new game)
+"A sandbox for everything you can build stuff summon stuff and even start doomsday"
+
+Full description:
+"He stores a god on Earth. And you can go throughout the universe. And you could begin the awakening. Well, the moon wakes up and it starts heading to Earth. And then after that, the moon's there, and then it says, this is the 3rd anniversary of the lunar impact. About 3.6 billion% of Earth's population wiped out. 2 questions echo louder than ever. Can mankind rebuild? And what other threats are lurking out there? And then it shows Saturn, Uranus, and Jupiter awakened. And each one of them's heading towards Earth. Then you can summon stuff. Like, you can summon fear to crash into Earth. Also, you can get an 8-leg armed. You could get an 8-armed monster. It creates moons, then it throws them out slowly. They awake, then they go back to sleep. Ask questions as needed."
+
+Answer to "Who is he, what is the god, and what does the player do with it?":
+"You start as a god in every sandbox game you are basically a god"
