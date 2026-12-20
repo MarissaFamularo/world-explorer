@@ -29,3 +29,11 @@ Name: "It's called the friend gate"
 Answer: "Random"
 Answer to "what do you do when you get to the new solar system?":
 "They. See KBs earth there sun woke up and is Boeing to eat KBs earth from my game kbs"
+
+## 2026-12-20 (Make it 3D)
+"In 3 d"
+Answer to "the whole game or only some parts?": "All"
+Answer to "fly like a spaceship, or spin the camera?": "Spin and fly"
+
+## 2026-12-20 (Monster name and song)
+"And Patrica is the monster and make a song for Patrica give me a link and let's go"
