@@ -1422,6 +1422,47 @@ window.addEventListener("keyup", e => {
   if (e.key === "ArrowDown" || e.key === "s") sk2.b = false;
 });
 
+// ---------- Patrica's song ----------
+// Patrick's rhythm: "dd dddd d ddd ddddd ddd ddd dddd" -> groups of 2, 4, 1, 3, 5, 3, 3, 4 quick notes
+const SONG_GROUPS = [2, 4, 1, 3, 5, 3, 3, 4];
+const SONG_ROOTS = [73.42, 73.42, 87.31, 110.0, 98.0, 87.31, 82.41, 73.42]; // deep notes: D, D, F, A, G, F, E, D
+let songOn = true, songNext = 0, songGroup = 0, songTimer = null;
+function songNote(time, freq, len, loud) {
+  const o = AC.createOscillator(), o2 = AC.createOscillator(), f = AC.createBiquadFilter(), g = AC.createGain();
+  o.type = "sawtooth"; o.frequency.value = freq;
+  o2.type = "sine"; o2.frequency.value = freq / 2;
+  f.type = "lowpass"; f.frequency.value = 520; f.Q.value = 6;
+  g.gain.setValueAtTime(0.0001, time);
+  g.gain.exponentialRampToValueAtTime(0.16 * loud, time + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, time + len);
+  o.connect(f); o2.connect(f); f.connect(g); g.connect(AC.destination);
+  o.start(time); o2.start(time); o.stop(time + len + 0.02); o2.stop(time + len + 0.02);
+}
+function songKick(time) {
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.frequency.setValueAtTime(120, time); o.frequency.exponentialRampToValueAtTime(40, time + 0.18);
+  g.gain.setValueAtTime(0.35, time); g.gain.exponentialRampToValueAtTime(0.0001, time + 0.25);
+  o.connect(g); g.connect(AC.destination); o.start(time); o.stop(time + 0.3);
+}
+function songTick() {
+  const patricaHere = bodies.some(b => b.kind === "monster" && !b.dead);
+  $("songBtn").style.display = patricaHere ? "" : "none";
+  if (!AC || !songOn || !patricaHere) { songNext = 0; return; }
+  if (songNext < AC.currentTime) songNext = AC.currentTime + 0.05;
+  while (songNext < AC.currentTime + 0.3) {
+    const n = SONG_GROUPS[songGroup], root = SONG_ROOTS[songGroup], step = 0.13;
+    songKick(songNext);
+    for (let i = 0; i < n; i++) {
+      const up = [1, 1.5, 1.2, 2][i % 4];
+      songNote(songNext + i * step, root * (i === n - 1 ? up : 1), step * 0.9, i === 0 ? 1.2 : 0.9);
+    }
+    songNext += n * step + 0.26;
+    songGroup = (songGroup + 1) % SONG_GROUPS.length;
+  }
+}
+songTimer = setInterval(songTick, 100);
+$("songBtn").addEventListener("click", () => { songOn = !songOn; $("songBtn").textContent = songOn ? "Song: On" : "Song: Off"; });
+
 // ---------- loop ----------
 let last = performance.now();
 function frame(now) {
