@@ -16,3 +16,10 @@ Answer to "Who is he, what is the god, and what does the player do with it?":
 Answer: "Terrain and protect Phobos with a laser on phobos"
 Answer to "what is attacking Phobos, and what happens when the laser hits it?":
 "It is Kent to kill mars but it wakes it up and then you got 20 ideas"
+
+## 2026-12-20 (Picked idea 20: time travel back to before the lunar impact)
+"20"
+Description: "Portal and the humans build stuff like a friend gate to the wormhole inside and that's were Neptune erives"
+Answer to "when Neptune comes out of the wormhole, what does it do?":
+"The 8 arms monster grabs Neptune by the eye and the Ofer gas gient were plucked"
+Name: "It's called the friend gate"

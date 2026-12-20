@@ -136,6 +136,7 @@ const FACTS = {
   Monster: "This monster is made up for the game. It makes moons and throws them. Patrick has not named it yet.",
   ThrownMoon: "A moon made by the eight-armed monster. It wakes up when it is thrown, then goes back to sleep.",
   Planet: "A planet made by you, the god of this universe.",
+  Gate: "The humans built this gate. It holds a wormhole: a tunnel through space. Wormholes are a real idea from Albert Einstein's math, but nobody has ever found one.",
   NewMoon: "A moon made by you. Real moons are held in orbit by the pull of their planet's gravity."
 };
 
@@ -164,7 +165,7 @@ function byName(n) { return bodies.find(b => b.name === n && !b.dead); }
 
 function newWorld() {
   bodies = []; particles = []; debris = []; craters = []; cities = [];
-  shield = 0; people = START_PEOPLE; customPlanets = 0; doomRunning = false;
+  shield = 0; people = START_PEOPLE; customPlanets = 0; doomRunning = false; wormholeBusy = false;
   const sun = makeBody({ name: "Sun", r: 60, color: "#ffcc33", kind: "star", dist: 0, angle: 0 });
   sun.x = 0; sun.y = 0;
   makeBody({ name: "Mercury", r: 6, color: "#a8a29a", dist: 130, speed: 0.20, fact: FACTS.Mercury });
@@ -270,6 +271,7 @@ const PANELS = {
     ["shield", "Earth Shield", null],
     ["planet", "New Planet", "Tap empty space to make a planet there."],
     ["moon", "New Moon", "Tap a planet to give it a new moon."],
+    ["gate", "Friend Gate", "Tap empty space near Earth. The humans will build a gate there."],
     ["newearth", "Rebuild Earth", null]
   ],
   summon: [
@@ -347,12 +349,16 @@ function tap(p) {
         blip(720);
       } else hint("Tap a planet to give it a moon.");
       break;
+    case "gate":
+      if (hit) { hint("Tap empty space."); break; }
+      buildGate(p); tool = null; setMode("look");
+      break;
     case "monster":
       if (hit) { hint("Tap empty space."); break; }
       summonMonster(p);
       break;
     case "wake":
-      if (hit && hit !== earth && hit.kind !== "star" && hit.kind !== "monster") { wake(hit); }
+      if (hit && hit !== earth && hit.kind !== "star" && hit.kind !== "monster" && hit.kind !== "gate") { release(hit); wake(hit); }
       else hint(hit === earth ? "Earth cannot attack itself." : "Tap a planet or moon.");
       break;
     case "sleep":
@@ -371,6 +377,8 @@ function tap(p) {
 
 function removeBody(b) {
   b.dead = true;
+  release(b);
+  if (b.grabs) { for (const g of b.grabs) { g.b.grabber = null; g.b.awake = false; g.b.state = "return"; } b.grabs = []; }
   for (const c of bodies) if (c.parent === b && !c.dead) { // orphaned moons now circle the Sun
     c.parent = null; c.dist = Math.hypot(c.x, c.y); c.angle = Math.atan2(c.y, c.x); c.speed = 0.12 * Math.pow(255 / Math.max(c.dist, 80), 1.5);
   }
@@ -384,6 +392,7 @@ function wake(b, quiet) {
 }
 function sleep(b) {
   b.awake = false;
+  release(b);
   if (b.kind === "thrown") { b.state = "drift"; return; }
   b.state = "return";
 }
@@ -466,7 +475,7 @@ function destroyEarth(msg, by) {
 function rebuildEarth() {
   if (!earth.dead) { hint("Earth is still here."); return; }
   earth.dead = false; craters = []; cities = []; people = 0;
-  makeBody({ name: "Moon", r: 4, color: "#cfcfcf", kind: "moon", parent: earth, dist: 30, speed: 0.9, fact: FACTS.Moon, huntSpeed: 7 });
+  makeMoon();
   debris = [];
   sparkle(earth.x, earth.y, "#8fd3ff");
   hint("Earth is back, but it is empty. Build cities to bring people back.");
@@ -559,6 +568,7 @@ function hint(s) {
   clearTimeout(hintTimer); hintTimer = setTimeout(() => h.style.display = "none", 6000);
 }
 function showCard(b) {
+  if (b.kind === "gate") { gateCard(b); return; }
   const c = $("card");
   let status = "";
   if (b.kind && b.kind !== "star") status = b.awake ? "<p>Status: AWAKE</p>" : (b.kind === "monster" ? "" : "<p>Status: asleep</p>");
@@ -608,6 +618,22 @@ function update(dt) {
       const s = Math.max(20, d * 1.2) * dt;
       if (d < s + 0.5) { b.state = "orbit"; placeOnOrbit(b); }
       else { b.x += dx / d * s; b.y += dy / d * s; }
+    } else if (b.state === "emerge") {
+      b.x += b.vx * dt; b.y += b.vy * dt; b.timer -= dt;
+      b.face = Math.atan2(b.vy, b.vx);
+      if (b.timer <= 0) { b.vx = 0; b.vy = 0; }
+    } else if (b.state === "pulled" || b.state === "grabbed") {
+      const m = b.grabber;
+      if (!m || m.dead) { b.grabber = null; b.state = "return"; b.awake = false; continue; }
+      const gr = m.grabs.find(x => x.b === b);
+      if (!gr) { b.grabber = null; b.state = "return"; continue; }
+      const h = heldPos(m, gr);
+      b.face = h.a + Math.PI;
+      if (b.state === "grabbed") { b.x = h.x; b.y = h.y; }
+      else {
+        const dx = h.x - b.x, dy = h.y - b.y, d = Math.hypot(dx, dy), sp = (60 + d * 1.2) * dt;
+        if (d <= sp) { b.state = "grabbed"; b.x = h.x; b.y = h.y; } else { b.x += dx / d * sp; b.y += dy / d * sp; }
+      }
     } else if (b.state === "drift") {
       b.x += b.vx * dt; b.y += b.vy * dt;
       b.vx *= 1 - dt * 0.15; b.vy *= 1 - dt * 0.15;
@@ -618,6 +644,7 @@ function update(dt) {
       if (!earth.dead && Math.hypot(earth.x - b.x, earth.y - b.y) < earth.r + b.r) impact(b);
     }
     if (b.kind === "monster") monsterUpdate(b, dt);
+    if (b.kind === "gate" && b.build < 1 && !earth.dead) { b.build = Math.min(1, b.build + dt / 6); if (b.build >= 1) { hint("The humans finished the Friend Gate. Tap it to use it."); blip(880); } }
   }
   bodies = bodies.filter(b => !b.dead || b === earth);
   for (const p of particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.97; p.vy *= 0.97; p.life -= dt; }
@@ -629,7 +656,9 @@ function update(dt) {
 function monsterUpdate(m, dt) {
   m.timer -= dt;
   if (!m.holdMoon && m.timer <= 0) {
-    m.holdMoon = { arm: Math.floor(rand(0, 8)), grow: 0 };
+    const free = [0, 1, 2, 3, 4, 5, 6, 7].filter(a => !(m.grabs || []).some(g => g.arm === a));
+    if (free.length) m.holdMoon = { arm: free[Math.floor(rand(0, free.length))], grow: 0 };
+    else m.timer = 3;
   }
   if (m.holdMoon) {
     m.holdMoon.grow += dt / 2;
@@ -673,7 +702,7 @@ function draw() {
   ctx.lineWidth = 1 / z;
   ctx.strokeStyle = "rgba(120,150,255,0.18)";
   for (const b of bodies) {
-    if (b.dead || b.kind === "star" || b.parent || b.kind === "thrown" || b.kind === "asteroid" || b.kind === "monster") continue;
+    if (b.dead || b.kind === "star" || b.parent || b.kind === "thrown" || b.kind === "asteroid" || b.kind === "monster" || b.kind === "gate") continue;
     if (!b.dist) continue;
     ctx.beginPath(); ctx.arc(0, 0, b.dist, 0, 6.283); ctx.stroke();
   }
@@ -729,6 +758,7 @@ function drawBody(b) {
   }
   if (b === earth && earth.dead) return;
   if (b.kind === "monster") { drawMonster(b); return; }
+  if (b.kind === "gate") { drawGate(b); return; }
   // awake glow
   if (b.eye > 0.05) {
     ctx.fillStyle = "rgba(255,40,40," + (0.25 * b.eye) + ")";
@@ -803,6 +833,15 @@ function drawMonster(m) {
   for (let i = 0; i < 8; i++) {
     const a = i / 8 * 6.283 + t * 0.4;
     ctx.strokeStyle = "#5b1f86"; ctx.lineWidth = r * 0.35; ctx.lineCap = "round";
+    const held = (m.grabs || []).find(g => g.arm === i && g.b.state === "grabbed");
+    if (held) {
+      // a long arm reaching out to the planet's eye
+      const tx = held.b.x - Math.cos(a) * held.b.r * 0.3, ty = held.b.y - Math.sin(a) * held.b.r * 0.3 - held.b.r * 0.15;
+      ctx.beginPath(); ctx.moveTo(m.x, m.y);
+      ctx.quadraticCurveTo(m.x + Math.cos(a + 0.3) * r * 2, m.y + Math.sin(a + 0.3) * r * 2, tx, ty); ctx.stroke();
+      ctx.fillStyle = "#5b1f86"; ctx.beginPath(); ctx.arc(tx, ty, r * 0.3, 0, 6.283); ctx.fill();
+      continue;
+    }
     ctx.beginPath(); ctx.moveTo(m.x, m.y);
     let px = m.x, py = m.y;
     for (let s = 1; s <= 6; s++) {
@@ -829,6 +868,133 @@ function drawMonster(m) {
   }
 }
 
+// ---------- wormhole gate (built by the humans) ----------
+function makeMoon() {
+  return makeBody({ name: "Moon", r: 4, color: "#cfcfcf", kind: "moon", parent: earth, dist: 30, speed: 0.9, fact: FACTS.Moon, huntSpeed: 7 });
+}
+function buildGate(p) {
+  if (earth.dead) { hint("There are no humans to build it. Rebuild Earth first."); return; }
+  if (bodies.some(b => b.kind === "gate" && !b.dead)) { hint("The humans already built a Friend Gate. Tap it to use it."); return; }
+  const d = Math.hypot(p.x, p.y);
+  makeBody({ name: "Friend Gate", r: 14, kind: "gate", dist: d, angle: Math.atan2(p.y, p.x), speed: 0.12 * Math.pow(255 / Math.max(d, 100), 1.5), fact: FACTS.Gate, build: 0, open: 0 });
+  hint("The humans are building a Friend Gate.");
+  blip(500);
+}
+function gateCard(g) {
+  const c = $("card");
+  const done = g.build >= 1;
+  c.innerHTML = "<h3>Friend Gate</h3><div class='sci'></div>" +
+    (done ? "<button class='open'>Open Wormhole</button> <button class='back'>Travel Back in Time</button> " : "<p>Being built: " + Math.floor(g.build * 100) + "%</p>") +
+    "<button class='close'>Close</button>";
+  c.querySelector(".sci").textContent = FACTS.Gate;
+  c.querySelector(".close").addEventListener("click", hideCard);
+  if (done) {
+    c.querySelector(".open").addEventListener("click", () => { hideCard(); openWormhole(g); });
+    c.querySelector(".back").addEventListener("click", () => { hideCard(); timeTravel(g); });
+  }
+  c.style.display = "block";
+}
+let wormholeBusy = false;
+async function openWormhole(g) {
+  if (wormholeBusy) return;
+  wormholeBusy = true;
+  g.open = 1; boom(0.5); flash(0.3);
+  flyTo(g.x, g.y, 1.1);
+  hint("The wormhole is open. Something is coming through...");
+  await sleepMs(2500);
+  const nep = byName("Neptune");
+  if (!nep) { hint("Nothing came through. Neptune is gone."); g.open = 0; wormholeBusy = false; return; }
+  release(nep);
+  burst(nep.x, nep.y, "#3f6fe0", 30, 10);
+  const out = Math.atan2(g.y - earth.y, g.x - earth.x);
+  nep.x = g.x; nep.y = g.y; nep.awake = true; nep.state = "emerge"; nep.vx = Math.cos(out) * 30; nep.vy = Math.sin(out) * 30; nep.timer = 1.6;
+  burst(g.x, g.y, "#9fc0ff", 70, 20); boom(1.2); shake = 12;
+  hint("Neptune came out of the wormhole.");
+  await sleepMs(2500);
+  let m = bodies.find(b => b.kind === "monster" && !b.dead);
+  if (!m) {
+    summonMonster({ x: nep.x + Math.cos(out) * 120, y: nep.y + Math.sin(out) * 120 });
+    m = bodies.find(b => b.kind === "monster" && !b.dead);
+    await sleepMs(1500);
+  }
+  flyTo((m.x + nep.x) / 2, (m.y + nep.y) / 2, 0.8);
+  grab(m, nep);
+  hint("The 8-armed monster grabbed Neptune by the eye.");
+  boom(0.8);
+  await sleepMs(3500);
+  hint("The 8-armed monster is plucking the other gas giants.");
+  flyTo(m.x, m.y, 0.9);
+  for (const n of ["Jupiter", "Saturn", "Uranus"]) {
+    const p = byName(n);
+    if (p) { p.awake = true; grab(m, p); boom(0.5); }
+    await sleepMs(1500);
+  }
+  g.open = 0; wormholeBusy = false;
+}
+function grab(m, b) {
+  release(b);
+  if (!m.grabs) m.grabs = [];
+  const used = m.grabs.map(x => x.arm);
+  const arm = [0, 2, 4, 6, 1, 3, 5, 7].find(a => !used.includes(a));
+  if (arm === undefined) return;
+  m.grabs.push({ b, arm });
+  b.state = "pulled"; b.grabber = m; b.awake = true;
+}
+function release(b) {
+  if (b.grabber) { b.grabber.grabs = (b.grabber.grabs || []).filter(x => x.b !== b); b.grabber = null; }
+}
+function armAngle(m, i) { return i / 8 * 6.283 + t * 0.4; }
+function heldPos(m, gr) {
+  const a = armAngle(m, gr.arm), len = m.r * 2.6 + 14 + gr.b.r * 0.85;
+  return { x: m.x + Math.cos(a) * len, y: m.y + Math.sin(a) * len, a };
+}
+async function timeTravel(g) {
+  if (wormholeBusy) return;
+  wormholeBusy = true;
+  g.open = 1; boom(0.6);
+  await sleepMs(800);
+  await story(["Travelling back in time...", "To before the lunar impact."], 1700);
+  earth.dead = false; people = START_PEOPLE; cities = []; craters = []; debris = []; shield = 0;
+  for (let i = 0; i < 6; i++) addCity(true);
+  if (!byName("Moon")) makeMoon();
+  for (const b of bodies) {
+    if (b.dead || ["thrown", "monster", "gate", "star"].includes(b.kind)) continue;
+    if (b.kind === "asteroid") { b.dead = true; continue; }
+    release(b);
+    b.awake = false; b.eye = 0;
+    if (b.state !== "orbit") b.state = "return";
+  }
+  for (const m of bodies) if (m.kind === "monster") m.grabs = [];
+  g.open = 0; wormholeBusy = false;
+  updatePop();
+  flyTo(earth.x, earth.y, 1.6);
+  hint("You went back in time. The Moon is asleep and everyone on Earth is safe again.");
+  showCard({ name: "Science check", fact: "As far as scientists know, nobody can travel back in time. But time really does pass a tiny bit slower when you move very fast. Astronauts on the space station age less than 1/100 of a second slower in 6 months." });
+}
+function drawGate(g) {
+  const r = g.r;
+  ctx.save(); ctx.translate(g.x, g.y);
+  if (g.open > 0 || g.build >= 1) {
+    const sw = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
+    sw.addColorStop(0, g.open ? "#ffffff" : "rgba(160,120,255,0.25)"); sw.addColorStop(0.4, g.open ? "#7a5cff" : "rgba(80,60,160,0.2)"); sw.addColorStop(1, "rgba(20,10,60,0.6)");
+    ctx.fillStyle = sw; ctx.beginPath(); ctx.arc(0, 0, r * 0.82, 0, 6.283); ctx.fill();
+    if (g.open) {
+      ctx.strokeStyle = "rgba(200,220,255,0.7)"; ctx.lineWidth = 1;
+      for (let k = 0; k < 3; k++) { ctx.beginPath(); for (let a = 0; a < 12; a += 0.2) { const rr = a / 12 * r * 0.8; ctx.lineTo(Math.cos(a + t * 4 + k * 2.1) * rr, Math.sin(a + t * 4 + k * 2.1) * rr); } ctx.stroke(); }
+    }
+  }
+  // metal ring, built piece by piece
+  const pieces = 12, built = Math.floor(g.build * pieces);
+  for (let i = 0; i < pieces; i++) {
+    const a0 = i / pieces * 6.283, a1 = (i + 0.85) / pieces * 6.283;
+    ctx.strokeStyle = i < built ? "#9aa3b5" : "rgba(150,160,180,0.2)"; ctx.lineWidth = r * 0.28;
+    ctx.beginPath(); ctx.arc(0, 0, r, a0, a1); ctx.stroke();
+    if (i < built) { ctx.fillStyle = "#6af"; ctx.beginPath(); ctx.arc(Math.cos(a0) * r, Math.sin(a0) * r, r * 0.08, 0, 6.283); ctx.fill(); }
+  }
+  ctx.restore();
+  if (g.build < 1 && Math.random() < 0.3) { const a = rand(0, 6.28); particles.push({ x: g.x + Math.cos(a) * r, y: g.y + Math.sin(a) * r, vx: rand(-6, 6), vy: rand(-6, 6), life: 0.5, max: 0.5, col: "#ffe27a", r: 0.8 }); }
+}
+
 // ---------- flying down to a planet ----------
 // gravity compared to Earth (real numbers, except Phobos which is made a bit stronger so you can still land)
 const GRAV = { Mercury: 0.38, Venus: 0.91, Earth: 1, Moon: 0.17, Mars: 0.38, Phobos: 0.03, Deimos: 0.03, Io: 0.18, Europa: 0.13, Ganymede: 0.15, Callisto: 0.13, Jupiter: 2.5, Saturn: 1.1, Uranus: 0.9, Neptune: 1.1 };
@@ -849,7 +1015,7 @@ const SURF_FACT = {
 };
 let surf = null; // { b, px, py, vx, vy, ground, g, gas, laser, beam, keys }
 const sk = { left: false, right: false };
-function canLand(b) { return b && !b.dead && b.kind !== "star" && b.kind !== "monster" && b.kind !== "asteroid" && !(b === earth && earth.dead); }
+function canLand(b) { return b && !b.dead && b.kind !== "star" && b.kind !== "monster" && b.kind !== "gate" && b.kind !== "asteroid" && !(b === earth && earth.dead); }
 function flyDown(b) {
   if (!canLand(b)) return;
   hideCard();
