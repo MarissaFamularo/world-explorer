@@ -10,3 +10,35 @@ Full description:
 
 Answer to "Who is he, what is the god, and what does the player do with it?":
 "You start as a god in every sandbox game you are basically a god"
+
+## 2026-12-20 (Fly down to a planet)
+"And you can fly down to a planet. And there is any ideas"
+Answer: "Terrain and protect Phobos with a laser on phobos"
+Answer to "what is attacking Phobos, and what happens when the laser hits it?":
+"It is Kent to kill mars but it wakes it up and then you got 20 ideas"
+
+## 2026-12-20 (Picked idea 20: time travel back to before the lunar impact)
+"20"
+Description: "Portal and the humans build stuff like a friend gate to the wormhole inside and that's were Neptune erives"
+Answer to "when Neptune comes out of the wormhole, what does it do?":
+"The 8 arms monster grabs Neptune by the eye and the Ofer gas gient were plucked"
+Name: "It's called the friend gate"
+
+## 2026-12-20 (Picked idea 3: Friend Gate opens to a new solar system)
+"3 custom planets"
+Answer: "Random"
+Answer to "what do you do when you get to the new solar system?":
+"They. See KBs earth there sun woke up and is Boeing to eat KBs earth from my game kbs"
+
+## 2026-12-20 (Make it 3D)
+"In 3 d"
+Answer to "the whole game or only some parts?": "All"
+Answer to "fly like a spaceship, or spin the camera?": "Spin and fly"
+
+## 2026-12-20 (Monster name and song)
+"And Patrica is the monster and make a song for Patrica give me a link and let's go"
+Answer to "how does the song feel?": "Deep d excellent the nots so dd dddd did ddd ddddd ddd ddd dddd"
+(The game uses his note pattern 2-4-1-3-5-3-3-4 as the rhythm.)
+
+## 2026-12-20 (Music editor)
+"Just give me a music editer"
