@@ -1447,8 +1447,12 @@ function songKick(time) {
 function songTick() {
   const patricaHere = bodies.some(b => b.kind === "monster" && !b.dead);
   $("songBtn").style.display = patricaHere ? "" : "none";
-  if (!AC || !songOn || !patricaHere) { songNext = 0; return; }
+  if (!AC || !songOn || !patricaHere || edOpen) { songNext = 0; return; }
   if (songNext < AC.currentTime) songNext = AC.currentTime + 0.05;
+  if (customSong) {
+    while (songNext < AC.currentTime + 0.3) { playColumn(customSong, songGroup % ED_COLS, songNext); songGroup = (songGroup + 1) % ED_COLS; songNext += ED_STEP; }
+    return;
+  }
   while (songNext < AC.currentTime + 0.3) {
     const n = SONG_GROUPS[songGroup], root = SONG_ROOTS[songGroup], step = 0.13;
     songKick(songNext);
@@ -1462,6 +1466,73 @@ function songTick() {
 }
 songTimer = setInterval(songTick, 100);
 $("songBtn").addEventListener("click", () => { songOn = !songOn; $("songBtn").textContent = songOn ? "Song: On" : "Song: Off"; });
+
+// ---------- song editor: tap squares to make Patrica's song ----------
+const ED_ROWS = [
+  { name: "High D", f: 293.66 }, { name: "C", f: 261.63 }, { name: "A", f: 220.0 }, { name: "G", f: 196.0 },
+  { name: "F", f: 174.61 }, { name: "E", f: 164.81 }, { name: "D", f: 146.83 }, { name: "Low A", f: 110.0 },
+  { name: "Deep D", f: 73.42 }, { name: "Drum", drum: true }
+];
+const ED_COLS = 16, ED_STEP = 0.15;
+let edGrid = null, edPlaying = false, edCol = 0, edNext = 0, customSong = null, edOpen = false;
+function edDefault() {
+  const g = ED_ROWS.map(() => Array(ED_COLS).fill(false));
+  // Patrick's rhythm to start with: dd dddd d ddd
+  [0, 1, 3, 4, 5, 6, 8, 10, 11, 12].forEach(c => g[8][c] = true);
+  [0, 3, 8, 10].forEach(c => g[9][c] = true);
+  return g;
+}
+try { const s = JSON.parse(localStorage.getItem("patricaSong") || "null"); if (s && s.length === ED_ROWS.length) { customSong = s; } } catch (e) {}
+function edBuild() {
+  const box = $("songGrid"); box.innerHTML = "";
+  ED_ROWS.forEach((row, r) => {
+    const lab = document.createElement("div"); lab.className = "edl"; lab.textContent = row.name; box.appendChild(lab);
+    for (let c = 0; c < ED_COLS; c++) {
+      const cell = document.createElement("button");
+      cell.className = "edc" + (edGrid[r][c] ? " on" : "") + (row.drum ? " drum" : "") + (c % 4 === 0 ? " beat" : "");
+      cell.dataset.r = r; cell.dataset.c = c;
+      cell.addEventListener("pointerdown", e => {
+        e.preventDefault();
+        edGrid[r][c] = !edGrid[r][c]; cell.classList.toggle("on", edGrid[r][c]);
+        if (edGrid[r][c]) { ensureAC(); if (row.drum) songKick(AC.currentTime); else songNote(AC.currentTime, row.f, 0.25, 1); }
+      });
+      box.appendChild(cell);
+    }
+  });
+}
+function ensureAC() { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); }
+function openEditor() {
+  edOpen = true; edGrid = (customSong || edDefault()).map(r => r.slice());
+  edBuild(); $("songEd").style.display = "flex"; ensureAC();
+}
+function closeEditor() { edOpen = false; edPlaying = false; $("edPlay").textContent = "Play"; $("songEd").style.display = "none"; }
+function playColumn(grid, c, time) {
+  ED_ROWS.forEach((row, r) => { if (!grid[r][c]) return; if (row.drum) songKick(time); else songNote(time, row.f, ED_STEP * 0.95, 1); });
+}
+function edTick() {
+  if (!edOpen || !edPlaying || !AC) return;
+  if (edNext < AC.currentTime) edNext = AC.currentTime + 0.05;
+  while (edNext < AC.currentTime + 0.25) {
+    playColumn(edGrid, edCol, edNext);
+    const col = edCol, delay = Math.max(0, (edNext - AC.currentTime) * 1000);
+    setTimeout(() => document.querySelectorAll(".edc").forEach(el => el.classList.toggle("now", +el.dataset.c === col)), delay);
+    edCol = (edCol + 1) % ED_COLS; edNext += ED_STEP;
+  }
+}
+setInterval(edTick, 50);
+$("songEdBtn").addEventListener("click", openEditor);
+$("edClose").addEventListener("click", closeEditor);
+$("edPlay").addEventListener("click", () => { ensureAC(); edPlaying = !edPlaying; edCol = 0; edNext = 0; $("edPlay").textContent = edPlaying ? "Stop" : "Play"; });
+$("edClear").addEventListener("click", () => { edGrid = ED_ROWS.map(() => Array(ED_COLS).fill(false)); edBuild(); });
+$("edUse").addEventListener("click", () => {
+  customSong = edGrid.map(r => r.slice());
+  try { localStorage.setItem("patricaSong", JSON.stringify(customSong)); } catch (e) {}
+  closeEditor(); hint("Your song is now Patrica's song. Summon Patrica to hear it.");
+});
+$("edOld").addEventListener("click", () => {
+  customSong = null; try { localStorage.removeItem("patricaSong"); } catch (e) {}
+  closeEditor(); hint("Patrica has her first song back.");
+});
 
 // ---------- loop ----------
 let last = performance.now();

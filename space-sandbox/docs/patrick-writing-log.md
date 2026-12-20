@@ -39,3 +39,6 @@ Answer to "fly like a spaceship, or spin the camera?": "Spin and fly"
 "And Patrica is the monster and make a song for Patrica give me a link and let's go"
 Answer to "how does the song feel?": "Deep d excellent the nots so dd dddd did ddd ddddd ddd ddd dddd"
 (The game uses his note pattern 2-4-1-3-5-3-3-4 as the rhythm.)
+
+## 2026-12-20 (Music editor)
+"Just give me a music editer"

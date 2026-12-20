@@ -36,6 +36,16 @@
   #story p.show { opacity:1; }
   #story small { position:absolute; bottom:30px; opacity:.6; font-size:16px; }
   button.big { font-size:24px; padding:18px 24px; min-width:80px; }
+  #songEd { position:fixed; inset:0; background:rgba(4,6,18,.96); z-index:15; display:none; flex-direction:column; align-items:center; justify-content:center; padding:12px; }
+  #songEd h2 { margin:0 0 4px; } #songEd p { margin:0 0 10px; opacity:.8; text-align:center; }
+  #songGrid { display:grid; grid-template-columns: 70px repeat(16, minmax(0, 1fr)); gap:4px; width:min(960px, 98vw); }
+  .edl { font-size:13px; display:flex; align-items:center; }
+  .edc { min-width:0; padding:0; height:clamp(26px, 5.2vh, 44px); border-radius:6px; background:#1c2440; border:1px solid #33406a; }
+  .edc.beat { background:#232d52; }
+  .edc.on { background:#a24cff; border-color:#e0b8ff; }
+  .edc.drum.on { background:#ff7a3a; border-color:#ffd0b0; }
+  .edc.now { outline:3px solid #fff36b; }
+  .edbtns { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; justify-content:center; }
   #flash { position:fixed; inset:0; background:#fff; opacity:0; pointer-events:none; }
   #title { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; background:radial-gradient(#101a3a, #000); z-index:20; text-align:center; padding:20px; }
   #title h1 { font-size:clamp(40px, 8vw, 80px); margin:0 0 10px; letter-spacing:2px; }
@@ -50,6 +60,7 @@
 <div id="top" class="bar">
   <div id="pop"></div>
   <div id="topbtns">
+    <button id="songEdBtn">Song Editor</button>
     <button id="songBtn" style="display:none">Song: On</button>
     <button id="findEarth">Find Earth</button>
     <button id="pauseBtn">Pause</button>
@@ -70,6 +81,12 @@
 <div id="surfCtl" class="bar" style="display:none;bottom:calc(env(safe-area-inset-bottom) + 10px);justify-content:space-between;padding:10px 16px">
   <div style="display:flex;gap:10px"><button id="leftBtn" class="big">&#9664;</button><button id="fwdBtn" class="big">&#9650;</button><button id="backBtn" class="big">&#9660;</button><button id="rightBtn" class="big">&#9654;</button></div>
   <div style="display:flex;gap:10px"><button id="laserBtn" class="doom">Fire Laser at Mars</button><button id="upBtn">Fly Up</button><button id="jumpBtn" class="big">Jump</button></div>
+</div>
+<div id="songEd">
+  <h2>Patrica's Song Editor</h2>
+  <p>Tap squares to add notes. Top is high, bottom is deep. The last row is the drum.</p>
+  <div id="songGrid"></div>
+  <div class="edbtns"><button id="edPlay">Play</button><button id="edClear">Clear</button><button id="edUse" class="on">Use for Patrica</button><button id="edOld">Patrica's first song</button><button id="edClose">Close</button></div>
 </div>
 <div id="flash"></div>
 <div id="story"><div id="storyText"></div><small>Tap to skip</small></div>
