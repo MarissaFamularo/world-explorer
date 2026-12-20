@@ -10,3 +10,9 @@ Full description:
 
 Answer to "Who is he, what is the god, and what does the player do with it?":
 "You start as a god in every sandbox game you are basically a god"
+
+## 2026-12-20 (Fly down to a planet)
+"And you can fly down to a planet. And there is any ideas"
+Answer: "Terrain and protect Phobos with a laser on phobos"
+Answer to "what is attacking Phobos, and what happens when the laser hits it?":
+"It is Kent to kill mars but it wakes it up and then you got 20 ideas"
