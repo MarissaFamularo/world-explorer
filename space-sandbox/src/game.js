@@ -56,6 +56,7 @@ const FACTS = {
   AngryMoon: "The Angry Moon came from Vegas IV, light years away. A light year is how far light travels in one year: about 9.5 trillion kilometers.",
   Rogue: "A rogue planet has no star. Scientists think there may be billions of them drifting through our galaxy in the dark.",
   DeathMoon: "A moon the humans built. It shoots lasers out of its mouth, strong enough to destroy a whole gas giant and its moons.",
+  GammaRay: "A gamma ray burst is the brightest explosion in the universe. When a giant star collapses into a black hole, it fires a beam of energy stronger than what the Sun will make in its whole life. Real bursts are random: no one knows where the next one will come from.",
   BlackHole: "A black hole pulls so hard that nothing can escape, not even light. In real life nothing could destroy one. In this game the world's strongest laser can.",
   NewMoon: "A moon made by you. Real moons are held in orbit by the pull of their planet's gravity."
 };
@@ -135,6 +136,7 @@ const PANELS = {
     ["asteroid", "Asteroid", null],
     ["theia", "Theia", null],
     ["angry", "Angry Moon", null],
+    ["gamma", "Gamma Ray Burst", null],
     ["monster", "Patrica", "Tap empty space to summon Patrica, the 8-armed monster."]
   ],
   powers: [
@@ -177,6 +179,7 @@ function chooseTool(id) {
   if (id === "asteroid") { summonAsteroid(); return; }
   if (id === "theia") { summonTheia(); return; }
   if (id === "angry") { startAngryMoon(); return; }
+  if (id === "gamma") { fireGammaRayBurst(); return; }
   if (id === "deathmoon") { if (earth.dead || world !== "home") { hint("There are no humans to build it."); return; } buildDeathMoon(); hint("The humans built a Death Moon. It shoots lasers out of its mouth."); return; }
   tool = id;
   hint(def[2]);
@@ -478,8 +481,49 @@ async function startAngryMoon() {
     await sleepMs(2500);
     await story(["Who knows what's coming next?"], 2500);
     showCard({ name: "Science check", fact: FACTS.BlackHole });
+    // After the humans fought back so hard, the other planets are scared of Earth.
+    for (const pl of bodies) {
+      if (pl.dead || pl === earth || pl.parent || !["planet"].includes(pl.kind) || pl.kind === "star") continue;
+      pl.state = "flee"; pl.awake = false; pl.eye = 0; pl.fleeD = Math.max(pl.dist + 180, 900);
+    }
+    hint("All the planets are scared of Earth now. The humans fought back so hard that the planets are running away.");
   } finally {
     if (id === sagaId) sagaRunning = false;
+  }
+}
+function fireGammaRayBurst() {
+  if (world !== "home" && !earth) return;
+  // random direction from a random point far from the Sun
+  const srcA = rand(0, 6.283), srcD = rand(700, 1100);
+  const src = { x: Math.cos(srcA) * srcD, y: Math.sin(srcA) * srcD };
+  const dirA = rand(0, 6.283);
+  const far = { x: src.x + Math.cos(dirA) * 2000, y: src.y + Math.sin(dirA) * 2000 };
+  fireBeam(src, far, 2.6, "#c8ff66", 2.2);
+  flash(0.7); boom(1.6); shake = 18;
+  const targets = [];
+  // which bodies does the line pass through?
+  for (const b of bodies) {
+    if (b.dead || b.kind === "star" || b.kind === "monster" || b.kind === "gate" || b.kind === "deathmoon") continue;
+    const ax = b.x - src.x, ay = b.y - src.y;
+    const u = Math.max(0, Math.min(1, (ax * Math.cos(dirA) + ay * Math.sin(dirA)) / 2000));
+    const px = src.x + Math.cos(dirA) * 2000 * u, py = src.y + Math.sin(dirA) * 2000 * u;
+    const d = Math.hypot(b.x - px, b.y - py);
+    if (d < b.r + 12) targets.push(b);
+  }
+  if (!targets.length) { hint("A gamma ray burst! It flashed through empty space and missed everything. Random, just like the real ones."); return; }
+  for (const tg of targets) {
+    if (tg === earth) {
+      if (shield > 0) { shield = 0; burst(earth.x, earth.y, "#6ff", 60, 10); hint("The gamma ray burst hit the shield and broke it."); continue; }
+      const loss = 1.2e9;
+      people = Math.max(0, people - loss); updatePop();
+      burst(earth.x, earth.y, "#c8ff66", 60, 8);
+      hint("A gamma ray burst hit Earth. About " + fmtPeople(loss) + " people lost. " + FACTS.GammaRay);
+    } else {
+      burst(tg.x, tg.y, "#c8ff66", 40, tg.r);
+      const kids = bodies.filter(c => c.parent === tg && !c.dead);
+      removeBody(tg); for (const c of kids) c.dead = true;
+      hint("A gamma ray burst destroyed " + tg.name + ". " + FACTS.GammaRay);
+    }
   }
 }
 function clearSaga() {
@@ -644,6 +688,12 @@ function update(dt) {
       b.x += dx / d * b.huntSpeed * dt + (earth.dx || 0); b.y += dy / d * b.huntSpeed * dt + (earth.dy || 0);
       b.face = Math.atan2(dy, dx);
       if (d < earth.r + b.r) impact(b);
+    } else if (b.state === "flee") {
+      const dx = b.x - earth.x, dy = b.y - earth.y, d = Math.hypot(dx, dy) || 1;
+      const sp = 14;
+      b.x += dx / d * sp * dt + (earth.dx || 0); b.y += dy / d * sp * dt + (earth.dy || 0);
+      b.face = Math.atan2(dy, dx) + Math.PI;
+      if (d > b.fleeD) { b.state = "orbit"; b.dist = Math.hypot(b.x, b.y); b.angle = Math.atan2(b.y, b.x); b.speed = 0.12 * Math.pow(255 / Math.max(80, b.dist), 1.5); }
     } else if (b.state === "seek") {
       const tg = b.target;
       if (!tg || tg.dead) { b.state = "hunt"; continue; }
@@ -1875,4 +1925,4 @@ setMode("look");
 $("hint").style.display = "none";
 requestAnimationFrame(frame);
 // for testing
-window.G = { get bodies() { return bodies; }, get earth() { return earth; }, get people() { return people; }, get surf() { return surf; }, get world() { return world; }, cam, update, tap, setMode, chooseTool, startDoomsday, showCard, flyDown, flyUp, fireLaser, jump, openWormhole, goThroughGate, goHome, timeTravel, byName, summonMonster, impact, startAngryMoon, buildDeathMoon, get sagaRunning() { return sagaRunning; }, set paused(v) { paused = v; }, sk2 };
+window.G = { get bodies() { return bodies; }, get earth() { return earth; }, get people() { return people; }, get surf() { return surf; }, get world() { return world; }, cam, update, tap, setMode, chooseTool, startDoomsday, showCard, flyDown, flyUp, fireLaser, jump, openWormhole, goThroughGate, goHome, timeTravel, byName, summonMonster, impact, startAngryMoon, buildDeathMoon, fireGammaRayBurst, get sagaRunning() { return sagaRunning; }, set paused(v) { paused = v; }, sk2 };

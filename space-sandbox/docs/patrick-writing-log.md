@@ -60,3 +60,6 @@ Answer to "What do Vegas and its ring look like (color, size, what the ring is m
 First message: "And it wakes but it’s not mobbing a angry moon Passos by and the moon destroys it it’s persecuting earth cus 10000000000 planets are waking up"
 
 Full description: "Angry Moon's attacking you. It came from Vegas IV. Away, light years away. All the Wickham players are coming towards us. So, humans build their own moon. The Death Moon. Shoots lasers right out of its mouth. And they have more than one. This laser could destroy entire gas giants. Not even leaving their moons behind. They're great to stop the planets. But black holes are coming. And they look angry. There's only one way to stop it. They fired the world's strongest laser and destroyed it. Who knows what's coming next?"
+
+## 2026-12-22 (gamma ray burst + scared planets)
+Where does it come from / what does it do: "It's gust random and now all the planets are scared of earth cus humuns reheated exstermanacin"
