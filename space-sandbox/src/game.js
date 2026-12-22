@@ -53,6 +53,10 @@ const FACTS = {
   Gate: "The humans built this gate. It holds a wormhole: a tunnel through space. Wormholes are a real idea from Albert Einstein's math, but nobody has ever found one.",
   Vegas: "Vegas formed from the ring of pieces left when the Moon smashed into Earth. Its thin ring is made of little moon asteroids. Scientists think our real Moon formed the same way, from the pieces of Theia's crash.",
   EarthRing: "Earth has a ring of rock pieces from the crash. Scientists found clues that real Earth may have had a ring about 466 million years ago.",
+  AngryMoon: "The Angry Moon came from Vegas IV, light years away. A light year is how far light travels in one year: about 9.5 trillion kilometers.",
+  Rogue: "A rogue planet has no star. Scientists think there may be billions of them drifting through our galaxy in the dark.",
+  DeathMoon: "A moon the humans built. It shoots lasers out of its mouth, strong enough to destroy a whole gas giant and its moons.",
+  BlackHole: "A black hole pulls so hard that nothing can escape, not even light. In real life nothing could destroy one. In this game the world's strongest laser can.",
   NewMoon: "A moon made by you. Real moons are held in orbit by the pull of their planet's gravity."
 };
 
@@ -80,6 +84,7 @@ function placeOnOrbit(b) {
 function byName(n) { return bodies.find(b => b.name === n && !b.dead); }
 
 function newWorld() {
+  if (typeof clearSaga === "function" && bodies.length) clearSaga();
   bodies = []; particles = []; debris = []; craters = []; cities = [];
   shield = 0; people = START_PEOPLE; customPlanets = 0; doomRunning = false; wormholeBusy = false;
   const sun = makeBody({ name: "Sun", r: 60, color: "#ffcc33", kind: "star", dist: 0, angle: 0 });
@@ -122,12 +127,14 @@ const PANELS = {
     ["planet", "New Planet", "Tap empty space to make a planet there."],
     ["moon", "New Moon", "Tap a planet to give it a new moon."],
     ["gate", "Friend Gate", "Tap empty space near Earth. The humans will build a gate there."],
+    ["deathmoon", "Death Moon", null],
     ["newearth", "Rebuild Earth", null]
   ],
   summon: [
     ["fear", "Fear (Phobos)", null],
     ["asteroid", "Asteroid", null],
     ["theia", "Theia", null],
+    ["angry", "Angry Moon", null],
     ["monster", "Patrica", "Tap empty space to summon Patrica, the 8-armed monster."]
   ],
   powers: [
@@ -169,6 +176,8 @@ function chooseTool(id) {
   if (id === "fear") { summonFear(); return; }
   if (id === "asteroid") { summonAsteroid(); return; }
   if (id === "theia") { summonTheia(); return; }
+  if (id === "angry") { startAngryMoon(); return; }
+  if (id === "deathmoon") { if (earth.dead || world !== "home") { hint("There are no humans to build it."); return; } buildDeathMoon(); hint("The humans built a Death Moon. It shoots lasers out of its mouth."); return; }
   tool = id;
   hint(def[2]);
 }
@@ -347,13 +356,135 @@ function ringUpdate(dt) {
   if (!earth.ringAmt || earth.dead) return;
   earth.ringTime += dt;
   if (earth.ringTime > 18 && !byName("Vegas") && !byName("Moon") && world === "home") makeVegas();
+  if (earth.sagaAt && t > earth.sagaAt && !doomRunning && !sagaRunning && world === "home") { earth.sagaAt = 0; startAngryMoon(); }
 }
 function makeVegas() {
   const v = makeBody({ name: "Vegas", r: 4.5, color: "#bfe3ff", kind: "moon", parent: earth, dist: 36, speed: 0.8, fact: FACTS.Vegas, huntSpeed: 7, rings: true, thinRing: true, ringCol: "#b8b2a8" });
-  earth.ringAmt = 0.45;
+  earth.ringAmt = 0.45; if (!earth.sagaDone && !sagaRunning) earth.sagaAt = t + 20;
   sparkle(v.x, v.y, "#bfe3ff"); blip(660);
   hint("The pieces came together. Earth has a new moon called Vegas. Its thin ring is made of little moon asteroids.");
   return v;
+}
+// ---------- Angry Moon, Death Moons and black holes (Patrick's story, Dec 22) ----------
+let sagaRunning = false, sagaId = 0, beams = [];
+const sagaOk = id => id === sagaId && world === "home" && !earth.dead;
+function edgePoint(dist) { const a = Math.atan2(earth.y, earth.x) + rand(-1.2, 1.2); return { x: earth.x + Math.cos(a) * dist, y: earth.y + Math.sin(a) * dist }; }
+function buildDeathMoon() {
+  const n = bodies.filter(b => b.kind === "deathmoon" && !b.dead).length;
+  const m = makeBody({ name: "Death Moon " + (n + 1), r: 5, color: "#6c7280", kind: "deathmoon", parent: earth, dist: 48 + (n % 3) * 9, angle: n * 2.1, speed: 0.5, fact: FACTS.DeathMoon, huntSpeed: 7, faceMap: "death", faceEye: 1, cool: rand(0, 0.5) });
+  sparkle(m.x, m.y, "#9fffb0"); blip(500);
+  return m;
+}
+function fireBeam(from, to, w, col, life) { beams.push({ x1: from.x, y1: from.y, x2: to.x, y2: to.y, w, col, life, max: life, from, to }); }
+function laserKill(tg) {
+  burst(tg.x, tg.y, tg.color, 40 + tg.r * 4, tg.r * 2); boom(Math.min(1.5, tg.r / 10));
+  const kids = bodies.filter(c => c.parent === tg && !c.dead);
+  tg.dead = true; release(tg);
+  for (const c of kids) { c.dead = true; burst(c.x, c.y, c.color, 20, 4); }
+  if (tg.bands && !earth.saidGiant) { earth.saidGiant = true; hint("The Death Moon's laser destroyed a whole gas giant. Not even its moons were left."); }
+}
+function deathMoonUpdate(dt) {
+  for (const bm of beams) { bm.life -= dt; if (bm.from && !bm.from.dead) { bm.x1 = bm.from.x; bm.y1 = bm.from.y; } if (bm.to && !bm.to.dead) { bm.x2 = bm.to.x; bm.y2 = bm.to.y; } }
+  beams = beams.filter(bm => bm.life > 0);
+  if (earth.dead || world !== "home") return;
+  const targets = bodies.filter(b => !b.dead && (b.rogue || b.name === "Angry Moon"));
+  for (const m of bodies) {
+    if (m.kind !== "deathmoon" || m.dead) continue;
+    m.cool -= dt;
+    if (m.cool > 0) continue;
+    let best = null, bd = 520;
+    for (const tg of targets) { if (tg.dead) continue; const d = Math.hypot(tg.x - m.x, tg.y - m.y); if (d < bd) { bd = d; best = tg; } }
+    if (!best) continue;
+    m.cool = 0.9; m.chomp = 0.4;
+    fireBeam(m, best, 1.4, "#66ff88", 0.35); blip(1200);
+    laserKill(best);
+  }
+  for (const m of bodies) if (m.kind === "deathmoon" && m.chomp) m.chomp = Math.max(0, m.chomp - dt);
+  for (const bh of bodies) if (bh.kind === "blackhole" && !bh.dead && Math.random() < 0.6) {
+    const a = rand(0, 6.28), d = bh.r * rand(3, 6);
+    particles.push({ x: bh.x + Math.cos(a) * d, y: bh.y + Math.sin(a) * d, vx: -Math.cos(a) * d * 0.9, vy: -Math.sin(a) * d * 0.9, life: 1, max: 1, col: "#ffae42", r: 1 });
+  }
+}
+async function startAngryMoon() {
+  if (sagaRunning) { hint("The Angry Moon is already here."); return; }
+  if (doomRunning) { hint("Wait for doomsday to finish first."); return; }
+  if (world !== "home") { hint("The Angry Moon only comes to the home solar system."); return; }
+  if (earth.dead) { hint("Earth is gone. Rebuild Earth first."); return; }
+  sagaRunning = true; const id = ++sagaId; earth.sagaAt = 0; earth.saidGiant = false; earth.sagaDone = true;
+  setMode("look");
+  try {
+    const prey = byName("Vegas") || byName("Moon");
+    if (prey) { prey.awake = true; flyTo(prey.x, prey.y, 3); hint(prey.name + " woke up, but it is not moving."); boom(0.2); await sleepMs(3500); if (!sagaOk(id)) return; }
+    await story(["Something is coming from Vegas IV.", "Light years away."], 2000);
+    if (!sagaOk(id)) return;
+    const p0 = edgePoint(420);
+    const am = makeBody({ name: "Angry Moon", r: 6, color: "#a39490", kind: "moon", dist: 0, fact: FACTS.AngryMoon, huntSpeed: 4, awake: true, eye: 1, faceMap: "star", faceEye: 1 });
+    am.x = p0.x; am.y = p0.y;
+    if (prey && !prey.dead) { am.state = "seek"; am.target = prey; am.seekSpeed = 55; } else am.state = "hunt";
+    hint("The Angry Moon is here, and it is attacking.");
+    boom(0.8);
+    for (let i = 0; i < 600 && am.state === "seek" && !am.dead && sagaOk(id); i++) { flyTo((am.x + earth.x) / 2, (am.y + earth.y) / 2, 1.2); await sleepMs(100); }
+    if (!sagaOk(id)) return;
+    flyTo(earth.x, earth.y, 2.5);
+    await sleepMs(1200); if (!sagaOk(id)) return;
+    for (let i = 0; i < 3; i++) buildDeathMoon();
+    hint("The humans built their own moons: the Death Moons. They shoot lasers right out of their mouths.");
+    await waitUntil(() => am.dead || !sagaOk(id));
+    if (!sagaOk(id)) return;
+    await sleepMs(2500); if (!sagaOk(id)) return;
+    await story(["10,000,000,000 planets are waking up.", "They are coming towards us."], 2000);
+    if (!sagaOk(id)) return;
+    flyTo(earth.x, earth.y, 0.45);
+    const cols = ["#7fd36b", "#c46be0", "#e06b8f", "#6be0c9", "#e0b16b", "#8f9bff", "#d9a066", "#e3cf8f"];
+    for (let i = 0; i < 16; i++) {
+      if (!sagaOk(id)) return;
+      const giant = i % 3 === 0, q = edgePoint(rand(650, 900));
+      const rp = makeBody({ name: giant ? "Rogue Gas Giant" : "Rogue Planet", r: giant ? rand(20, 28) : rand(8, 14), color: cols[i % cols.length], dist: 0, fact: FACTS.Rogue, huntSpeed: 24, bands: giant, rogue: true, awake: true, eye: 1 });
+      rp.x = q.x; rp.y = q.y; rp.state = "hunt";
+      if (giant) for (let k = 0; k < 2; k++) makeBody({ name: "Rogue moon", r: 3, color: "#cfc6b8", kind: "moon", parent: rp, dist: rp.r + 10 + k * 7, speed: 1.2, fact: FACTS.Rogue, rogueMoon: true });
+      hint("Planets waking up: 10,000,000,000. The Death Moons are firing.");
+      await sleepMs(900);
+    }
+    await waitUntil(() => !bodies.some(b => b.rogue && !b.dead) || !sagaOk(id));
+    if (!sagaOk(id)) return;
+    hint("The Death Moons stopped the planets.");
+    await sleepMs(2500); if (!sagaOk(id)) return;
+    await story(["But black holes are coming.", "And they look angry."], 2000);
+    if (!sagaOk(id)) return;
+    const holes = [];
+    for (let i = 0; i < 2; i++) {
+      const q = edgePoint(480 + i * 60);
+      const bh = makeBody({ name: "Black Hole", r: 11, color: "#000000", kind: "blackhole", dist: 0, fact: FACTS.BlackHole, huntSpeed: 16, awake: true, eye: 1, faceMap: "star", faceEye: 1 });
+      bh.x = q.x; bh.y = q.y; bh.state = "hunt"; holes.push(bh);
+    }
+    boom(1.2); flyTo(earth.x, earth.y, 0.8);
+    hint("The Death Moon lasers cannot hurt black holes. Nothing can escape them, not even light.");
+    await sleepMs(7000); if (!sagaOk(id)) return;
+    await story(["There's only one way to stop it."], 2000);
+    if (!sagaOk(id)) return;
+    for (const bh of holes) {
+      if (bh.dead) continue;
+      hint("The humans are firing the world's strongest laser.");
+      flyTo((bh.x + earth.x) / 2, (bh.y + earth.y) / 2, 1.3);
+      fireBeam(earth, bh, 5, "#ff3cf0", 2.2); boom(1.5); shake = 20;
+      await sleepMs(1800);
+      burst(bh.x, bh.y, "#ffae42", 160, 40); burst(bh.x, bh.y, "#ffffff", 80, 30); flash(1); boom(2);
+      bh.dead = true;
+      await sleepMs(1200);
+    }
+    if (!sagaOk(id)) return;
+    hint("The world's strongest laser destroyed the black holes.");
+    flyTo(earth.x, earth.y, 2);
+    await sleepMs(2500);
+    await story(["Who knows what's coming next?"], 2500);
+    showCard({ name: "Science check", fact: FACTS.BlackHole });
+  } finally {
+    if (id === sagaId) sagaRunning = false;
+  }
+}
+function clearSaga() {
+  sagaId++; sagaRunning = false; beams = [];
+  for (const b of bodies) if (b.rogue || b.rogueMoon || b.kind === "blackhole" || b.kind === "deathmoon" || b.name === "Angry Moon") b.dead = true;
 }
 function angDiff(a, b) { let d = a - b; while (d > Math.PI) d -= 6.283; while (d < -Math.PI) d += 6.283; return d; }
 
@@ -513,6 +644,19 @@ function update(dt) {
       b.x += dx / d * b.huntSpeed * dt + (earth.dx || 0); b.y += dy / d * b.huntSpeed * dt + (earth.dy || 0);
       b.face = Math.atan2(dy, dx);
       if (d < earth.r + b.r) impact(b);
+    } else if (b.state === "seek") {
+      const tg = b.target;
+      if (!tg || tg.dead) { b.state = "hunt"; continue; }
+      const dx = tg.x - b.x, dy = tg.y - b.y, d = Math.hypot(dx, dy);
+      b.x += dx / d * b.seekSpeed * dt + (earth.dx || 0); b.y += dy / d * b.seekSpeed * dt + (earth.dy || 0);
+      b.face = Math.atan2(dy, dx);
+      if (d < tg.r + b.r) {
+        burst(tg.x, tg.y, tg.color, 80, 14); boom(1); flash(0.5); shake = 12;
+        removeBody(tg); for (const c of bodies) if (c.parent === tg) c.dead = true;
+        earth.ringAmt = 1; earth.ringTime = -70; // the pieces join the ring again; a new Vegas forms much later
+        hint("The Angry Moon destroyed " + tg.name + ". Now it is attacking Earth.");
+        b.state = "hunt"; b.huntSpeed = 4;
+      }
     } else if (b.state === "return") {
       const ox = (b.parent ? b.parent.x : 0) + Math.cos(b.angle) * b.dist;
       const oy = (b.parent ? b.parent.y : 0) + Math.sin(b.angle) * b.dist;
@@ -560,6 +704,7 @@ function update(dt) {
   debris = debris.filter(d => d.life > 0);
   for (const a of belt) a.a += a.s * dt * 0.3;
   ringUpdate(dt);
+  deathMoonUpdate(dt);
 }
 function monsterUpdate(m, dt) {
   m.timer -= dt;
@@ -674,6 +819,7 @@ async function timeTravel(g) {
   await story(["Travelling back in time...", "To before the lunar impact."], 1700);
   earth.dead = false; people = START_PEOPLE; cities = []; craters = []; debris = []; shield = 0; earth.ringAmt = 0;
   for (const v of bodies) if (v.name === "Vegas") removeBody(v);
+  clearSaga();
   for (let i = 0; i < 6; i++) addCity(true);
   if (!byName("Moon")) makeMoon();
   for (const b of bodies) {
@@ -862,6 +1008,28 @@ const STAR_FACE = canvasTex(256, 256, (g) => {
   g.fillStyle = "#fff";
   for (let i = -3; i <= 3; i++) { const tx = 128 + i * 15; g.beginPath(); g.moveTo(tx - 7, 144); g.lineTo(tx + 7, 144); g.lineTo(tx, 162); g.fill(); }
 });
+const DEATH_FACE = canvasTex(256, 256, (g) => {
+  for (const side of [-1, 1]) {
+    const ex = 128 + side * 48, ey = 92;
+    g.fillStyle = "#b6ffc8"; g.beginPath(); g.ellipse(ex, ey, 22, 12, side * 0.3, 0, 6.283); g.fill();
+    g.strokeStyle = "#1c2026"; g.lineWidth = 10; g.lineCap = "round";
+    g.beginPath(); g.moveTo(ex - 26 * side, ey - 30); g.lineTo(ex + 24 * side, ey - 14); g.stroke();
+  }
+  g.fillStyle = "#0b2a12"; g.beginPath(); g.arc(128, 170, 40, 0, 6.283); g.fill();
+  const gr = g.createRadialGradient(128, 170, 4, 128, 170, 34); gr.addColorStop(0, "#ffffff"); gr.addColorStop(0.4, "#66ff88"); gr.addColorStop(1, "rgba(30,120,50,0.9)");
+  g.fillStyle = gr; g.beginPath(); g.arc(128, 170, 32, 0, 6.283); g.fill();
+});
+const DEATH_TEX = canvasTex(256, 128, (g, w, h) => {
+  g.fillStyle = "#6c7280"; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 90; i++) { g.fillStyle = Math.random() < 0.5 ? "#575c68" : "#838a98"; g.fillRect(rand(0, w), rand(0, h), rand(6, 22), rand(4, 12)); }
+  g.fillStyle = "#3a3e46"; g.fillRect(0, h / 2 - 4, w, 8);
+  for (let x = 4; x < w; x += 10) { g.fillStyle = Math.random() < 0.5 ? "#9fffb0" : "#2b2f36"; g.fillRect(x, h / 2 - 2, 4, 4); }
+});
+const DISK_TEX = canvasTex(256, 256, (g, w, h) => {
+  const gr = g.createRadialGradient(128, 128, 56, 128, 128, 128);
+  gr.addColorStop(0, "rgba(255,255,220,1)"); gr.addColorStop(0.25, "rgba(255,170,60,0.95)"); gr.addColorStop(0.7, "rgba(200,60,20,0.6)"); gr.addColorStop(1, "rgba(120,20,10,0)");
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+});
 const MONSTER_FACE = canvasTex(128, 128, (g) => {
   for (const [ex, ey] of [[40, 52], [88, 52], [64, 84]]) {
     g.fillStyle = "#fff36b"; g.beginPath(); g.arc(ex, ey, 14, 0, 6.283); g.fill();
@@ -988,6 +1156,18 @@ function makeMesh(b) {
     glow.scale.set(3.6, 3.6, 1); g.add(glow); g.userData.glow = glow;
     const eyes = new THREE.Sprite(new THREE.SpriteMaterial({ map: EYES_SHUT, transparent: true, depthWrite: false }));
     eyes.scale.set(1.25, 0.62, 1); g.add(eyes); g.userData.eyes = eyes;
+    if (b.kind === "blackhole") {
+      ball.material = new THREE.MeshBasicMaterial({ color: "#000000" });
+      const disk = new THREE.Mesh(new THREE.RingGeometry(1.25, 2.8, 64), new THREE.MeshBasicMaterial({ map: DISK_TEX, transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+      disk.rotation.x = -Math.PI / 2 + 0.45; g.add(disk); g.userData.disk = disk;
+      glow.material.color.set("#ff9a30");
+    }
+    if (b.kind === "deathmoon") { ball.material = new THREE.MeshStandardMaterial({ map: DEATH_TEX, metalness: 0.6, roughness: 0.4 }); glow.material.color.set("#66ff88"); }
+    if (b.faceMap) {
+      eyes.visible = false;
+      const face = new THREE.Sprite(new THREE.SpriteMaterial({ map: b.faceMap === "death" ? DEATH_FACE : STAR_FACE, transparent: true, depthWrite: false }));
+      g.add(face); g.userData.face = face;
+    }
     if (b.name === "Earth" || b.kbs) {
       eyes.visible = false;
       const face = new THREE.Sprite(new THREE.SpriteMaterial({ map: STAR_FACE, transparent: true, depthWrite: false }));
@@ -1056,7 +1236,14 @@ function syncSpace(dt) {
       if (u.eRing) { const ra = b.ringAmt || 0; u.eRing.visible = ra > 0.01; u.eRing.material.opacity = Math.min(0.9, ra); u.eRing.rotation.z += dt * 0.15; }
       u.shield.visible = b === earth && shield > 0; u.shield.scale.setScalar(1.6 + 0.05 * Math.sin(t * 4));
     }
-    u.glow.material.opacity = Math.max(0.55 * b.eye, 0.5 * (b.faceEye || 0)) * (0.85 + 0.15 * Math.sin(t * 6));
+    if (b.faceMap && u.face) {
+      const sc = 1.6 * (1 + (b.chomp || 0) * 0.5); u.face.scale.set(sc, sc, 1);
+      u.face.position.copy(toCamDir(g.position, b.r * 1.03)).sub(g.position).divideScalar(b.r);
+    }
+    if (u.disk) u.disk.rotation.z += dt * 1.5;
+    if (b.kind === "deathmoon") u.glow.material.opacity = 0.9 * (b.chomp || 0) / 0.4;
+    else if (b.kind === "blackhole") u.glow.material.opacity = 0.8;
+    else u.glow.material.opacity = Math.max(0.55 * b.eye, 0.5 * (b.faceEye || 0)) * (0.85 + 0.15 * Math.sin(t * 6));
     if (u.eyes.visible) {
       u.eyes.material.map = b.eye > 0.4 ? EYES_OPEN : EYES_SHUT;
       u.eyes.position.copy(toCamDir(g.position, b.r * 1.02)).sub(g.position).divideScalar(b.r);
@@ -1082,7 +1269,30 @@ function syncSpace(dt) {
   pGeo.attributes.position.needsUpdate = true; pGeo.attributes.color.needsUpdate = true;
   pMat.size = Math.max(1.5, 2.2 * Math.sqrt(cam.z)) * DPR;
   pMat.sizeAttenuation = false;
+  syncBeams();
   for (const gx of galaxies) gx.material.opacity = Math.min(0.85, Math.max(0, (0.06 - cam.z) * 20));
+}
+// laser beams: a small pool of glowing cylinders
+const beamGeo = new THREE.CylinderGeometry(1, 1, 1, 10, 1, true);
+const beamPool = [];
+const _up = new THREE.Vector3(0, 1, 0), _dir = new THREE.Vector3();
+function syncBeams() {
+  while (beamPool.length < beams.length && beamPool.length < 24) {
+    const m = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: "#66ff88", transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    m.frustumCulled = false; scene.add(m); beamPool.push(m);
+  }
+  beamPool.forEach((m, i) => {
+    const bm = beams[i];
+    if (!bm) { m.visible = false; return; }
+    m.visible = true;
+    _dir.set(bm.x2 - bm.x1, 0, bm.y2 - bm.y1);
+    const len = _dir.length() || 1;
+    m.position.set((bm.x1 + bm.x2) / 2, 0, (bm.y1 + bm.y2) / 2);
+    m.quaternion.setFromUnitVectors(_up, _dir.normalize());
+    const w = bm.w * (0.7 + 0.3 * Math.sin(t * 40));
+    m.scale.set(w, len, w);
+    m.material.color.set(bm.col); m.material.opacity = Math.min(1, bm.life / bm.max * 2);
+  });
 }
 // a point on the side of a ball that faces the camera
 const _v = new THREE.Vector3();
@@ -1665,4 +1875,4 @@ setMode("look");
 $("hint").style.display = "none";
 requestAnimationFrame(frame);
 // for testing
-window.G = { get bodies() { return bodies; }, get earth() { return earth; }, get people() { return people; }, get surf() { return surf; }, get world() { return world; }, cam, update, tap, setMode, chooseTool, startDoomsday, showCard, flyDown, flyUp, fireLaser, jump, openWormhole, goThroughGate, goHome, timeTravel, byName, summonMonster, impact, set paused(v) { paused = v; }, sk2 };
+window.G = { get bodies() { return bodies; }, get earth() { return earth; }, get people() { return people; }, get surf() { return surf; }, get world() { return world; }, cam, update, tap, setMode, chooseTool, startDoomsday, showCard, flyDown, flyUp, fireLaser, jump, openWormhole, goThroughGate, goHome, timeTravel, byName, summonMonster, impact, startAngryMoon, buildDeathMoon, get sagaRunning() { return sagaRunning; }, set paused(v) { paused = v; }, sk2 };
