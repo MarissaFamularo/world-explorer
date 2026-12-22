@@ -51,6 +51,8 @@ const FACTS = {
   ThrownMoon: "A moon made by Patrica. It wakes up when it is thrown, then goes back to sleep.",
   Planet: "A planet made by you, the god of this universe.",
   Gate: "The humans built this gate. It holds a wormhole: a tunnel through space. Wormholes are a real idea from Albert Einstein's math, but nobody has ever found one.",
+  Vegas: "Vegas formed from the ring of pieces left when the Moon smashed into Earth. Its thin ring is made of little moon asteroids. Scientists think our real Moon formed the same way, from the pieces of Theia's crash.",
+  EarthRing: "Earth has a ring of rock pieces from the crash. Scientists found clues that real Earth may have had a ring about 466 million years ago.",
   NewMoon: "A moon made by you. Real moons are held in orbit by the pull of their planet's gravity."
 };
 
@@ -289,6 +291,7 @@ function earthEats(b) {
   b.dead = true;
   earth.chomp = 1;
   hint("Earth woke up and ate Theia. Everyone on Earth is happy again.");
+  makeEarthRing();
   setTimeout(() => { earth.faceOn = false; }, 4000);
 }
 function summonMonster(p) {
@@ -332,12 +335,30 @@ function impact(b) {
   b.dead = true;
   for (let i = 0; i < 6; i++) debris.push({ x: b.x, y: b.y, vx: rand(-8, 8), vy: rand(-8, 8), r: rand(0.5, 1.5), life: 6 });
   updatePop();
+  if (b.name === "Moon" || b.name === "Vegas") makeEarthRing();
   if (b.name !== "Moon") hint(b.name + " hit Earth. About " + fmtPeople(loss) + " people lost.");
+}
+// ---------- Earth's ring and the new moon Vegas ----------
+function makeEarthRing() {
+  earth.ringAmt = 1; earth.ringTime = 0;
+  if (!byName("Vegas") && !byName("Moon")) setTimeout(() => hint("The pieces made a ring around Earth. Watch: they will come together into a new moon. " + FACTS.EarthRing), 3500);
+}
+function ringUpdate(dt) {
+  if (!earth.ringAmt || earth.dead) return;
+  earth.ringTime += dt;
+  if (earth.ringTime > 18 && !byName("Vegas") && !byName("Moon") && world === "home") makeVegas();
+}
+function makeVegas() {
+  const v = makeBody({ name: "Vegas", r: 4.5, color: "#bfe3ff", kind: "moon", parent: earth, dist: 36, speed: 0.8, fact: FACTS.Vegas, huntSpeed: 7, rings: true, thinRing: true, ringCol: "#b8b2a8" });
+  earth.ringAmt = 0.45;
+  sparkle(v.x, v.y, "#bfe3ff"); blip(660);
+  hint("The pieces came together. Earth has a new moon called Vegas. Its thin ring is made of little moon asteroids.");
+  return v;
 }
 function angDiff(a, b) { let d = a - b; while (d > Math.PI) d -= 6.283; while (d < -Math.PI) d += 6.283; return d; }
 
 function destroyEarth(msg, by) {
-  earth.dead = true; people = 0; cities = []; craters = []; shield = 0;
+  earth.dead = true; people = 0; cities = []; craters = []; shield = 0; earth.ringAmt = 0;
   for (let i = 0; i < 160; i++) debris.push({ x: earth.x, y: earth.y, vx: rand(-25, 25), vy: rand(-25, 25), r: rand(0.6, 2.4), life: 30, col: Math.random() < 0.5 ? "#2f7de0" : "#5a8f3a" });
   for (const c of bodies) if (c.parent === earth) removeBody(c);
   for (const c of bodies) if (c.awake && c !== by) sleep(c);
@@ -363,7 +384,7 @@ async function startDoomsday() {
   if (doomRunning) return;
   if (world !== "home") { hint("Doomsday only works at home. Go back through the Friend Gate."); return; }
   if (earth.dead) { hint("Earth is already destroyed. Rebuild Earth first."); return; }
-  const moon = byName("Moon");
+  const moon = byName("Moon") || byName("Vegas");
   if (!moon) { hint("Earth has no Moon. Rebuild Earth to get the Moon back."); return; }
   doomRunning = true;
   setMode("look");
@@ -538,6 +559,7 @@ function update(dt) {
   for (const d of debris) { d.x += d.vx * dt; d.y += d.vy * dt; d.vx *= 0.995; d.vy *= 0.995; d.life -= dt; }
   debris = debris.filter(d => d.life > 0);
   for (const a of belt) a.a += a.s * dt * 0.3;
+  ringUpdate(dt);
 }
 function monsterUpdate(m, dt) {
   m.timer -= dt;
@@ -650,7 +672,8 @@ async function timeTravel(g) {
   g.open = 1; boom(0.6);
   await sleepMs(800);
   await story(["Travelling back in time...", "To before the lunar impact."], 1700);
-  earth.dead = false; people = START_PEOPLE; cities = []; craters = []; debris = []; shield = 0;
+  earth.dead = false; people = START_PEOPLE; cities = []; craters = []; debris = []; shield = 0; earth.ringAmt = 0;
+  for (const v of bodies) if (v.name === "Vegas") removeBody(v);
   for (let i = 0; i < 6; i++) addCity(true);
   if (!byName("Moon")) makeMoon();
   for (const b of bodies) {
@@ -868,6 +891,17 @@ function rockTex(color) {
     for (let i = 0; i < 40; i++) { g.fillStyle = "rgba(0,0,0," + rand(0.05, 0.18) + ")"; g.beginPath(); g.arc(rand(0, w), rand(0, h), rand(3, 14), 0, 6.283); g.fill(); }
   });
 }
+const RING_TEX = canvasTex(256, 256, (g, w, h) => {
+  // ring of rock bits: drawn as dots around a circle so RingGeometry's UVs pick them up
+  g.clearRect(0, 0, w, h);
+  for (let i = 0; i < 1400; i++) {
+    const a = rand(0, 6.283), d = rand(0.56, 1) * w / 2;
+    g.fillStyle = ["#8a7e70", "#b5a898", "#6e6358", "#d0c4b4"][i % 4];
+    g.globalAlpha = rand(0.5, 1);
+    g.beginPath(); g.arc(w / 2 + Math.cos(a) * d, h / 2 + Math.sin(a) * d, rand(0.8, 2.6), 0, 6.283); g.fill();
+  }
+  g.globalAlpha = 1;
+});
 function earthTex(b) {
   return canvasTex(512, 256, (g, w, h) => {
     g.fillStyle = "#2f7de0"; g.fillRect(0, 0, w, h);
@@ -945,7 +979,7 @@ function makeMesh(b) {
     if (b.kind === "asteroid") ball.scale.set(1.2, 0.8, 0.9);
     g.add(ball); g.userData.ball = ball;
     if (b.rings || b.tilt) {
-      const ring = new THREE.Mesh(new THREE.RingGeometry(1.35, 2.2, 64), new THREE.MeshBasicMaterial({ color: b.tilt ? "#c8f0ff" : "#e6d2a0", transparent: true, opacity: b.tilt ? 0.35 : 0.75, side: THREE.DoubleSide }));
+      const ring = new THREE.Mesh(b.thinRing ? new THREE.RingGeometry(1.55, 1.8, 64) : new THREE.RingGeometry(1.35, 2.2, 64), new THREE.MeshBasicMaterial({ map: b.thinRing ? RING_TEX : null, color: b.thinRing ? "#ffffff" : (b.tilt ? "#c8f0ff" : "#e6d2a0"), transparent: true, opacity: b.tilt ? 0.35 : 0.75, side: THREE.DoubleSide }));
       ring.rotation.x = b.tilt ? 0.1 : -Math.PI / 2 + 0.35;
       if (b.tilt) ring.rotation.y = Math.PI / 2;
       g.add(ring);
@@ -958,6 +992,8 @@ function makeMesh(b) {
       eyes.visible = false;
       const face = new THREE.Sprite(new THREE.SpriteMaterial({ map: STAR_FACE, transparent: true, depthWrite: false }));
       face.visible = false; g.add(face); g.userData.face = face;
+      const er = new THREE.Mesh(new THREE.RingGeometry(1.5, 2.7, 96, 1), new THREE.MeshBasicMaterial({ map: RING_TEX, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }));
+      er.rotation.x = -Math.PI / 2 + 0.3; er.visible = false; g.add(er); g.userData.eRing = er;
     }
     const shieldM = new THREE.Mesh(sphereGeo, new THREE.MeshBasicMaterial({ color: "#66ffff", transparent: true, opacity: 0.18, depthWrite: false }));
     shieldM.visible = false; g.add(shieldM); g.userData.shield = shieldM;
@@ -1017,6 +1053,7 @@ function syncSpace(dt) {
         u.face.position.copy(toCamDir(g.position, b.r * 1.03)).sub(g.position).divideScalar(b.r);
         u.glow.material.opacity = 0.5 * fe;
       }
+      if (u.eRing) { const ra = b.ringAmt || 0; u.eRing.visible = ra > 0.01; u.eRing.material.opacity = Math.min(0.9, ra); u.eRing.rotation.z += dt * 0.15; }
       u.shield.visible = b === earth && shield > 0; u.shield.scale.setScalar(1.6 + 0.05 * Math.sin(t * 4));
     }
     u.glow.material.opacity = Math.max(0.55 * b.eye, 0.5 * (b.faceEye || 0)) * (0.85 + 0.15 * Math.sin(t * 6));
@@ -1628,4 +1665,4 @@ setMode("look");
 $("hint").style.display = "none";
 requestAnimationFrame(frame);
 // for testing
-window.G = { get bodies() { return bodies; }, get earth() { return earth; }, get people() { return people; }, get surf() { return surf; }, get world() { return world; }, cam, update, tap, setMode, chooseTool, startDoomsday, showCard, flyDown, flyUp, fireLaser, jump, openWormhole, goThroughGate, goHome, timeTravel, byName, summonMonster, set paused(v) { paused = v; }, sk2 };
+window.G = { get bodies() { return bodies; }, get earth() { return earth; }, get people() { return people; }, get surf() { return surf; }, get world() { return world; }, cam, update, tap, setMode, chooseTool, startDoomsday, showCard, flyDown, flyUp, fireLaser, jump, openWormhole, goThroughGate, goHome, timeTravel, byName, summonMonster, impact, set paused(v) { paused = v; }, sk2 };

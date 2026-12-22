@@ -49,3 +49,9 @@ Answer to "how does the song feel?": "Deep d excellent the nots so dd dddd did d
 ## 2026-12-20 (Theia?)
 "And their is heading to kill all of earth everyone gets sad then earth wakes up and eats their"
 Answer to "after the planets wake up, or as something you summon?": "All"
+
+## 2026-12-20 (Earth rings)
+"Earth rings"
+Answer to "What makes the rings, what do they look like, what can they do?": "Theia but when the moon hit it was destroyed so a new moon Vegas has a ring"
+
+Answer to "What do Vegas and its ring look like (color, size, what the ring is made of)?": "Thin and a moon asteroid"
