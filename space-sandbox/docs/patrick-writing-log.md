@@ -49,3 +49,14 @@ Answer to "how does the song feel?": "Deep d excellent the nots so dd dddd did d
 ## 2026-12-20 (Theia?)
 "And their is heading to kill all of earth everyone gets sad then earth wakes up and eats their"
 Answer to "after the planets wake up, or as something you summon?": "All"
+
+## 2026-12-20 (Earth rings)
+"Earth rings"
+Answer to "What makes the rings, what do they look like, what can they do?": "Theia but when the moon hit it was destroyed so a new moon Vegas has a ring"
+
+Answer to "What do Vegas and its ring look like (color, size, what the ring is made of)?": "Thin and a moon asteroid"
+
+## 2026-12-22 (Angry Moon, Death Moons, black holes)
+First message: "And it wakes but it’s not mobbing a angry moon Passos by and the moon destroys it it’s persecuting earth cus 10000000000 planets are waking up"
+
+Full description: "Angry Moon's attacking you. It came from Vegas IV. Away, light years away. All the Wickham players are coming towards us. So, humans build their own moon. The Death Moon. Shoots lasers right out of its mouth. And they have more than one. This laser could destroy entire gas giants. Not even leaving their moons behind. They're great to stop the planets. But black holes are coming. And they look angry. There's only one way to stop it. They fired the world's strongest laser and destroyed it. Who knows what's coming next?"
