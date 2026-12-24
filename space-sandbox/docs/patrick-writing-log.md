@@ -81,3 +81,6 @@ Extension: "And destroy the black hole but then the friend planet shoots at the 
 "KBs goes into war with friend holes guess what I mean by friend holes"
 "Friend holes stack earth and destroy everyone"
 Leave after? "Leave"
+
+## 2026-12-24 (All sandbox tools)
+"All sandbox tools" (idea picks 81-90)
