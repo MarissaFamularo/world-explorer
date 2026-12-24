@@ -63,3 +63,21 @@ Full description: "Angry Moon's attacking you. It came from Vegas IV. Away, ligh
 
 ## 2026-12-22 (gamma ray burst + scared planets)
 Where does it come from / what does it do: "It's gust random and now all the planets are scared of earth cus humuns reheated exstermanacin"
+
+## 2026-12-24 (Vegas IV clarification)
+"Wait, not explore it. It's because biggest idea was one of the planets that woke up and was destroyed by the moons."
+
+## 2026-12-24 (Portal Plucker)
+"Well plucking were a portal opens and punches or grabs the planet and they are always smile the planets and they're eyes and mouth are just big holes nothing in them"
+
+## 2026-12-24 (KBS black hole + friend moons)
+Full: "And the KBs eartt gets a ten and burned by the awake black hole"
+"Gets destroyed but don't worry no one died they all got out but then friend moons pop out of the friend planet as large as Jupiter"
+
+Enterprises detail: "Big ships but the earth humuns did it on perpise"
+Extension: "And destroy the black hole but then the friend planet shoots at the KBs enterprises"
+
+## 2026-12-24 (Friend Holes war)
+"KBs goes into war with friend holes guess what I mean by friend holes"
+"Friend holes stack earth and destroy everyone"
+Leave after? "Leave"
