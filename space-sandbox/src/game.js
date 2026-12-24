@@ -56,6 +56,7 @@ const FACTS = {
   AngryMoon: "The Angry Moon came from Vegas IV, light years away. A light year is how far light travels in one year: about 9.5 trillion kilometers.",
   Rogue: "A rogue planet has no star. Scientists think there may be billions of them drifting through our galaxy in the dark.",
   DeathMoon: "A moon the humans built. It shoots lasers out of its mouth, strong enough to destroy a whole gas giant and its moons.",
+  Portal: "The Portal Plucker: a portal opens next to a planet, a giant fist comes out, punches it, grabs it, and pulls it back through the portal. Gone forever.",
   GammaRay: "A gamma ray burst is the brightest explosion in the universe. When a giant star collapses into a black hole, it fires a beam of energy stronger than what the Sun will make in its whole life. Real bursts are random: no one knows where the next one will come from.",
   BlackHole: "A black hole pulls so hard that nothing can escape, not even light. In real life nothing could destroy one. In this game the world's strongest laser can.",
   NewMoon: "A moon made by you. Real moons are held in orbit by the pull of their planet's gravity."
@@ -86,7 +87,7 @@ function byName(n) { return bodies.find(b => b.name === n && !b.dead); }
 
 function newWorld() {
   if (typeof clearSaga === "function" && bodies.length) clearSaga();
-  bodies = []; particles = []; debris = []; craters = []; cities = [];
+  bodies = []; particles = []; debris = []; craters = []; cities = []; pluckers = [];
   shield = 0; people = START_PEOPLE; customPlanets = 0; doomRunning = false; wormholeBusy = false;
   const sun = makeBody({ name: "Sun", r: 60, color: "#ffcc33", kind: "star", dist: 0, angle: 0 });
   sun.x = 0; sun.y = 0;
@@ -137,6 +138,7 @@ const PANELS = {
     ["theia", "Theia", null],
     ["angry", "Angry Moon", null],
     ["gamma", "Gamma Ray Burst", null],
+    ["plucker", "Portal Plucker", null],
     ["monster", "Patrica", "Tap empty space to summon Patrica, the 8-armed monster."]
   ],
   powers: [
@@ -180,6 +182,7 @@ function chooseTool(id) {
   if (id === "theia") { summonTheia(); return; }
   if (id === "angry") { startAngryMoon(); return; }
   if (id === "gamma") { fireGammaRayBurst(); return; }
+  if (id === "plucker") { startPlucker(); return; }
   if (id === "deathmoon") { if (earth.dead || world !== "home") { hint("There are no humans to build it."); return; } buildDeathMoon(); hint("The humans built a Death Moon. It shoots lasers out of its mouth."); return; }
   tool = id;
   hint(def[2]);
@@ -442,7 +445,8 @@ async function startAngryMoon() {
     for (let i = 0; i < 16; i++) {
       if (!sagaOk(id)) return;
       const giant = i % 3 === 0, q = edgePoint(rand(650, 900));
-      const rp = makeBody({ name: giant ? "Rogue Gas Giant" : "Rogue Planet", r: giant ? rand(20, 28) : rand(8, 14), color: cols[i % cols.length], dist: 0, fact: FACTS.Rogue, huntSpeed: 24, bands: giant, rogue: true, awake: true, eye: 1 });
+      const isVegasIV = (i === 0);
+      const rp = makeBody({ name: isVegasIV ? "Vegas IV" : (giant ? "Rogue Gas Giant" : "Rogue Planet"), r: isVegasIV ? 36 : (giant ? rand(20, 28) : rand(8, 14)), color: isVegasIV ? "#d85a5a" : cols[i % cols.length], dist: 0, fact: isVegasIV ? "Vegas IV: the giant home world the Angry Moon came from. It woke up and came after Earth. The Death Moons destroyed it." : FACTS.Rogue, huntSpeed: isVegasIV ? 22 : 24, bands: isVegasIV || giant, rogue: true, awake: true, eye: 1 });
       rp.x = q.x; rp.y = q.y; rp.state = "hunt";
       if (giant) for (let k = 0; k < 2; k++) makeBody({ name: "Rogue moon", r: 3, color: "#cfc6b8", kind: "moon", parent: rp, dist: rp.r + 10 + k * 7, speed: 1.2, fact: FACTS.Rogue, rogueMoon: true });
       hint("Planets waking up: 10,000,000,000. The Death Moons are firing.");
@@ -490,6 +494,57 @@ async function startAngryMoon() {
   } finally {
     if (id === sagaId) sagaRunning = false;
   }
+}
+let pluckers = [];
+async function startPlucker() {
+  const cand = bodies.filter(b => !b.dead && b !== earth && !["star","gate","monster","deathmoon","blackhole"].includes(b.kind) && !b.pluckBusy);
+  if (!cand.length) { hint("No planet to pluck."); return; }
+  const tg = cand[Math.floor(rand(0, cand.length))];
+  tg.pluckBusy = true;
+  const ang = Math.atan2(tg.y - earth.y, tg.x - earth.x) + Math.PI / 2;
+  const px = tg.x + Math.cos(ang) * (tg.r + 28), py = tg.y + Math.sin(ang) * (tg.r + 28);
+  const pk = { x: px, y: py, r: tg.r * 1.6, open: 0, fist: 0, state: "opening", target: tg, dir: Math.atan2(tg.y - py, tg.x - px), life: 0, fistT: 0 };
+  pluckers.push(pk);
+  tg.smiling = true;
+  blip(360); boom(0.3);
+  hint("A portal opened near " + tg.name + ". Something is coming through.");
+  flyTo((tg.x + px) / 2, (tg.y + py) / 2, 1.4);
+}
+function pluckerUpdate(dt) {
+  for (const pk of pluckers) {
+    pk.life += dt;
+    if (pk.state === "opening") {
+      pk.open = Math.min(1, pk.open + dt * 1.5);
+      if (pk.open >= 1) { pk.state = "punch"; pk.fistT = 0; }
+    } else if (pk.state === "punch") {
+      pk.fistT += dt;
+      pk.fist = Math.min(1, pk.fistT * 2.5);
+      if (pk.fistT > 0.6) {
+        burst(pk.target.x, pk.target.y, "#c8b8ff", 40, 8); boom(0.6); shake = 10;
+        pk.state = "grab"; pk.fistT = 0;
+      }
+    } else if (pk.state === "grab") {
+      pk.fistT += dt;
+      pk.fist = 1;
+      const tg = pk.target;
+      const dx = pk.x - tg.x, dy = pk.y - tg.y, d = Math.hypot(dx, dy);
+      const sp = (80 + d * 2) * dt;
+      if (d < sp + 0.5) {
+        burst(tg.x, tg.y, "#2b0b40", 60, tg.r); boom(0.8); flash(0.3);
+        removeBody(tg);
+        pk.state = "closing"; pk.fistT = 0;
+        hint("The Portal Plucker took " + tg.name + ".");
+      } else {
+        tg.x += dx / d * sp; tg.y += dy / d * sp;
+        tg.state = "grabbed";
+      }
+    } else if (pk.state === "closing") {
+      pk.fist = Math.max(0, pk.fist - dt * 2);
+      pk.open = Math.max(0, pk.open - dt * 1.2);
+      if (pk.open <= 0) pk.state = "done";
+    }
+  }
+  pluckers = pluckers.filter(pk => pk.state !== "done");
 }
 function fireGammaRayBurst() {
   if (world !== "home" && !earth) return;
@@ -755,6 +810,7 @@ function update(dt) {
   for (const a of belt) a.a += a.s * dt * 0.3;
   ringUpdate(dt);
   deathMoonUpdate(dt);
+  pluckerUpdate(dt);
 }
 function monsterUpdate(m, dt) {
   m.timer -= dt;
@@ -870,6 +926,7 @@ async function timeTravel(g) {
   earth.dead = false; people = START_PEOPLE; cities = []; craters = []; debris = []; shield = 0; earth.ringAmt = 0;
   for (const v of bodies) if (v.name === "Vegas") removeBody(v);
   clearSaga();
+  pluckers = [];
   for (let i = 0; i < 6; i++) addCity(true);
   if (!byName("Moon")) makeMoon();
   for (const b of bodies) {
@@ -1090,6 +1147,13 @@ const WINDOWS = canvasTex(64, 128, (g, w, h) => {
   g.fillStyle = "#5a6478"; g.fillRect(0, 0, w, h);
   for (let y = 6; y < h - 6; y += 12) for (let x = 6; x < w - 6; x += 14) { g.fillStyle = Math.random() < 0.7 ? "#ffe27a" : "#2a3040"; g.fillRect(x, y, 8, 7); }
 });
+const PLUCK_FACE = canvasTex(256, 256, (g) => {
+  g.clearRect(0, 0, 256, 256);
+  g.fillStyle = "#050008";
+  g.beginPath(); g.ellipse(94, 108, 26, 32, 0, 0, 6.283); g.fill();
+  g.beginPath(); g.ellipse(162, 108, 26, 32, 0, 0, 6.283); g.fill();
+  g.beginPath(); g.arc(128, 160, 58, 0.2, Math.PI - 0.2, false); g.lineTo(128 - 45, 155); g.arc(128, 155, 45, Math.PI - 0.1, 0.1, true); g.closePath(); g.fill();
+});
 const SWIRL = canvasTex(256, 256, (g) => {
   const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128);
   gr.addColorStop(0, "#ffffff"); gr.addColorStop(0.3, "#9a7cff"); gr.addColorStop(1, "#1a0a50");
@@ -1227,6 +1291,8 @@ function makeMesh(b) {
     }
     const shieldM = new THREE.Mesh(sphereGeo, new THREE.MeshBasicMaterial({ color: "#66ffff", transparent: true, opacity: 0.18, depthWrite: false }));
     shieldM.visible = false; g.add(shieldM); g.userData.shield = shieldM;
+    const smileSp = new THREE.Sprite(new THREE.SpriteMaterial({ map: PLUCK_FACE, transparent: true, depthWrite: false }));
+    smileSp.visible = false; g.add(smileSp); g.userData.smile = smileSp;
   }
   scene.add(g);
   meshes.set(b.id, g);
@@ -1299,6 +1365,14 @@ function syncSpace(dt) {
       u.eyes.position.copy(toCamDir(g.position, b.r * 1.02)).sub(g.position).divideScalar(b.r);
       u.eyes.position.y += 0.15;
     }
+    if (u.smile) {
+      u.smile.visible = !!b.smiling;
+      if (b.smiling) {
+        if (u.eyes) u.eyes.visible = false;
+        u.smile.scale.set(1.5, 1.5, 1);
+        u.smile.position.copy(toCamDir(g.position, b.r * 1.03)).sub(g.position).divideScalar(b.r);
+      }
+    }
     if (b.kind === "asteroid" && Math.random() < 0.8) particles.push({ x: b.x + rand(-1, 1), y: b.y + rand(-1, 1), vx: rand(-2, 2), vy: rand(-2, 2), life: 0.6, max: 0.6, col: "#ff9a3c", r: 1 });
     // orbit line
     if (!b.parent && b.dist && b.state === "orbit" && ["planet"].includes(b.kind) || (b === earth && !b.parent)) {
@@ -1320,12 +1394,40 @@ function syncSpace(dt) {
   pMat.size = Math.max(1.5, 2.2 * Math.sqrt(cam.z)) * DPR;
   pMat.sizeAttenuation = false;
   syncBeams();
+  syncPluckers();
   for (const gx of galaxies) gx.material.opacity = Math.min(0.85, Math.max(0, (0.06 - cam.z) * 20));
 }
 // laser beams: a small pool of glowing cylinders
 const beamGeo = new THREE.CylinderGeometry(1, 1, 1, 10, 1, true);
 const beamPool = [];
 const _up = new THREE.Vector3(0, 1, 0), _dir = new THREE.Vector3();
+const PORTAL_TEX = canvasTex(256, 256, (g) => {
+  const gr = g.createRadialGradient(128, 128, 20, 128, 128, 128);
+  gr.addColorStop(0, "#f0d0ff"); gr.addColorStop(0.3, "#9930d0"); gr.addColorStop(0.7, "#3a0855"); gr.addColorStop(1, "rgba(30,0,50,0)");
+  g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+});
+const pluckerVis = new Map();
+function syncPluckers() {
+  for (const [pk, vis] of pluckerVis) if (!pluckers.includes(pk)) { scene.remove(vis.portal); scene.remove(vis.fist); pluckerVis.delete(pk); }
+  for (const pk of pluckers) {
+    let vis = pluckerVis.get(pk);
+    if (!vis) {
+      const portal = new THREE.Sprite(new THREE.SpriteMaterial({ map: PORTAL_TEX, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+      const fist = new THREE.Mesh(sphereGeo, new THREE.MeshStandardMaterial({ color: "#d9c7a1", emissive: "#2a1e10", roughness: 0.6 }));
+      scene.add(portal); scene.add(fist);
+      vis = { portal, fist }; pluckerVis.set(pk, vis);
+    }
+    vis.portal.position.set(pk.x, 0, pk.y);
+    const sc = pk.r * 2.2 * pk.open; vis.portal.scale.set(sc, sc, 1);
+    vis.portal.material.opacity = pk.open;
+    vis.portal.material.rotation = pk.life * 2;
+    const reach = pk.r * 0.4 + pk.r * 1.3 * pk.fist;
+    const fx = pk.x + Math.cos(pk.dir) * reach, fy = pk.y + Math.sin(pk.dir) * reach;
+    vis.fist.position.set(fx, 0, fy);
+    vis.fist.scale.setScalar(pk.r * 0.55 * Math.max(0.3, pk.open));
+    vis.fist.visible = pk.open > 0.2;
+  }
+}
 function syncBeams() {
   while (beamPool.length < beams.length && beamPool.length < 24) {
     const m = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: "#66ff88", transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
@@ -1925,4 +2027,4 @@ setMode("look");
 $("hint").style.display = "none";
 requestAnimationFrame(frame);
 // for testing
-window.G = { get bodies() { return bodies; }, get earth() { return earth; }, get people() { return people; }, get surf() { return surf; }, get world() { return world; }, cam, update, tap, setMode, chooseTool, startDoomsday, showCard, flyDown, flyUp, fireLaser, jump, openWormhole, goThroughGate, goHome, timeTravel, byName, summonMonster, impact, startAngryMoon, buildDeathMoon, fireGammaRayBurst, get sagaRunning() { return sagaRunning; }, set paused(v) { paused = v; }, sk2 };
+window.G = { get bodies() { return bodies; }, get earth() { return earth; }, get people() { return people; }, get surf() { return surf; }, get world() { return world; }, cam, update, tap, setMode, chooseTool, startDoomsday, showCard, flyDown, flyUp, fireLaser, jump, openWormhole, goThroughGate, goHome, timeTravel, byName, summonMonster, impact, startAngryMoon, buildDeathMoon, fireGammaRayBurst, startPlucker, get sagaRunning() { return sagaRunning; }, set paused(v) { paused = v; }, sk2 };
