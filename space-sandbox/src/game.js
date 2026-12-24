@@ -442,7 +442,8 @@ async function startAngryMoon() {
     for (let i = 0; i < 16; i++) {
       if (!sagaOk(id)) return;
       const giant = i % 3 === 0, q = edgePoint(rand(650, 900));
-      const rp = makeBody({ name: giant ? "Rogue Gas Giant" : "Rogue Planet", r: giant ? rand(20, 28) : rand(8, 14), color: cols[i % cols.length], dist: 0, fact: FACTS.Rogue, huntSpeed: 24, bands: giant, rogue: true, awake: true, eye: 1 });
+      const isVegasIV = (i === 0);
+      const rp = makeBody({ name: isVegasIV ? "Vegas IV" : (giant ? "Rogue Gas Giant" : "Rogue Planet"), r: isVegasIV ? 36 : (giant ? rand(20, 28) : rand(8, 14)), color: isVegasIV ? "#d85a5a" : cols[i % cols.length], dist: 0, fact: isVegasIV ? "Vegas IV: the giant home world the Angry Moon came from. It woke up and came after Earth. The Death Moons destroyed it." : FACTS.Rogue, huntSpeed: isVegasIV ? 22 : 24, bands: isVegasIV || giant, rogue: true, awake: true, eye: 1 });
       rp.x = q.x; rp.y = q.y; rp.state = "hunt";
       if (giant) for (let k = 0; k < 2; k++) makeBody({ name: "Rogue moon", r: 3, color: "#cfc6b8", kind: "moon", parent: rp, dist: rp.r + 10 + k * 7, speed: 1.2, fact: FACTS.Rogue, rogueMoon: true });
       hint("Planets waking up: 10,000,000,000. The Death Moons are firing.");
