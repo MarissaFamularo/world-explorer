@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { metalMaps, hideMaterial } from './surface.js';
+import { hideMaterial } from './surface.js';
 const { Group, Mesh } = THREE;
 let seed = 7; export const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.5, metalness: 0.35, ...o });
@@ -29,68 +29,6 @@ export function halo(parent, color, size, x, y, z, op = 0.8) {
   }
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: op }));
   s.scale.setScalar(size); s.position.set(x, y, z); parent.add(s); return s;
-}
-
-export function makeStrikerTitan() {
-  const root = new Group(), J = { root };
-  const mm = metalMaps(), armor = std(0xd3dbe0, { ...mm, roughness: 0.62, metalness: 0.38 }), dark = std(0x7d8a94, { ...mm, roughness: 0.65, metalness: 0.45 }), joints = std(0x2a3036, { roughness: 0.4, metalness: 0.85 }), trim = std(0xef7d22, { ...mm, roughness: 0.75, metalness: 0.25 });
-  const hot = glow(0xff4d08, 1.5), visor = glow(0xff8c10, 1.7), core = glow(0x7fd4ff, 2.6), wound = glow(0xff2f05, 2);
-  const body = J.body = joint(root, 0, 10, 0);
-  add(body, plate(5, 2.4, 3.4, 1.15, 1), dark); add(body, plate(2, 2.6, 1, 1.4), armor, 0, -0.4, 1.7); add(body, plate(1, 0.6, 0.3), trim, 0, 0.5, 2.2);
-  const chest = J.chest = joint(body, 0, 1.2, 0);
-  for (let i = 0; i < 4; i++) add(chest, plate(3.7 + i * 0.25, 0.72, 2.7), i % 2 ? joints : dark, 0, 0.45 + i * 0.8, 0);
-  add(chest, plate(6.4, 4.2, 4, 1.42, 1.15), armor, 0, 5.4, 0);
-  add(chest, plate(5.6, 2.6, 1.2, 1.3, 0.5, -0.2), armor, 0, 5.8, 2.4); add(chest, plate(3, 1.4, 1, 1.5), dark, 0, 3.8, 2.1);
-  for (const s of [-1, 1]) {
-    add(chest, plate(2.4, 1.1, 0.5), joints, s * 2.35, 5.2, 2.85, 0, 0, s * 0.18);
-    for (let i = 0; i < 3; i++) add(chest, plate(0.42, 0.7, 0.3), hot, s * (1.65 + i * 0.68), 5.08 + i * 0.12, 3.05, 0, 0, s * 0.18);
-    add(chest, plate(0.55, 3, 0.2), trim, s * 3.3, 6.2, 2.3, -0.2, 0, s * -0.5);
-    add(chest, plate(1.5, 6, 0.9, 0.5, 0.6, -0.9), dark, s * 2.6, 9.6, -2.3, -0.18, 0, s * -0.12);  // tall back fins
-    add(chest, plate(0.8, 1, 0.65), trim, s * 2.35, 12.5, -3.6, -0.18, 0, s * -0.12);
-    add(chest, cyl(0.9, 1.3, 2.4, 8), joints, s * 1.9, 4.2, -2.8, 0.35);
-  }
-  add(chest, cyl(0.95, 0.95, 0.5, 14), dark, 0, 5.4, 2.95, Math.PI / 2); add(chest, cyl(0.68, 0.68, 0.6, 14), core, 0, 5.4, 3, Math.PI / 2);
-  // back: engine pack, spine and panels, since the player sees this side the most
-  add(chest, plate(4.2, 3.6, 1.4, 0.8, 0.8), dark, 0, 6, -2.7); add(chest, plate(1, 5.6, 0.7, 1.4), joints, 0, 3.6, -2.4); add(chest, plate(2.2, 0.5, 0.4), hot, 0, 6.9, -3.35); add(chest, plate(2.2, 0.5, 0.4), hot, 0, 5.9, -3.45);
-  for (const s of [-1, 1]) { add(chest, plate(1.3, 3.4, 0.5, 0.6), dark, s * 3.1, 6, -2.3, 0, 0, s * -0.25); add(chest, plate(0.4, 2.6, 0.3), trim, s * 3.5, 6.2, -2.55, 0, 0, s * -0.25); add(chest, cyl(0.55, 0.75, 0.3, 8), core, s * 1.9, 3.05, -3.2, 0.35); }
-  add(body, plate(2.6, 1.8, 0.7, 1.3), armor, 0, 0, -1.8);
-  J.core = halo(chest, 0x66ccff, 5, 0, 5.4, 3.6, 0.7);
-  J.jets = [-1, 1].map(s => halo(chest, 0x9fc8ff, 3, s * 1.9, 2.7, -3.4, 0.5));
-  // damage from the damaged-mechs picture: glowing claw marks, then more of them
-  J.hurt1 = new Group(); J.hurt2 = new Group(); chest.add(J.hurt1, J.hurt2); J.hurt1.visible = J.hurt2.visible = false;
-  for (let i = 0; i < 3; i++) { add(J.hurt1, plate(0.28, 3.4 - i * 0.4, 0.3, 0.2), wound, 1.1 + i * 0.75, 6, 3.05, -0.1, 0, -0.55); add(J.hurt2, plate(0.3, 3.2, 0.3, 0.2), wound, -3.1 + i * 0.8, 5.9, 3.05, -0.1, 0, 0.5); }
-  add(J.hurt2, plate(1.6, 1.3, 0.4), joints, 0, 3.7, 2.7);
-  // pistons, hoses and small lights
-  for (const s of [-1, 1]) { add(chest, cyl(0.22, 0.22, 4.4, 8), joints, s * 1.7, 2, 1.5, 0.1, 0, s * -0.3); add(chest, cyl(0.12, 0.12, 5, 8), dark, s * 1.7, 2.2, 1.5, 0.1, 0, s * -0.3); add(chest, plate(0.7, 0.45, 0.4), visor, s * 3.6, 7.4, 2.4);
-    const hose = new THREE.CatmullRomCurve3([[2.6, 3.6, -1.8], [3.1, 2, -2.4], [2.2, 0.4, -2], [1.6, -0.6, -1.4]].map(a => new THREE.Vector3(a[0] * s, a[1], a[2]))); add(chest, new THREE.TubeGeometry(hose, 14, 0.2, 7), joints);
-    add(chest, plate(2, 0.5, 2.6, 0.9), dark, s * 3, 7.7, 0.2, 0, 0, s * -0.12); }
-  const head = J.head = joint(chest, 0, 8.1, 0.3);
-  for (const s of [-1, 1]) { add(head, plate(0.35, 1.5, 1.7, 0.6), dark, s * 1.15, 1.1, -0.1); add(head, cyl(0.05, 0.07, 2.2, 5), joints, s * 1.1, 2.7, -0.7, -0.2); }
-  add(head, cyl(0.8, 1, 0.9, 8), joints, 0, -0.2, 0); add(head, plate(2.2, 1.9, 2.4, 0.78, 0.8), armor, 0, 1.2, 0); add(head, plate(1.9, 0.8, 0.8, 1.05), dark, 0, 0.4, 1.05);
-  add(head, plate(1.85, 0.55, 0.5), visor, 0, 1.2, 1.12); add(head, plate(0.4, 1.5, 2.3, 0.6, 0.7, -0.3), trim, 0, 2.15, -0.1); halo(head, 0xffa030, 3.4, 0, 1.2, 1.6, 0.5);
-  const leg = s => {
-    const hip = joint(body, s * 1.9, -1, 0);
-    add(hip, new THREE.SphereGeometry(1.15, 10, 8), joints); add(hip, plate(2, 4.2, 2.5, 1.2, 1.1), armor, s * 0.25, -2.2, 0); add(hip, plate(0.3, 3, 0.8), trim, s * 1.36, -2, 0.4);
-    const knee = joint(hip, s * 0.25, -4.6, 0);
-    add(knee, cyl(0.95, 0.95, 2.4, 10), joints, 0, 0, 0, 0, 0, Math.PI / 2); add(knee, plate(1.8, 1.7, 0.9, 0.7), armor, 0, 0.1, 1.2);
-    add(knee, plate(2.7, 3.6, 3, 0.8, 0.8), armor, 0, -2.4, 0); add(knee, plate(1.1, 2.6, 0.4, 0.7), dark, 0, -2.3, 1.45); add(knee, plate(2.9, 1.1, 4.4, 0.85, 0.7), dark, 0, -4.4, 0.6);
-    add(hip, plate(1.2, 3, 0.4), dark, s * 0.25, -2.2, -1.35); add(knee, plate(1.7, 2.6, 0.6, 1.2), dark, 0, -2, -1.5); add(knee, plate(0.3, 2, 0.3), trim, 0, -2, -1.85);
-    return { hip, knee };
-  };
-  const arm = s => {
-    const sh = joint(chest, s * 5.1, 6.6, 0);
-    add(sh, new THREE.SphereGeometry(1.3, 10, 8), joints); add(sh, plate(3.6, 2.6, 4, 0.75, 0.8), armor, s * 0.9, 1, 0, 0, 0, s * -0.28);
-    add(sh, plate(3.4, 0.9, 1.6, 0.2), armor, s * 3.1, 2.1, -0.2, 0, 0, s * 0.35); add(sh, plate(0.7, 0.3, 3.6), trim, s * 1.4, 2.3, 0, 0, 0, s * -0.28);
-    add(sh, plate(1.7, 2.8, 1.8, 1.1), dark, s * 0.4, -2, 0);
-    const el = joint(sh, s * 0.4, -3.7, 0);
-    add(el, cyl(0.8, 0.8, 2, 10), joints, 0, 0, 0, 0, 0, Math.PI / 2); add(el, plate(2.1, 3.6, 2.4, 0.85, 0.9), armor, 0, -2.2, 0); add(el, plate(1.6, 1.5, 1.7, 1.1), joints, 0, -4.7, 0);
-    add(el, plate(0.5, 1.6, 0.3), trim, s * 1.0, -2, 0.8);
-    add(el, plate(0.45, 7.4, 1.3, 1, 1), dark, s * 1.4, -5.4, 0.2); const b = add(el, plate(0.3, 8.6, 1.9, 1, 0.9), hot, s * 1.4, -5.6, 0.25); b.scale.set(0.7, 1, 1);
-    add(el, cone(0.95, 2.4, 4), hot, s * 1.4, -11, 0.25, Math.PI, 0, 0).scale.x = 0.16;
-    return { sh, el };
-  };
-  J.legL = leg(1); J.legR = leg(-1); J.armL = arm(1); J.armR = arm(-1);
-  return J;
 }
 
 const lerp = THREE.MathUtils.lerp;

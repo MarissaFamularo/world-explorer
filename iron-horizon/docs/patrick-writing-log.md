@@ -34,3 +34,12 @@ A new part of the story:
 
 Putting it on GitHub:
 "Get iron horizon a github"
+
+2026-12-25, asking for a 3D model:
+"3d model"
+Answer to "what does your Striker Titan's head look like?" (he sent 7 mech design sheets):
+"You can copy the these"
+Answer to "does it take Striker Titan's place or fight next to him?":
+"Next to him I will get striker 1 sec"
+Which picture is Striker Titan, and who fights with him (he sent 3 more sheets):
+"2 is striker titan the rest battl with him"

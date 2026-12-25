@@ -6,7 +6,8 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { hideGlow } from './surface.js';
 import * as snd from './sound.js';
-import { makeStrikerTitan, makeTrenched, makeCity, makeHeli, makeMissile, halo } from './models.js';
+import { makeStrikerTitan } from './striker.js';
+import { makeTrenched, makeCity, makeHeli, makeMissile, halo } from './models.js';
 
 const $ = id => document.getElementById(id), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp, ease = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
@@ -146,17 +147,17 @@ function tickMech(dt) {
   const sp = mech.vel.length() / N.mechSpeed; if (sp > 0.08) footfall(mech, dt * 5.2 * sp, 1);
   mech.fireT += dt; mech.hitT += dt; mech.cool = Math.max(0, mech.cool - dt);
   if (state === 'fight' && mech.left > 0 && mech.fireT > (N.missiles - mech.left) * 0.09 + 0.12) {
-    const i = N.missiles - mech.left--, o = makeMissile(); M.chest.localToWorld(o.position.set((i % 2 ? 1 : -1) * (1.6 + i * 0.2), 5.2, 3.4)); scene.add(o);
+    const i = N.missiles - mech.left--, o = makeMissile(); M.chest.localToWorld(o.position.copy(M.pods[i % 2])); scene.add(o);
     shots.push({ o, v: fwd.clone().multiplyScalar(34).addScaledVector(side, R(16)).add(V(0, 9 + Math.random() * 9, 0)), t: 0 }); fire.emit(o.position, V(), 0.2, 6, 0, HOT, 0.8);
   }
   // pose
   const hit = Math.exp(-mech.hitT * 4), rec = Math.exp(-mech.fireT * 3), S = M; S.root.rotation.y = mech.yaw; walkLegs(S, mech.walk, Math.min(sp, 1), -0.08);
-  S.body.position.y = 10 + Math.abs(Math.cos(mech.walk)) * 0.35 * sp + Math.sin(T * 1.6) * 0.08; S.body.rotation.y = Math.sin(mech.walk) * 0.12 * sp; S.chest.rotation.x = 0.08 + 0.1 * sp * Math.sign(y || 0) - rec * 0.2 - hit * 0.5; S.chest.rotation.z = -x * 0.08 + hit * 0.2;
+  S.body.position.y = S.H + Math.abs(Math.cos(mech.walk)) * 0.35 * sp + Math.sin(T * 1.6) * 0.08; S.body.rotation.y = Math.sin(mech.walk) * 0.12 * sp; S.chest.rotation.x = 0.08 + 0.1 * sp * Math.sign(y || 0) - rec * 0.2 - hit * 0.5; S.chest.rotation.z = -x * 0.08 + hit * 0.2;
   const sw = Math.sin(mech.walk) * 0.35 * sp; let lift = 0; if (state === 'horn') lift = clamp(stT * 0.9, 0, 1);
   S.armL.sh.rotation.set(-0.25 + sw - rec * 0.2, 0, 0.32 + rec * 0.35); S.armR.sh.rotation.set(-0.25 - sw - rec * 0.2 - lift * 2.6, 0, -0.32 - rec * 0.35); S.armL.el.rotation.x = -0.75; S.armR.el.rotation.x = -0.75 + lift * 0.6;
   S.core.material.opacity = 0.55 + Math.sin(T * 4) * 0.12; S.jets.forEach(j => j.material.opacity = 0.25 + sp * 0.5);
-  if (state === 'lost') { const f = clamp(stT / 2.4, 0, 1), q = f * f; S.root.rotation.x = 0; S.body.position.y = 10 - q * 4.6; S.legL.hip.rotation.x = S.legR.hip.rotation.x = -q * 1.1; S.legL.knee.rotation.x = S.legR.knee.rotation.x = q * 2; S.chest.rotation.x = q * 0.65; S.armL.sh.rotation.x = S.armR.sh.rotation.x = q * -0.5; }
-  if (mech.hp < N.mechHealth * 0.34 && Math.random() < dt * 14) { M.chest.localToWorld(tmp.set(R(3), 5, 2)); smoke.emit(tmp, V(R(1), 5, R(1)), 1.6, 1.6, 3, SMOKE, 0.5); if (Math.random() < 0.4) for (let i = 0; i < 5; i++) fire.emit(tmp, V(R(9), 5 + R(6), R(9)), 0.6, 0.45, 0, [1, 0.75, 0.3], 1, 22); }
+  if (state === 'lost') { const f = clamp(stT / 2.4, 0, 1), q = f * f; S.root.rotation.x = 0; S.body.position.y = S.H - q * 5.6; S.legL.hip.rotation.x = S.legR.hip.rotation.x = -q * 1.1; S.legL.knee.rotation.x = S.legR.knee.rotation.x = q * 2; S.chest.rotation.x = q * 0.65; S.armL.sh.rotation.x = S.armR.sh.rotation.x = q * -0.5; }
+  if (mech.hp < N.mechHealth * 0.34 && Math.random() < dt * 14) { M.chest.localToWorld(tmp.set(R(3), 2.5, 2)); smoke.emit(tmp, V(R(1), 5, R(1)), 1.6, 1.6, 3, SMOKE, 0.5); if (Math.random() < 0.4) for (let i = 0; i < 5; i++) fire.emit(tmp, V(R(9), 5 + R(6), R(9)), 0.6, 0.45, 0, [1, 0.75, 0.3], 1, 22); }
 }
 
 function tickTrenched(dt) {
