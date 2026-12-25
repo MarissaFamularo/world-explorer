@@ -25,3 +25,9 @@ Answer to "list the buttons for Striker Titan and what each one does":
 
 Graphics:
 "Make the garlics like the picure"
+
+Asking for a closer match:
+"More exact it said you could make that"
+
+A new part of the story:
+"And the coma is t.i.t.a.n."

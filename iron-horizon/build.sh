@@ -11,6 +11,8 @@ P='/mnt/project-files/iron-horizon/'
 src=open('/tmp/ih/src/index.template.html').read()
 js=open('/tmp/ih/game.bundle.js').read().replace('</script','<\\/script')
 out=src.replace('<script src="game.bundle.js"></script>','<script>'+js+'</script>')
+import base64,re
+out=re.sub(r'url\((art/[^)]+)\)',lambda m:'url(data:image/jpeg;base64,'+base64.b64encode(open(P+'src/'+m[1],'rb').read()).decode()+')',out)
 open(P+'index.html','w').write(out)
 open('/tmp/ih/index.html','w').write(out)
 print('built', len(out))

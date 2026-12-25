@@ -97,7 +97,7 @@ function say(s, sec = 3) { $('msg').textContent = s; $('msg').classList.add('on'
 function bars() { document.querySelector('#hpM .fill').style.width = Math.max(0, mech.hp / N.mechHealth * 100) + '%'; document.querySelector('#hpK .fill').style.width = Math.max(0, tr.hp / N.trenchedHealth * 100) + '%'; }
 const go = s => { state = s; stT = 0; }, mode = (s) => { tr.st = s; tr.t = 0; };
 function begin() {
-  snd.unlock(); snd.rainStarts(); $('title').classList.add('hide'); $('end').classList.add('hide'); $('hud').classList.remove('hide'); $('bHorn').classList.remove('ready');
+  snd.unlock(); snd.rainStarts(); $('title').classList.add('hide'); $('artT').classList.add('hide'); $('end').classList.add('hide'); $('hud').classList.remove('hide'); $('bHorn').classList.remove('ready');
   mech.p.set(0, FEET, 30); mech.yaw = Math.PI; mech.hp = N.mechHealth; mech.cool = 0; mech.fireT = mech.hitT = 9; mech.kick.set(0, 0, 0); M.root.rotation.set(0, mech.yaw, 0); M.hurt1.visible = M.hurt2.visible = false;
   tr.p.set(0, -48, -70); tr.yaw = 0; tr.hp = N.trenchedHealth; tr.combo = 0; K.root.rotation.set(0, 0, 0); mode('rise'); while (shots.length) scene.remove(shots.pop().o);
   U.dawn.value = 0; U.open.value = 0; U.laneOn.value = 0; alarmed = angry = false; $('hurt').style.opacity = 0; fire.clear(); smoke.clear(); bars(); go('intro'); say('The breach is opening.', 3);
@@ -162,7 +162,7 @@ function tickMech(dt) {
 function tickTrenched(dt) {
   to.copy(mech.p).sub(tr.p).setY(0); const dist = to.length(), want = Math.atan2(to.x, to.z), fast = angry ? 1.3 : 1, P = { b: 0.3, h: -0.2, j: 0.15, a: 0 }; tr.t += dt; let turn = 0, sp = 0;
   switch (tr.st) {
-    case 'rise': tr.p.y = lerp(-48, FEET - 0.6, 1 - Math.pow(1 - clamp((tr.t - 1.2) / 3, 0, 1), 3)); if (tr.t > 1 && tr.t < 4) splash(tr.p, 3, 20); if (tr.t > 3.6) { P.b = -0.05; P.h = -0.25; P.j = 0.8; P.a = 0.7; } if (tr.t > 6 && state === 'fight') mode('walk'); break;
+    case 'rise': tr.p.y = lerp(-48, FEET - 0.6, 1 - Math.pow(1 - clamp((tr.t - 3.2) / 3, 0, 1), 3)); if (tr.t > 3 && tr.t < 6) splash(tr.p, 3, 20); if (tr.t > 5.6) { P.b = -0.05; P.h = -0.25; P.j = 0.8; P.a = 0.7; } if (tr.t > 8 && state === 'fight') mode('walk'); break;
     case 'walk': turn = 1.7; if (dist > 21) sp = N.trenchedSpeed * fast; if (state === 'fight' && tr.t > 0.7 / fast && Math.abs(angDiff(want, tr.yaw)) < 0.35) { if (dist < 24) mode('slamUp'); else if (dist > 40 && tr.t > 2.4 / fast) { mode('aim'); say('It is going to charge. Walk sideways.', 1.8); } } break;
     case 'slamUp': turn = tr.t < N.warning * 0.6 ? 1.6 : 0; P.b = -0.42; P.h = -0.45; P.j = 0.7; P.a = 0.8; if (tr.t > N.warning) { mode('slam'); } break;
     case 'slam': P.b = 0.62; P.h = 0.42; P.j = 0.1; P.a = -0.3; if (!tr.did && tr.t > 0.16) { tr.did = true; tr.dir.set(Math.sin(tr.yaw), 0, Math.cos(tr.yaw)); splash(tmp.copy(tr.p).addScaledVector(tr.dir, 21), 30, 17); shake = Math.max(shake, 0.8); snd.boom(); if (dist < 29 && Math.abs(angDiff(want, tr.yaw)) < 0.55) hurtMech(N.slamDamage, tr.dir); } if (tr.t > 0.5 && tr.st === 'slam') mode('tired'); break;
@@ -191,7 +191,8 @@ function tick(dt) {
   T += dt; stT += dt; U.t.value = T; if (msgT > 0 && (msgT -= dt) <= 0) $('msg').classList.remove('on');
   if (state === 'title') { tr.p.set(15, FEET - 0.6, -10); tr.st = 'walk'; tr.t = 0; mech.p.set(-15, FEET, 0); mech.hp = 100; U.open.value = 0.5; U.breach.value.set(20, 0, -40); tr.yaw = -0.95; tickTrenched(dt); tr.spd = 0; tr.yaw = -0.95; mech.yaw = 0.75; tickMech(dt); }
   else { U.breach.value.set(0, 0, -70); tickTrenched(dt); tickMech(dt); }
-  if (state === 'intro') { U.open.value = Math.min(1, stT); if (stT > 3.7 && stT - dt <= 3.7) { snd.roar(); shake = 1; say('Trenched', 2); } if (stT > 5.8) { go('fight'); say('Walk with WASD or the pad. Tap Fire.', 4); } }
+  { const a = state === 'intro' ? clamp(Math.min(stT * 3, (3 - stT) * 1.6), 0, 1) : 0; $('artB').style.opacity = a; if (a) $('artB').style.transform = `scale(${1.04 + stT * 0.035})`; }
+  if (state === 'intro') { U.open.value = Math.min(1, stT); if (stT > 5.7 && stT - dt <= 5.7) { snd.roar(); shake = 1; say('Trenched', 2); } if (stT > 7.8) { go('fight'); say('Walk with WASD or the pad. Tap Fire.', 4); } }
   else if (state !== 'title') U.open.value = ease(U.open.value, state === 'won' || state === 'horn' ? 0 : 0.55, 0.8, dt);
   // missiles
   for (let i = shots.length - 1; i >= 0; i--) { const s = shots[i]; s.t += dt; tmp.set(tr.p.x, 11, tr.p.z); const d = tmp.distanceTo(s.o.position); tmp.sub(s.o.position).normalize().multiplyScalar(78); s.v.lerp(tmp, 1 - Math.exp(-(1.5 + s.t * 7) * dt)); s.o.position.addScaledVector(s.v, dt); s.o.lookAt(tmp.copy(s.o.position).add(s.v)); smoke.emit(s.o.position, V(R(1), R(1), R(1)), 0.8, 0.8, 2.2, [0.6, 0.62, 0.64], 0.45); fire.emit(s.o.position, V(), 0.12, 1.6, 0, HOT, 0.9);
@@ -207,7 +208,7 @@ function tick(dt) {
   // camera
   to.copy(tr.p).sub(mech.p).setY(0); const d = to.length() || 1; to.normalize(); side.set(-to.z, 0, to.x); let P, L, k = 4;
   if (state === 'title') { P = V(Math.sin(T * 0.12) * 5, 5, cam.aspect < 1 ? 62 : 44); L = V(0, 3, -6); }
-  else if (state === 'intro' && stT < 5) { P = V(-40 + stT * 2, 7 + stT, -34); L = V(4, 4 + Math.min(stT, 4) * 2.4, -70); k = 6; }
+  else if (state === 'intro' && stT < 7) { P = V(-44 + stT * 2, 5 + stT, -34); L = V(4, 4 + clamp(stT - 2, 0, 4) * 2.4, -70); k = 6; }
   else if (state === 'horn') { const a = -0.75 + stT * 0.12; P = mech.p.clone().add(V(Math.sin(mech.yaw + a) * 30, 9, Math.cos(mech.yaw + a) * 30)); L = V(mech.p.x, 12, mech.p.z); k = 1.6; }
   else if (state === 'lost') { P = mech.p.clone().addScaledVector(to, -26).addScaledVector(side, 20).setY(12); L = V(mech.p.x, 9, mech.p.z).addScaledVector(to, 8); k = 1.5; }
   else { P = mech.p.clone().addScaledVector(to, -34).addScaledVector(side, 15).setY(21); L = V(mech.p.x, 10, mech.p.z).addScaledVector(to, Math.min(d * 0.6, 40)).addScaledVector(side, 2); }

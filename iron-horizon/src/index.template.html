@@ -38,6 +38,10 @@
   .screen h1 { margin:0; font-size:clamp(52px,11vw,132px); line-height:.9; font-weight:800; text-transform:uppercase; }
   .screen p { font-size:clamp(18px,2.2vw,23px); line-height:1.4; max-width:620px; margin:14px 0 20px; }
   .screen button { align-self:flex-start; font:inherit; font-size:25px; font-weight:800; color:#fff; background:#c04a0c; border:2px solid #ffab66; border-radius:10px; padding:15px 34px; }
+  .art { position:fixed; inset:0; background:#0a1016 center/cover no-repeat; pointer-events:none; }
+  #artT { background-image:url(art/title.jpg); background-position:50% 30%; }
+  @media (max-aspect-ratio:1/1) { #artT { background-image:url(art/title-tall.jpg); } }
+  #artB { background-image:url(art/breach.jpg); opacity:0; }
   #flash { position:fixed; inset:0; background:#dff0ff; opacity:0; pointer-events:none; }
   @media (max-width:640px) { #stick { left:14px; } #btns { right:10px; gap:8px; } #btns button { width:98px; height:92px; font-size:15px; } #btns small { font-size:12px; } .hp { font-size:15px; } }
 </style>
@@ -55,6 +59,7 @@
     <button id="bFire"><i id="cool"></i>FIRE<small>Shoots 5 missiles</small></button>
   </div>
 </div>
+<div id="artB" class="art"></div><div id="artT" class="art"></div>
 <div id="title" class="screen">
   <h1>Iron Horizon</h1>
   <p>The breach is open. Walk Striker Titan with WASD or the round pad. Tap Fire to shoot, or press Space.</p>
