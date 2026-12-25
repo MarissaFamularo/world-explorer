@@ -52,3 +52,7 @@ New kaiju and missions (he sent 2 kaiju design sheets, Serratus and Tempeston):
 "Kijue more missons"
 Mission 2 (answer to "where the fight happens, what Serratus does, and how to win"):
 "That’s all I have but it starts with a kijue break a dam and you have to kill it"
+
+(He sent 3 pictures with only "/": Jupiter opening an eye with a giant hand coming out of a portal, a battle with a black and red mech and three kaiju, and "The Fall, to be continued in Part II".)
+Answer to "Is this the ending of Part 1? Who does the hand belong to, and what is inside the fireballs?":
+"Kijue yes"

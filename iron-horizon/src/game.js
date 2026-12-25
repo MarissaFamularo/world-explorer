@@ -10,6 +10,7 @@ import { makeStrikerTitan } from './striker.js';
 import * as cockpit from './cockpit.js';
 import { makeSerratus } from './serratus.js';
 import { makeValley } from './dam.js';
+import { makeFall } from './fall.js';
 import { makeTrenched, makeCity, makeHeli, makeMissile, halo } from './models.js';
 
 const $ = id => document.getElementById(id), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -113,11 +114,30 @@ function swapView() { inside = !inside; viewButton(); }
 function bars() { document.querySelector('#hpM .fill').style.width = Math.max(0, mech.hp / N.mechHealth * 100) + '%'; document.querySelector('#hpK .fill').style.width = Math.max(0, tr.hp / foe.hp * 100) + '%'; }
 const go = s => { state = s; stT = 0; }, mode = (s) => { tr.st = s; tr.t = 0; };
 function begin(i = mission) {
+  leaveFall();
   setMission(i);
   snd.unlock(); snd.rainStarts(); $('title').classList.add('hide'); $('artT').classList.add('hide'); $('end').classList.add('hide'); $('hud').classList.remove('hide'); $('bHorn').classList.remove('ready');
   mech.p.set(0, FEET, 30); mech.yaw = Math.PI; mech.hp = N.mechHealth; mech.cool = 0; mech.fireT = mech.hitT = 9; mech.kick.set(0, 0, 0); M.root.rotation.set(0, mech.yaw, 0); M.hurt1.visible = M.hurt2.visible = false;
   tr.p.set(0, -48, -70); tr.yaw = 0; tr.hp = foe.hp; tr.spin = 0; tr.moves = 0; U.ringOn.value = 0; if (mission) tr.p.set(0, -30, -185); K.root.rotation.set(0, 0, 0); mode(mission ? 'burst' : 'rise'); while (shots.length) scene.remove(shots.pop().o);
   U.dawn.value = 0; U.open.value = 0; U.laneOn.value = 0; alarmed = angry = false; $('hurt').style.opacity = 0; fire.clear(); smoke.clear(); bars(); go('intro'); say(mission ? 'The dam holds back a whole lake.' : 'The breach is opening.', mission ? 2.3 : 3);
+}
+// ---- the ending of Part 1 ---- Jupiter's eye, the portal hand, and kaiju falling out of the sky
+let fall = null; const F1 = V(30, 0, -44), F2 = V(-6, 0, -92);
+function ending() {
+  for (const f of [1, 0]) setMission(f); if (!fall) { fall = makeFall({ fire, smoke, splash, boom(p, k) { p.y = 0.5; explode(p, k); splash(p, Math.round(12 * k), 12 + 5 * k); snd.boom(); shake = Math.max(shake, 0.12 * k * k); } }); scene.add(fall.g); }
+  snd.unlock(); snd.rainStops(); for (const id of ['title', 'artT', 'end', 'hud']) $(id).classList.add('hide'); $('bSkip').classList.remove('hide'); while (shots.length) scene.remove(shots.pop().o); fire.clear(); smoke.clear();
+  mech.p.set(-13, FEET, 0); mech.yaw = 2.5; mech.hp = N.mechHealth; mech.fireT = mech.hitT = 9; mech.vel.set(0, 0, 0); mech.kick.set(0, 0, 0); M.root.rotation.set(0, mech.yaw, 0); M.hurt1.visible = M.hurt2.visible = false; $('hurt').style.opacity = 0;
+  tr.p.set(F1.x, -40, F1.z); tr.yaw = -0.5; tr.hp = foe.hp; tr.spin = 0; angry = false; K.root.rotation.set(0, 0, 0); mode('fall'); const S = foes[1].J; S.root.position.set(F2.x, -40, F2.z); S.root.rotation.set(0, 0.1, 0); S.root.visible = true;
+  U.open.value = U.laneOn.value = U.ringOn.value = 0; fall.start(cam.aspect); fall.g.visible = true; rim.color.set(0xb46cff); rim.intensity = 1.3; moon.intensity = 1.9; city.visible = false; go('fall');
+}
+function leaveFall() { if (!fall) return; fall.g.visible = false; foes[1].J.root.visible = false; rim.color.set(0xff8a3c); rim.intensity = moon.intensity = 2.6; $('warn').classList.remove('on'); $('bSkip').classList.add('hide'); M.head.rotation.set(0, 0, 0); helis.forEach(h => h.visible = true); }
+const at = (s, dt) => stT >= s && stT - dt < s;
+function tickFall(dt) {
+  U.dawn.value = 0.28; helis.forEach(h => h.visible = false); fall.tick(dt, stT, cam); M.head.rotation.x = -0.35 * clamp((stT - 4) / 2, 0, 1);
+  if (at(8, dt)) { snd.thunder(); snd.roar(); shake = 0.7; } if (at(11, dt)) { snd.smash(); snd.thunder(); U.flash.value = 1; shake = 1; } if (at(9.6, dt)) { $('warn').classList.add('on'); snd.alarm(); } if (at(14.5, dt)) $('warn').classList.remove('on'); if (at(16.8, dt)) { snd.boom(); shake = 0.8; }
+  if (at(19.6, dt)) fall.drop(F1.x, F1.z, 3.4, 3); if (at(21, dt)) fall.drop(F2.x, F2.z, 3.2, 2.6); if (at(23, dt)) U.flash.value = 0.8; if (at(26.3, dt)) { snd.roar(); shake = 0.9; } if (at(27.2, dt)) snd.roar();
+  { const S = foes[1].J, q = clamp((stT - 24.6) / 2.6, 0, 1), e = 1 - (1 - q) ** 3, o = clamp((stT - 26.8) * 1.6, 0, 1) * clamp((31 - stT) * 0.8, 0, 1); S.root.position.y = lerp(-40, FEET - 0.6, e); if (q > 0 && q < 1) splash(S.root.position, 3, 18); S.torso.rotation.x = 0.3 - o * 0.35 + Math.sin(T * 1.9) * 0.03; S.head.rotation.x = -0.2; S.jaw.rotation.x = 0.1 + o * 0.6; S.armL.a.rotation.set(-0.4 - o * 0.5, 0, 0.3 + o * 0.25); S.armR.a.rotation.set(-0.4 - o * 0.5, 0, -0.3 - o * 0.25); S.tail.forEach((v, i) => v.rotation.y = Math.sin(T * 1.4 - i * 0.5) * 0.13); }
+  if (stT > 30 && $('end').classList.contains('hide')) { $('bSkip').classList.add('hide'); $('warn').classList.remove('on'); finish('The Fall', "To be continued in Part 2. The eye is on Jupiter's Great Red Spot. The real spot is a storm that is wider than Earth."); }
 }
 function shoot() {
   if (state !== 'fight' || mech.cool > 0) return; mech.cool = N.fireWait; mech.fireT = 0; mech.left = N.missiles; fired = true; snd.launch();
@@ -144,8 +164,8 @@ addEventListener('keyup', e => keys[e.code] = false); addEventListener('blur', (
 const stick = $('stick'), moveStick = e => { const r = stick.getBoundingClientRect(); let x = (e.clientX - r.left - 70) / 50, y = (e.clientY - r.top - 70) / 50; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } pad.x = x; pad.y = y; $('knob').style.transform = `translate(${x * 42}px,${y * 42}px)`; };
 stick.addEventListener('pointerdown', e => { pad.id = e.pointerId; stick.setPointerCapture(e.pointerId); moveStick(e); }); stick.addEventListener('pointermove', e => { if (e.pointerId === pad.id) moveStick(e); });
 for (const ev of ['pointerup', 'pointercancel']) stick.addEventListener(ev, () => { pad.id = null; pad.x = pad.y = 0; $('knob').style.transform = ''; });
-$('bFire').addEventListener('pointerdown', shoot); $('bHorn').addEventListener('pointerdown', horn); $('bView').addEventListener('pointerdown', swapView); for (const [id, f] of [['start', () => begin(0)], ['start2', () => begin(1)], ['again', () => begin()], ['next', () => begin(mission + 1)], ['pick', title]]) $(id).onclick = e => { e.currentTarget.blur(); f(); };
-function title() { setMission(0); K.root.rotation.set(0, 0, 0); U.dawn.value = U.laneOn.value = U.ringOn.value = 0; snd.rainStarts(); mech.fireT = mech.hitT = 9; M.root.rotation.set(0, 0, 0); M.hurt1.visible = M.hurt2.visible = false; tr.hp = foe.hp; fire.clear(); smoke.clear(); go('title'); $('end').classList.add('hide'); $('title').classList.remove('hide'); $('artT').classList.remove('hide'); $('hurt').style.opacity = 0; }
+$('bFire').addEventListener('pointerdown', shoot); $('bHorn').addEventListener('pointerdown', horn); $('bView').addEventListener('pointerdown', swapView); for (const [id, f] of [['start', () => begin(0)], ['start2', () => begin(1)], ['again', () => state === 'fall' ? ending() : begin()], ['next', () => mission + 1 < foes.length ? begin(mission + 1) : ending()], ['fall', ending], ['bSkip', () => { if (state === 'fall') { stT = Math.max(stT, 30); snd.boom(); } }], ['pick', title]]) $(id).onclick = e => { e.currentTarget.blur(); f(); };
+function title() { leaveFall(); setMission(0); K.root.rotation.set(0, 0, 0); U.dawn.value = U.laneOn.value = U.ringOn.value = 0; snd.rainStarts(); mech.fireT = mech.hitT = 9; M.root.rotation.set(0, 0, 0); M.hurt1.visible = M.hurt2.visible = false; tr.hp = foe.hp; fire.clear(); smoke.clear(); go('title'); $('end').classList.add('hide'); $('title').classList.remove('hide'); $('artT').classList.remove('hide'); $('hurt').style.opacity = 0; }
 document.addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('gesturestart', e => e.preventDefault());
 
 // ---- one step of the game ----
@@ -183,6 +203,7 @@ function tickTrenched(dt) {
   to.copy(mech.p).sub(tr.p).setY(0); const dist = to.length(), want = Math.atan2(to.x, to.z), fast = angry ? 1.3 : 1, P = { b: 0.3, h: -0.2, j: 0.15, a: 0 }; tr.t += dt; let turn = 0, sp = 0;
   switch (tr.st) {
     case 'burst': { const q = clamp((tr.t - 3.1) / 2.3, 0, 1), e = 1 - (1 - q) ** 2; tr.p.z = lerp(-185, -72, e); tr.p.y = q < 0.45 ? lerp(-2, 9, q / 0.45) : lerp(9, FEET - 0.6, clamp((q - 0.45) / 0.35, 0, 1) ** 2); if (q > 0 && q < 1) { P.b = 0.45; P.h = -0.25; P.a = 0.5; P.j = 0.7; sp = 0.01; tr.walk += dt * 5; splash(tr.p, 3, 18); } if (tr.t > 5.6) { P.b = -0.05; P.h = -0.25; P.j = 0.8; P.a = 0.7; } if (tr.t > 8 && state === 'fight') mode('walk'); break; }
+    case 'fall': { const q = clamp((stT - 23.2) / 2.6, 0, 1); tr.p.y = lerp(-40, FEET - 0.6, 1 - (1 - q) ** 3); if (q > 0 && q < 1) splash(tr.p, 3, 20); if (stT > 25.8 && stT < 29) { P.b = -0.05; P.h = -0.25; P.j = 0.8; P.a = 0.7; } break; }
     case 'rise': tr.p.y = lerp(-48, FEET - 0.6, 1 - Math.pow(1 - clamp((tr.t - 3.2) / 3, 0, 1), 3)); if (tr.t > 3 && tr.t < 6) splash(tr.p, 3, 20); if (tr.t > 5.6) { P.b = -0.05; P.h = -0.25; P.j = 0.8; P.a = 0.7; } if (tr.t > 8 && state === 'fight') mode('walk'); break;
     case 'walk': turn = 1.7; if (dist > 21) sp = foe.speed * fast; if (state === 'fight' && tr.t > 0.7 / fast && Math.abs(angDiff(want, tr.yaw)) < 0.35) { if (dist < 24) { if (mission === 1 && tr.moves++ % 2 === 0) { mode('spinUp'); say('Tail spin. Walk back.', 1.8); } else mode('slamUp'); } else if (dist > 40 && tr.t > 2.4 / fast) { mode('aim'); say('It is going to charge. Walk sideways.', 1.8); } } break;
     case 'slamUp': turn = tr.t < N.warning * 0.6 ? 1.6 : 0; P.b = -0.42; P.h = -0.45; P.j = 0.7; P.a = 0.8; if (tr.t > N.warning) { mode('slam'); } break;
@@ -218,6 +239,7 @@ function tick(dt) {
   { const a = state === 'intro' && !mission ? clamp(Math.min(stT * 3, (3 - stT) * 1.6), 0, 1) : 0; $('artB').style.opacity = a; if (a) $('artB').style.transform = `scale(${1.04 + stT * 0.035})`; }
   if (state === 'intro') { U.open.value = mission ? 0 : Math.min(1, stT); if (stT > 5.7 && stT - dt <= 5.7) { snd.roar(); shake = 1; say(foe.name, 2); } if (stT > 7.8) { go('fight'); say('Walk with WASD or the pad. Tap Fire.', 4); } }
   else if (state !== 'title') U.open.value = mission ? 0 : ease(U.open.value, state === 'won' || state === 'horn' ? 0 : 0.55, 0.8, dt);
+  if (state === 'fall') { U.open.value = 0; tickFall(dt); }
   // missiles
   for (let i = shots.length - 1; i >= 0; i--) { const s = shots[i]; s.t += dt; tmp.set(tr.p.x, 11, tr.p.z); const d = tmp.distanceTo(s.o.position); tmp.sub(s.o.position).normalize().multiplyScalar(78); s.v.lerp(tmp, 1 - Math.exp(-(1.5 + s.t * 7) * dt)); s.o.position.addScaledVector(s.v, dt); s.o.lookAt(tmp.copy(s.o.position).add(s.v)); smoke.emit(s.o.position, V(R(1), R(1), R(1)), 0.8, 0.8, 2.2, [0.6, 0.62, 0.64], 0.45); fire.emit(s.o.position, V(), 0.12, 1.6, 0, HOT, 0.9);
     if (d < 8 || s.t > 4) { explode(s.o.position); snd.boom(); shake = Math.max(shake, 0.25); if (d < 8) hurtTrenched(N.missileDamage); scene.remove(s.o); shots.splice(i, 1); } }
@@ -235,11 +257,12 @@ function tick(dt) {
   if (state === 'title') { P = V(Math.sin(T * 0.12) * 5, 5, cam.aspect < 1 ? 62 : 44); L = V(0, 3, -6); }
   else if (state === 'intro' && mission && stT < 7) { const q = clamp((stT - 3) / 3, 0, 1); P = V(-46 + stT * 3, 9 + stT * 0.6, lerp(-28, -22, q)); L = V(0, lerp(24, 12, q), lerp(-150, -76, q)); k = 6; }
   else if (state === 'intro' && stT < 7) { P = V(-44 + stT * 2, 5 + stT, -34); L = V(4, 4 + clamp(stT - 2, 0, 4) * 2.4, -70); k = 6; }
+  else if (state === 'fall') { const w = clamp((stT - 21) / 3, 0, 1), u = w * w * (3 - 2 * w), n = cam.aspect < 1 ? 1 : 0; P = V(6 + Math.sin(stT * 0.1) * 5, lerp(5, 13, u), lerp(56, 64, u) + n * 14); L = V(lerp(6, 0, u), lerp(34, 27, u) + n * 6, -70); k = 5; }
   else if (state === 'horn') { const a = -0.75 + stT * 0.12; P = mech.p.clone().add(V(Math.sin(mech.yaw + a) * 30, 9, Math.cos(mech.yaw + a) * 30)); L = V(mech.p.x, 12, mech.p.z); k = 1.6; }
   else if (state === 'lost') { P = mech.p.clone().addScaledVector(to, -26).addScaledVector(side, 20).setY(12); L = V(mech.p.x, 9, mech.p.z).addScaledVector(to, 8); k = 1.5; }
   else if (within) { const sp = mech.vel.length() / N.mechSpeed; P = mech.p.clone().addScaledVector(to, 1.2); P.y += 21 + Math.abs(Math.cos(mech.walk)) * 0.5 * sp; L = V(tr.p.x, Math.max(tr.p.y, FEET) + 15, tr.p.z); k = 30; }
   else { P = mech.p.clone().addScaledVector(to, -34).addScaledVector(side, 15).setY(21); L = V(mech.p.x, 10, mech.p.z).addScaledVector(to, Math.min(d * 0.6, 40)).addScaledVector(side, 2); }
-  if (state === 'intro' && stT < 0.05 || state === 'title' || was !== within) { camP.copy(P); camL.copy(L); } camP.lerp(P, 1 - Math.exp(-k * dt)); camL.lerp(L, 1 - Math.exp(-k * 1.3 * dt)); shake = Math.max(0, shake - dt * 1.8);
+  if (state === 'intro' && stT < 0.05 || state === 'fall' && stT < 0.05 || state === 'title' || was !== within) { camP.copy(P); camL.copy(L); } camP.lerp(P, 1 - Math.exp(-k * dt)); camL.lerp(L, 1 - Math.exp(-k * 1.3 * dt)); shake = Math.max(0, shake - dt * 1.8);
   cam.position.copy(camP).add(tmp.set(R(shake), R(shake), R(shake))); cam.lookAt(camL); sky.position.copy(cam.position); moon.target.position.set((mech.p.x + tr.p.x) / 2, 5, (mech.p.z + tr.p.z) / 2); moon.position.copy(moon.target.position).add(tmp.set(-60, 90, 70)); U.m.value.copy(mech.p); U.k.value.copy(tr.p); if (tr.p.y < -14 || mission && state === 'intro' && stT < 5) U.k.value.set(9999, 0, 0);
   for (let i = 0; i < RN; i++) { const x = cam.position.x + (rainS[i * 3] - 0.5) * 90, z = cam.position.z + (rainS[i * 3 + 2] - 0.5) * 90, y = cam.position.y + 28 - ((rainS[i * 3 + 1] * 56 + T * 62) % 56), o = i * 6; rainP[o] = x; rainP[o + 1] = y; rainP[o + 2] = z; rainP[o + 3] = x + 0.22; rainP[o + 4] = y + 1.5; rainP[o + 5] = z; } rainG.attributes.position.needsUpdate = true;
   fire.tick(dt); smoke.tick(dt);
@@ -247,9 +270,12 @@ function tick(dt) {
     cockpit.draw({ T, fired, walk: Math.min(1, mech.vel.length() / N.mechSpeed), hull: mech.hp / N.mechHealth, name: foe.name.toUpperCase(), enemy: Math.max(0, tr.hp / foe.hp), hit: Math.exp(-mech.hitT * 1.5), reload: mech.cool / N.fireWait, won: state === 'won', heading: Math.atan2(Math.sin(mech.yaw), -Math.cos(mech.yaw)), rel: [tr.p.x - mech.p.x, tr.p.z - mech.p.z], dist: Math.round(d * 4), danger: A && state === 'fight', target: state === 'fight' && eye.z < 1 ? [(eye.x + 1) / 2 * innerWidth, (1 - eye.y) / 2 * innerHeight] : null }, dt); } fired = false;
   $('cool').style.width = mech.cool / N.fireWait * 100 + '%'; $('flash').style.opacity = U.flash.value * 0.12; const low = state === 'fight' && mech.hp < N.mechHealth * 0.34; $('hurt').style.opacity = Math.max(Math.exp(-mech.hitT * 3) * 0.8, low ? 0.3 + Math.sin(T * 5) * 0.12 : 0);
 }
-function finish(h, p) { $('endH').textContent = h; $('endP').textContent = p; $('next').classList.toggle('hide', state !== 'horn' || mission + 1 >= foes.length); $('pick').classList.toggle('hide', !$('next').classList.contains('hide')); $('end').classList.remove('hide'); $('hud').classList.add('hide'); }
+function finish(h, p) {
+  const more = mission + 1 < foes.length, over = state === 'fall'; $('endH').textContent = h; $('endP').textContent = p; $('again').textContent = over ? 'Watch again' : 'Battle again'; $('next').textContent = more ? 'Next mission' : 'Watch the ending';
+  $('next').classList.toggle('hide', state !== 'horn'); $('pick').classList.toggle('hide', !$('next').classList.contains('hide')); $('end').classList.remove('hide'); $('hud').classList.add('hide');
+}
 
-let last = 0, slow = 0.016; const G = window.IH = { auto: true, tick, mech, tr, get foe() { return foe; }, get mission() { return mission; }, keys, shoot, horn, begin, swapView, get within() { return within; }, hit: d => hurtMech(d, V(0, 0, 1)), get state() { return state; }, comp, render: () => comp.render() };
+let last = 0, slow = 0.016; const G = window.IH = { auto: true, tick, mech, tr, get foe() { return foe; }, get mission() { return mission; }, keys, shoot, horn, begin, ending, swapView, get within() { return within; }, hit: d => hurtMech(d, V(0, 0, 1)), get state() { return state; }, comp, render: () => comp.render() };
 renderer.setAnimationLoop(t => { if (!G.auto) return; const dt = Math.min((t - last) / 1000 || 0.016, 0.05); last = t; tick(dt); G.render();
   slow = lerp(slow, dt, 0.03); // slow device: draw fewer pixels first, then skip the glow
   if (T > 4 && slow > 0.03 && (quality > 1 || bloom.enabled)) { if (quality > 1) quality = 1; else bloom.enabled = false; size(); slow = 0.016; } });

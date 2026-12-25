@@ -50,6 +50,11 @@
   #artT { background-image:url(art/title.jpg); background-position:50% 30%; }
   @media (max-aspect-ratio:1/1) { #artT { background-image:url(art/title-tall.jpg); } }
   #artB { background-image:url(art/breach.jpg); opacity:0; }
+  #warn { position:fixed; left:50%; top:11%; transform:translateX(-50%); width:min(88vw,620px); box-sizing:border-box; padding:12px 18px; text-align:center; background:rgba(74,14,16,.9); border:3px solid #c9d3da; border-radius:8px; color:#ff9a86; font-size:clamp(18px,2.7vw,28px); font-weight:800; opacity:0; transition:opacity .3s; pointer-events:none; }
+  #warn small { display:block; margin-top:3px; font-size:clamp(14px,1.7vw,17px); font-weight:600; color:#f6d9d2; }
+  #warn.on { opacity:1; }
+  #bSkip { position:fixed; right:calc(env(safe-area-inset-right) + 18px); bottom:calc(env(safe-area-inset-bottom) + 18px); padding:12px 20px; font:inherit; font-size:18px; font-weight:800; color:#fff; background:#26323b; border:2px solid #8fa3b0; border-radius:10px; }
+  .screen button.b3 { background:#54307f; border-color:#cda6ff; }
   #flash { position:fixed; inset:0; background:#dff0ff; opacity:0; pointer-events:none; }
   @media (max-width:640px) { #stick { left:14px; } #btns { right:10px; gap:8px; } #btns button { width:98px; height:92px; font-size:15px; } #btns small { font-size:12px; } .hp { font-size:15px; } #bView { right:10px; bottom:calc(env(safe-area-inset-bottom) + 126px); width:120px; } }
 </style>
@@ -73,8 +78,9 @@
 <div id="title" class="screen">
   <h1>Iron Horizon</h1>
   <p>Walk Striker Titan with WASD or the round pad. Tap Fire to shoot, or press Space. Tap Cockpit to look out from inside, or press C.</p>
-  <div class="row"><button id="start">Mission 1<small>Trenched in the harbor</small></button><button id="start2" class="b2">Mission 2<small>Serratus breaks the dam</small></button></div>
+  <div class="row"><button id="start">Mission 1<small>Trenched in the harbor</small></button><button id="start2" class="b2">Mission 2<small>Serratus breaks the dam</small></button><button id="fall" class="b3">Ending<small>The Fall</small></button></div>
 </div>
+<div id="warn">WARNING: DEEP SPACE ANOMALY<small>Something is opening near Jupiter</small></div><button id="bSkip" class="hide">Skip to the end</button>
 <div id="end" class="screen hide"><h1 id="endH"></h1><p id="endP"></p><div class="row"><button id="again">Battle again</button><button id="next" class="b2">Next mission</button><button id="pick" class="b2">Pick a mission</button></div></div>
 <script src="game.bundle.js"></script>
 </body>
