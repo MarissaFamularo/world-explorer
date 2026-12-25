@@ -7,6 +7,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { hideGlow } from './surface.js';
 import * as snd from './sound.js';
 import { makeStrikerTitan } from './striker.js';
+import * as cockpit from './cockpit.js';
 import { makeTrenched, makeCity, makeHeli, makeMissile, halo } from './models.js';
 
 const $ = id => document.getElementById(id), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -95,6 +96,10 @@ const helis = [0, 1, 2].map(() => { const h = makeHeli(); scene.add(h); return h
 let state = 'title', T = 0, stT = 0, shake = 0, camP = V(0, 14, 60), camL = V(), msgT = 0, alarmed = false, angry = false;
 
 function say(s, sec = 3) { $('msg').textContent = s; $('msg').classList.add('on'); msgT = sec; }
+// ---- cockpit ---- inside = the player picked the inside view; within = we are looking out of it right now
+let inside = false, within = false, fired = false; const eye = V(), arms = [M.armL.el, M.armR.el], bodyParts = []; M.root.traverse(o => { if (o.isMesh || o.isSprite) { let q = o; while (q && !arms.includes(q)) q = q.parent; if (!q) bodyParts.push(o); } });
+function viewButton() { $('bView').firstChild.textContent = inside ? 'OUTSIDE' : 'COCKPIT'; $('bView').lastChild.textContent = inside ? 'See the whole mech' : 'See from inside'; } viewButton();
+function swapView() { inside = !inside; viewButton(); }
 function bars() { document.querySelector('#hpM .fill').style.width = Math.max(0, mech.hp / N.mechHealth * 100) + '%'; document.querySelector('#hpK .fill').style.width = Math.max(0, tr.hp / N.trenchedHealth * 100) + '%'; }
 const go = s => { state = s; stT = 0; }, mode = (s) => { tr.st = s; tr.t = 0; };
 function begin() {
@@ -104,7 +109,7 @@ function begin() {
   U.dawn.value = 0; U.open.value = 0; U.laneOn.value = 0; alarmed = angry = false; $('hurt').style.opacity = 0; fire.clear(); smoke.clear(); bars(); go('intro'); say('The breach is opening.', 3);
 }
 function shoot() {
-  if (state !== 'fight' || mech.cool > 0) return; mech.cool = N.fireWait; mech.fireT = 0; mech.left = N.missiles; snd.launch();
+  if (state !== 'fight' || mech.cool > 0) return; mech.cool = N.fireWait; mech.fireT = 0; mech.left = N.missiles; fired = true; snd.launch();
 }
 function horn() {
   if (state !== 'won') { if (state === 'fight') say('The warhorn is for the end. Beat Trenched first.', 2.5); return; }
@@ -123,12 +128,12 @@ function hurtTrenched(d) {
 
 // ---- controls ----
 const keys = {}, pad = { x: 0, y: 0, id: null };
-addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) shoot(); } if (e.code === 'KeyH') horn(); if (e.code.startsWith('Arrow')) e.preventDefault(); });
+addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) shoot(); } if (e.code === 'KeyH') horn(); if (e.code === 'KeyC' && !e.repeat) swapView(); if (e.code.startsWith('Arrow')) e.preventDefault(); });
 addEventListener('keyup', e => keys[e.code] = false); addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 const stick = $('stick'), moveStick = e => { const r = stick.getBoundingClientRect(); let x = (e.clientX - r.left - 70) / 50, y = (e.clientY - r.top - 70) / 50; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } pad.x = x; pad.y = y; $('knob').style.transform = `translate(${x * 42}px,${y * 42}px)`; };
 stick.addEventListener('pointerdown', e => { pad.id = e.pointerId; stick.setPointerCapture(e.pointerId); moveStick(e); }); stick.addEventListener('pointermove', e => { if (e.pointerId === pad.id) moveStick(e); });
 for (const ev of ['pointerup', 'pointercancel']) stick.addEventListener(ev, () => { pad.id = null; pad.x = pad.y = 0; $('knob').style.transform = ''; });
-$('bFire').addEventListener('pointerdown', shoot); $('bHorn').addEventListener('pointerdown', horn); $('start').onclick = $('again').onclick = e => { e.currentTarget.blur(); begin(); };
+$('bFire').addEventListener('pointerdown', shoot); $('bHorn').addEventListener('pointerdown', horn); $('bView').addEventListener('pointerdown', swapView); $('start').onclick = $('again').onclick = e => { e.currentTarget.blur(); begin(); };
 document.addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('gesturestart', e => e.preventDefault());
 
 // ---- one step of the game ----
@@ -156,6 +161,7 @@ function tickMech(dt) {
   const sw = Math.sin(mech.walk) * 0.35 * sp; let lift = 0; if (state === 'horn') lift = clamp(stT * 0.9, 0, 1);
   S.armL.sh.rotation.set(-0.25 + sw - rec * 0.2, 0, 0.32 + rec * 0.35); S.armR.sh.rotation.set(-0.25 - sw - rec * 0.2 - lift * 2.6, 0, -0.32 - rec * 0.35); S.armL.el.rotation.x = -0.75; S.armR.el.rotation.x = -0.75 + lift * 0.6;
   S.core.material.opacity = 0.55 + Math.sin(T * 4) * 0.12; S.jets.forEach(j => j.material.opacity = 0.25 + sp * 0.5);
+  if (within) { S.armL.sh.rotation.set(-1.45 + sw * 0.4 - rec * 0.15, 0, -0.34); S.armR.sh.rotation.set(-1.45 - sw * 0.4 - rec * 0.15, 0, 0.34); S.armL.el.rotation.x = S.armR.el.rotation.x = -0.5; }
   if (state === 'lost') { const f = clamp(stT / 2.4, 0, 1), q = f * f; S.root.rotation.x = 0; S.body.position.y = S.H - q * 5.6; S.legL.hip.rotation.x = S.legR.hip.rotation.x = -q * 1.1; S.legL.knee.rotation.x = S.legR.knee.rotation.x = q * 2; S.chest.rotation.x = q * 0.65; S.armL.sh.rotation.x = S.armR.sh.rotation.x = q * -0.5; }
   if (mech.hp < N.mechHealth * 0.34 && Math.random() < dt * 14) { M.chest.localToWorld(tmp.set(R(3), 2.5, 2)); smoke.emit(tmp, V(R(1), 5, R(1)), 1.6, 1.6, 3, SMOKE, 0.5); if (Math.random() < 0.4) for (let i = 0; i < 5; i++) fire.emit(tmp, V(R(9), 5 + R(6), R(9)), 0.6, 0.45, 0, [1, 0.75, 0.3], 1, 22); }
 }
@@ -207,21 +213,25 @@ function tick(dt) {
   for (let i = 0; i < 3; i++) { const a = i * 2.2 - 1.1 + (i - 1) * 0; if (Math.random() < dt * 9 * (1 - dw)) { const p = V(Math.sin(a * 0.75) * 252, 10, -Math.cos(a * 0.75) * 252); fire.emit(p.clone().add(V(R(6), 0, R(4))), V(R(2), 12, 0), 1.1, 13, -5, HOT, 0.7); smoke.emit(p, V(5, 13, 0), 5, 12, 6, [0.07, 0.075, 0.08], 0.5); } }
   helis.forEach((h, i) => { const a = T * 0.11 + i * 2.1, c = tr.p; h.position.set(c.x * 0.6 + Math.sin(a) * 58, 38 + i * 5 + Math.sin(T + i), c.z * 0.6 + Math.cos(a) * 58); h.rotation.set(0.12, a + Math.PI / 2, 0); h.rotor.rotation.y += dt * 24; h.updateMatrixWorld(); tmp.set(c.x, 6, c.z); h.worldToLocal(tmp).sub(h.beam.position).normalize(); h.beam.quaternion.setFromUnitVectors(V(0, -1, 0), tmp); });
   // camera
+  const was = within; within = inside && (state === 'fight' || state === 'won' || state === 'intro' && stT > 7); if (was !== within) { cockpit.show(within); for (const o of bodyParts) o.visible = !within; }
   to.copy(tr.p).sub(mech.p).setY(0); const d = to.length() || 1; to.normalize(); side.set(-to.z, 0, to.x); let P, L, k = 4;
   if (state === 'title') { P = V(Math.sin(T * 0.12) * 5, 5, cam.aspect < 1 ? 62 : 44); L = V(0, 3, -6); }
   else if (state === 'intro' && stT < 7) { P = V(-44 + stT * 2, 5 + stT, -34); L = V(4, 4 + clamp(stT - 2, 0, 4) * 2.4, -70); k = 6; }
   else if (state === 'horn') { const a = -0.75 + stT * 0.12; P = mech.p.clone().add(V(Math.sin(mech.yaw + a) * 30, 9, Math.cos(mech.yaw + a) * 30)); L = V(mech.p.x, 12, mech.p.z); k = 1.6; }
   else if (state === 'lost') { P = mech.p.clone().addScaledVector(to, -26).addScaledVector(side, 20).setY(12); L = V(mech.p.x, 9, mech.p.z).addScaledVector(to, 8); k = 1.5; }
+  else if (within) { const sp = mech.vel.length() / N.mechSpeed; P = mech.p.clone().addScaledVector(to, 1.2); P.y += 21 + Math.abs(Math.cos(mech.walk)) * 0.5 * sp; L = V(tr.p.x, Math.max(tr.p.y, FEET) + 15, tr.p.z); k = 30; }
   else { P = mech.p.clone().addScaledVector(to, -34).addScaledVector(side, 15).setY(21); L = V(mech.p.x, 10, mech.p.z).addScaledVector(to, Math.min(d * 0.6, 40)).addScaledVector(side, 2); }
-  if (state === 'intro' && stT < 0.05 || state === 'title') { camP.copy(P); camL.copy(L); } camP.lerp(P, 1 - Math.exp(-k * dt)); camL.lerp(L, 1 - Math.exp(-k * 1.3 * dt)); shake = Math.max(0, shake - dt * 1.8);
+  if (state === 'intro' && stT < 0.05 || state === 'title' || was !== within) { camP.copy(P); camL.copy(L); } camP.lerp(P, 1 - Math.exp(-k * dt)); camL.lerp(L, 1 - Math.exp(-k * 1.3 * dt)); shake = Math.max(0, shake - dt * 1.8);
   cam.position.copy(camP).add(tmp.set(R(shake), R(shake), R(shake))); cam.lookAt(camL); sky.position.copy(cam.position); moon.target.position.set((mech.p.x + tr.p.x) / 2, 5, (mech.p.z + tr.p.z) / 2); moon.position.copy(moon.target.position).add(tmp.set(-60, 90, 70)); U.m.value.copy(mech.p); U.k.value.copy(tr.p); if (tr.p.y < -14) U.k.value.set(9999, 0, 0);
   for (let i = 0; i < RN; i++) { const x = cam.position.x + (rainS[i * 3] - 0.5) * 90, z = cam.position.z + (rainS[i * 3 + 2] - 0.5) * 90, y = cam.position.y + 28 - ((rainS[i * 3 + 1] * 56 + T * 62) % 56), o = i * 6; rainP[o] = x; rainP[o + 1] = y; rainP[o + 2] = z; rainP[o + 3] = x + 0.22; rainP[o + 4] = y + 1.5; rainP[o + 5] = z; } rainG.attributes.position.needsUpdate = true;
   fire.tick(dt); smoke.tick(dt);
+  if (within) { cam.updateMatrixWorld(); eye.set(tr.p.x, Math.max(tr.p.y, FEET) + 13, tr.p.z).project(cam); const A = tr.st === 'slamUp' || tr.st === 'aim' || tr.st === 'charge';
+    cockpit.draw({ T, fired, walk: Math.min(1, mech.vel.length() / N.mechSpeed), hull: mech.hp / N.mechHealth, enemy: Math.max(0, tr.hp / N.trenchedHealth), hit: Math.exp(-mech.hitT * 1.5), reload: mech.cool / N.fireWait, won: state === 'won', heading: Math.atan2(Math.sin(mech.yaw), -Math.cos(mech.yaw)), rel: [tr.p.x - mech.p.x, tr.p.z - mech.p.z], dist: Math.round(d * 4), danger: A && state === 'fight', target: state === 'fight' && eye.z < 1 ? [(eye.x + 1) / 2 * innerWidth, (1 - eye.y) / 2 * innerHeight] : null }, dt); } fired = false;
   $('cool').style.width = mech.cool / N.fireWait * 100 + '%'; $('flash').style.opacity = U.flash.value * 0.12; const low = state === 'fight' && mech.hp < N.mechHealth * 0.34; $('hurt').style.opacity = Math.max(Math.exp(-mech.hitT * 3) * 0.8, low ? 0.3 + Math.sin(T * 5) * 0.12 : 0);
 }
 function finish(h, p) { $('endH').textContent = h; $('endP').textContent = p; $('end').classList.remove('hide'); $('hud').classList.add('hide'); }
 
-let last = 0, slow = 0.016; const G = window.IH = { auto: true, tick, mech, tr, keys, shoot, horn, begin, get state() { return state; }, comp, render: () => comp.render() };
+let last = 0, slow = 0.016; const G = window.IH = { auto: true, tick, mech, tr, keys, shoot, horn, begin, swapView, get within() { return within; }, hit: d => hurtMech(d, V(0, 0, 1)), get state() { return state; }, comp, render: () => comp.render() };
 renderer.setAnimationLoop(t => { if (!G.auto) return; const dt = Math.min((t - last) / 1000 || 0.016, 0.05); last = t; tick(dt); G.render();
   slow = lerp(slow, dt, 0.03); // slow device: draw fewer pixels first, then skip the glow
   if (T > 4 && slow > 0.03 && (quality > 1 || bloom.enabled)) { if (quality > 1) quality = 1; else bloom.enabled = false; size(); slow = 0.016; } });

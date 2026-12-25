@@ -12,6 +12,7 @@
 <style>
   html, body { margin:0; height:100%; background:#0a1016; overflow:hidden; color:#eef3f5; font-family:"Avenir Next Condensed","Arial Narrow",-apple-system,"Segoe UI",Roboto,sans-serif; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }
   canvas { position:fixed; inset:0; display:block; width:100%; height:100%; touch-action:none; }
+  .cp { display:none; pointer-events:none; } .inside .cp { display:block; }
   .hide { display:none !important; }
   #hud { position:fixed; inset:0; pointer-events:none; }
   .hp { position:absolute; top:calc(env(safe-area-inset-top) + 14px); width:min(38vw,420px); font-weight:700; font-size:18px; text-shadow:0 1px 3px #000; }
@@ -20,6 +21,7 @@
   .fill { height:100%; width:100%; transition:width .25s; }
   #hpM .fill { background:#ff8a2b; } #hpK .fill { background:#e8d438; margin-left:auto; }
   #msg { position:absolute; left:50%; top:17%; transform:translateX(-50%); width:min(86vw,680px); text-align:center; font-size:clamp(20px,3vw,30px); font-weight:700; text-shadow:0 2px 8px #000,0 0 2px #000; opacity:0; transition:opacity .3s; }
+  .inside #msg { top:29%; font-size:clamp(18px,2.4vw,26px); }
   #msg.on { opacity:1; }
   #hurt { position:fixed; inset:0; pointer-events:none; opacity:0; box-shadow:inset 0 0 160px 40px #d3180c; }
   #stick { position:absolute; left:calc(env(safe-area-inset-left) + 26px); bottom:calc(env(safe-area-inset-bottom) + 30px); width:140px; height:140px; border-radius:50%; background:rgba(10,18,24,.5); border:2px solid rgba(238,243,245,.4); pointer-events:auto; touch-action:none; }
@@ -30,6 +32,8 @@
   #btns small { display:block; font-size:14px; font-weight:600; margin-top:3px; }
   #bFire { background:#a8400b; border-color:#ffab66; }
   #bFire:active { background:#d9590f; }
+  #bView { position:absolute; right:calc(env(safe-area-inset-right) + 22px); bottom:calc(env(safe-area-inset-bottom) + 142px); width:150px; height:66px; pointer-events:auto; touch-action:none; font:inherit; font-size:20px; font-weight:800; color:#fff; background:#1d5063; border:2px solid #8fdcea; border-radius:10px; }
+  #bView small { display:block; font-size:14px; font-weight:600; }
   #cool { position:absolute; left:0; bottom:0; height:100%; width:0; background:rgba(0,0,0,.5); }
   #bHorn { background:#26323b; border-color:#5d6f7b; color:#a9b7bf !important; }
   #bHorn.ready { background:#0b6fa4; border-color:#9adcff; color:#fff !important; animation:pulse .8s infinite alternate; }
@@ -43,17 +47,19 @@
   @media (max-aspect-ratio:1/1) { #artT { background-image:url(art/title-tall.jpg); } }
   #artB { background-image:url(art/breach.jpg); opacity:0; }
   #flash { position:fixed; inset:0; background:#dff0ff; opacity:0; pointer-events:none; }
-  @media (max-width:640px) { #stick { left:14px; } #btns { right:10px; gap:8px; } #btns button { width:98px; height:92px; font-size:15px; } #btns small { font-size:12px; } .hp { font-size:15px; } }
+  @media (max-width:640px) { #stick { left:14px; } #btns { right:10px; gap:8px; } #btns button { width:98px; height:92px; font-size:15px; } #btns small { font-size:12px; } .hp { font-size:15px; } #bView { right:10px; bottom:calc(env(safe-area-inset-bottom) + 126px); width:120px; } }
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
+<canvas id="cpF" class="cp"></canvas><canvas id="cpH" class="cp"></canvas>
 <div id="hurt"></div><div id="flash"></div>
 <div id="hud" class="hide">
   <div class="hp" id="hpM">Striker Titan<div class="track"><div class="fill"></div></div></div>
   <div class="hp" id="hpK">Trenched<div class="track"><div class="fill"></div></div></div>
   <div id="msg"></div>
   <div id="stick"><div id="knob"></div><span>WALK (WASD)</span></div>
+  <button id="bView"><span></span><small></small></button>
   <div id="btns">
     <button id="bHorn">WARHORN<small>Blow it when you win</small></button>
     <button id="bFire"><i id="cool"></i>FIRE<small>Shoots 5 missiles</small></button>
@@ -62,7 +68,7 @@
 <div id="artB" class="art"></div><div id="artT" class="art"></div>
 <div id="title" class="screen">
   <h1>Iron Horizon</h1>
-  <p>The breach is open. Walk Striker Titan with WASD or the round pad. Tap Fire to shoot, or press Space.</p>
+  <p>The breach is open. Walk Striker Titan with WASD or the round pad. Tap Fire to shoot, or press Space. Tap Cockpit to look out from inside, or press C.</p>
   <button id="start">Start battle</button>
 </div>
 <div id="end" class="screen hide"><h1 id="endH"></h1><p id="endP"></p><button id="again">Battle again</button></div>

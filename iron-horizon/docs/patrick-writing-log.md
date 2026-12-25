@@ -43,3 +43,7 @@ Answer to "does it take Striker Titan's place or fight next to him?":
 "Next to him I will get striker 1 sec"
 Which picture is Striker Titan, and who fights with him (he sent 3 more sheets):
 "2 is striker titan the rest battl with him"
+
+(He sent 2 pictures with no words: a cockpit screen sheet for Vanguard Titan, and three pilots in a hangar.)
+Answer to "when does the player see the inside view, which screens matter, and who are the pilots?":
+"Sorry that’s all I got"
