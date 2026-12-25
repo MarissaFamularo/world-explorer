@@ -1,0 +1,36 @@
+# Patrick's writing log: Iron Horizon
+
+Each entry is Patrick's description of a game idea or change, copied word for word, with the date.
+
+## 2026-12-25 (The new game)
+Name: "Iron horizon Is the name"
+"Let's play kaiju. I'll give you some images of all the mechs and all the kaiju so far."
+
+Where the kaiju come from:
+"And th At blue portal is the breach the kijue come from there"
+
+First battle:
+"This striker titan vs knife head"
+New name for the kaiju: "Trenched"
+
+The sound (he sent a warhorn sound file):
+"It says voters with this sound the warhorn"
+Answer to "does the battle start with the warhorn?": "No the end"
+Answer to "what has to happen to make the warhorn blow?": "Al bttun"
+
+Damaged mechs and buttons:
+"These are dames mechs and each buutuun says what it dos"
+Answer to "list the buttons for Striker Titan and what each one does":
+"Fiery warhorn and walk with wasd"
+
+Graphics:
+"Make the garlics like the picure"
+
+Asking for a closer match:
+"More exact it said you could make that"
+
+A new part of the story:
+"And the coma is t.i.t.a.n."
+
+Putting it on GitHub:
+"Get iron horizon a github"
