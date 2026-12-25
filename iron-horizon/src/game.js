@@ -99,7 +99,7 @@ const explode = (p, k = 1) => { for (let i = 0; i < 14 * k; i++) { fire.emit(p, 
 // ---- fighters ----
 const M = makeStrikerTitan(), shade = o => { o.traverse(q => { if (q.isMesh) q.castShadow = q.receiveShadow = true; }); scene.add(o); }; shade(M.root);
 // ---- missions ---- each one has its kaiju and its place. Things are built the first time they are needed.
-const NONE = { b: 0, h: 0, j: 0, a: 0, z: 0, f: 0, leg: 0 }, foes = [{ name: 'Trenched', make: makeTrenched, size: 1.12, hp: N.trenchedHealth, speed: N.trenchedSpeed, bar: '#e8d438' }, { name: 'Serratus', make: makeSerratus, size: 1.06, hp: N.serratusHealth, speed: N.serratusSpeed, bar: '#2fd9ee' }, { name: 'Infected Mech', make: makeInfected, size: 1, hp: N.infectedHealth, speed: N.infectedSpeed, bar: '#b45cff' }];
+const NONE = { b: 0, h: 0, j: 0, a: 0, z: 0, f: 0, leg: 0 }, foes = [{ name: 'Trenched', make: makeTrenched, size: 1.12, hp: N.trenchedHealth, speed: N.trenchedSpeed, bar: '#e8d438' }, { name: 'Serratus', make: makeSerratus, size: 1.06, hp: N.serratusHealth, speed: N.serratusSpeed, bar: '#2fd9ee' }, { name: 'Infected Mech', make: makeInfected, size: 1, hp: N.infectedHealth, speed: N.infectedSpeed, bar: '#b45cff', immortal: true }];
 // on dry ground the warning lane is drawn on the road instead of the sea
 const marks = new THREE.Mesh(new THREE.PlaneGeometry(300, 300).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'varying vec3 w;void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}', fragmentShader: 'uniform vec4 lane;uniform float laneOn;varying vec3 w;void main(){vec2 lp=w.xz-lane.xy;float al=dot(lp,lane.zw),ac=abs(dot(lp,vec2(-lane.w,lane.z)));gl_FragColor=vec4(vec3(1.,.5,.05)*laneOn*step(0.,al)*step(al,90.)*(smoothstep(9.,7.,ac)*.22+smoothstep(1.,.2,abs(ac-8.))*.9),1.);}' })); marks.position.y = -4.4;
 let mission = 0, foe, K, valley = null, ruins = null, ambush = null;
@@ -109,6 +109,14 @@ function setMission(i) {
   if (i === 2 && !ruins) { ruins = makeRuins(FEET); ruins.g.add(marks); scene.add(ruins.g); ambush = makeAmbush({ scene, floor: FEET, shade, fire, smoke, snd, explode, dust, walkLegs, say, bump: k => shake = Math.max(shake, k) }); } if (ruins) { ruins.g.visible = i === 2; ambush.off(); ambush.show(i === 2); } sea.visible = i !== 2; cockpit.mend(); $('dark').style.opacity = 0;
   city.visible = i === 0; if (valley) { valley.g.visible = i === 1; valley.reset(); } $('foeName').textContent = foe.name; document.querySelector('#hpK .fill').style.background = foe.bar; blastAt = -1;
 }
+// ---- kills ---- the ending stays locked until every kaiju has been killed (the infected mech is immortal, so it does not count); the list is saved on this device
+const SAVE = 'ironHorizonKills', PLACE = ['Trenched in the harbor', 'Serratus breaks the dam', 'The infected mech']; let killed = foes.map(() => false), newEnding = false;
+try { const s = JSON.parse(localStorage.getItem(SAVE)); if (Array.isArray(s)) killed = foes.map((f, i) => s.includes(f.name)); } catch { /* no saving here: kills last until the page closes */ }
+const kaiju = foes.filter(f => !f.immortal).length, count = () => killed.filter(Boolean).length, allKilled = () => count() === kaiju;
+function showKills(tapped) { killed.forEach((k, i) => $('k' + i).textContent = k ? foes[i].name + ': killed' : PLACE[i]); $('fall').classList.toggle('locked', !allKilled()); $('kE').textContent = allKilled() ? 'The Fall' : tapped ? 'Still to kill: ' + foes.filter((f, i) => !killed[i] && !f.immortal).map(f => f.name).join(', ') : `Locked: ${count()} of ${kaiju} killed`; }
+function addKill() { const had = allKilled(); killed[mission] = true; newEnding = !had && allKilled(); try { localStorage.setItem(SAVE, JSON.stringify(foes.filter((f, i) => killed[i]).map(f => f.name))); } catch { /* see above */ } showKills(); }
+const nextUp = () => allKilled() && mission === foes.length - 1 ? -1 : mission + 1 < foes.length ? mission + 1 : killed.indexOf(false); // -1 = the ending
+showKills();
 let tr = null, blastAt = -1; setMission(0);
 const FEET = -4.6, mech = { p: M.root.position, yaw: Math.PI, hp: 0, vel: V(), walk: 0, cool: 0, fireT: 9, kick: V(), hitT: 9 }; tr = { p: K.root.position, yaw: 0, hp: 0, st: 'rise', t: 0, walk: 0, spd: 0, pose: { b: 0, h: 0, j: 0, a: 0 }, dir: V(), flinch: 0 };
 const helis = [0, 1, 2].map(() => { const h = makeHeli(); scene.add(h); return h; }), shots = [];
@@ -128,7 +136,7 @@ function begin(i = mission) {
   mech.p.set(0, FEET, 30); mech.yaw = Math.PI; mech.hp = N.mechHealth; mech.cool = 0; mech.fireT = mech.hitT = 9; mech.kick.set(0, 0, 0); M.root.rotation.set(0, mech.yaw, 0); M.hurt1.visible = M.hurt2.visible = false;
   tr.p.set(0, -48, -70); tr.yaw = 0; tr.hp = foe.hp; tr.spin = 0; tr.moves = 0; U.ringOn.value = 0; if (mission) tr.p.set(0, -30, -185); K.root.rotation.set(0, 0, 0); mode(mission ? 'burst' : 'rise'); while (shots.length) scene.remove(shots.pop().o);
   if (mission === 2) { mech.p.set(0, FEET, 72); tr.p.set(0, FEET, -128); mode('wait'); ambush.reset(); }
-  U.dawn.value = 0; U.open.value = 0; U.laneOn.value = 0; alarmed = angry = false; $('hurt').style.opacity = 0; fire.clear(); smoke.clear(); bars(); if (mission === 2) { go('patrol'); say('You are on patrol. Walk with WASD or the pad.', 4); return; } go('intro'); say(mission ? 'The dam holds back a whole lake.' : 'The breach is opening.', mission ? 2.3 : 3);
+  U.dawn.value = 0; U.open.value = 0; U.laneOn.value = 0; alarmed = angry = newEnding = false; $('hurt').style.opacity = 0; fire.clear(); smoke.clear(); bars(); if (mission === 2) { go('patrol'); say('You are on patrol. Walk with WASD or the pad.', 4); return; } go('intro'); say(mission ? 'The dam holds back a whole lake.' : 'The breach is opening.', mission ? 2.3 : 3);
 }
 // ---- the ending of Part 1 ---- Jupiter's eye, the portal hand, and kaiju falling out of the sky
 let fall = null; const F1 = V(30, 0, -44), F2 = V(-6, 0, -92);
@@ -160,18 +168,18 @@ function hurtMech(d, dir) {
   if (mech.hp <= N.mechHealth * 0.66) M.hurt1.visible = true; if (mech.hp <= N.mechHealth * 0.34) { M.hurt2.visible = true; if (!alarmed) { alarmed = true; snd.alarm(); say('Striker Titan is badly damaged.', 2.5); } }
   bars(); if (mech.hp <= 0 && mission === 2) return startRip(); if (mech.hp <= 0) { go('lost'); mode('roar'); snd.roar(); U.laneOn.value = U.ringOn.value = 0; }
 }
-// ---- the end of mission 3 ---- it grabs Striker Titan and rips the cockpit open
+// ---- mission 3 ---- it grabs Striker Titan and rips the cockpit open. It is immortal, so every fight ends this way.
 const OPEN = 3.6; let took = 0;
 function startRip() { took = Math.round((1 - Math.max(tr.hp, 0) / foe.hp) * 100); go('rip'); mode('rip'); M.armL.sh.visible = M.armR.sh.visible = false; rim.intensity = 0.7; blast.intensity = 0; fire.clear(); while (shots.length) scene.remove(shots.pop().o); U.laneOn.value = 0; ambush.off(); snd.roar(); say('', 0); $('msg').classList.remove('on'); $('hud').classList.add('hide'); }
 function tickRip(dt) {
   const t = stT, hit = s => t >= s && t - dt < s; if (hit(0.8)) { snd.smash(); shake = 1; } if (hit(1.1)) snd.alarm(); if (hit(2.3)) { snd.roar(); shake = 0.7; } if (t > 1 && t < OPEN) shake = Math.max(shake, 0.12 + t * 0.05); if (hit(OPEN)) { snd.smash(); snd.thunder(); snd.boom(); shake = 1.5; U.flash.value = 1; }
   if (hit(5)) snd.roar(); cockpit.rip(t, T, OPEN); $('dark').style.opacity = clamp((t - 6) / 0.8, 0, 1); if (hit(6.4)) snd.boom();
-  if (t > 7.4 && $('end').classList.contains('hide')) finish('Ripped open', `You took off ${took}% of its health first. Its lightning shut down Crimson Mantis because metal is a conductor. Electricity moves through it easily.`);
+  if (t > 7.4 && $('end').classList.contains('hide')) finish('Ripped open', `The infected mech is immortal. You took off ${took}% of its health, and it still ripped the cockpit open. Its lightning shut down Crimson Mantis because metal is a conductor. Electricity moves through it easily.`);
 }
 function hurtTrenched(d) {
   if (state !== 'fight') return; tr.hp -= d; tr.flinch = 1; bars();
   if (mission === 2 && tr.hp <= foe.hp * N.ripsAt) return startRip();
-  if (tr.hp <= 0) { go('won'); mode('dead'); snd.roar(); U.laneOn.value = U.ringOn.value = 0; shake = 1.2; $('bHorn').classList.add('ready'); say(foe.name + ' is beaten. Blow the warhorn.', 9999); }
+  if (tr.hp <= 0) { addKill(); go('won'); mode('dead'); snd.roar(); U.laneOn.value = U.ringOn.value = 0; shake = 1.2; $('bHorn').classList.add('ready'); say(foe.name + ' is beaten. Blow the warhorn.', 9999); }
   else if (!angry && tr.hp < foe.hp / 2) { angry = true; if (tr.st === 'walk') { mode('roar'); snd.roar(); } say(foe.name + ' is angry. It moves faster now.', 3); }
 }
 
@@ -182,8 +190,8 @@ addEventListener('keyup', e => keys[e.code] = false); addEventListener('blur', (
 const stick = $('stick'), moveStick = e => { const r = stick.getBoundingClientRect(); let x = (e.clientX - r.left - 70) / 50, y = (e.clientY - r.top - 70) / 50; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } pad.x = x; pad.y = y; $('knob').style.transform = `translate(${x * 42}px,${y * 42}px)`; };
 stick.addEventListener('pointerdown', e => { pad.id = e.pointerId; stick.setPointerCapture(e.pointerId); moveStick(e); }); stick.addEventListener('pointermove', e => { if (e.pointerId === pad.id) moveStick(e); });
 for (const ev of ['pointerup', 'pointercancel']) stick.addEventListener(ev, () => { pad.id = null; pad.x = pad.y = 0; $('knob').style.transform = ''; });
-$('bFire').addEventListener('pointerdown', shoot); $('bHorn').addEventListener('pointerdown', horn); $('bView').addEventListener('pointerdown', swapView); for (const [id, f] of [['start', () => begin(0)], ['start2', () => begin(1)], ['start3', () => begin(2)], ['again', () => state === 'fall' ? ending() : begin()], ['next', () => mission + 1 < foes.length ? begin(mission + 1) : ending()], ['fall', ending], ['bSkip', () => { if (state === 'fall') { stT = Math.max(stT, 30); snd.boom(); } if (state === 'duel') { ambush.finish(tr, K); stT = LENGTH; } }], ['pick', title]]) $(id).onclick = e => { e.currentTarget.blur(); f(); };
-function title() { leaveFall(); $('bSkip').classList.add('hide'); $('hud').classList.add('hide'); setMission(0); K.root.rotation.set(0, 0, 0); U.dawn.value = U.laneOn.value = U.ringOn.value = 0; snd.rainStarts(); mech.fireT = mech.hitT = 9; M.root.rotation.set(0, 0, 0); M.hurt1.visible = M.hurt2.visible = false; tr.hp = foe.hp; fire.clear(); smoke.clear(); go('title'); $('end').classList.add('hide'); $('title').classList.remove('hide'); $('artT').classList.remove('hide'); $('hurt').style.opacity = 0; }
+$('bFire').addEventListener('pointerdown', shoot); $('bHorn').addEventListener('pointerdown', horn); $('bView').addEventListener('pointerdown', swapView); for (const [id, f] of [['start', () => begin(0)], ['start2', () => begin(1)], ['start3', () => begin(2)], ['again', () => state === 'fall' ? ending() : begin()], ['next', () => nextUp() < 0 ? ending() : begin(nextUp())], ['fall', () => allKilled() ? ending() : showKills(true)], ['bSkip', () => { if (state === 'fall') { stT = Math.max(stT, 30); snd.boom(); } if (state === 'duel') { ambush.finish(tr, K); stT = LENGTH; } }], ['pick', title]]) $(id).onclick = e => { e.currentTarget.blur(); f(); };
+function title() { leaveFall(); showKills(); $('bSkip').classList.add('hide'); $('hud').classList.add('hide'); setMission(0); K.root.rotation.set(0, 0, 0); U.dawn.value = U.laneOn.value = U.ringOn.value = 0; snd.rainStarts(); mech.fireT = mech.hitT = 9; M.root.rotation.set(0, 0, 0); M.hurt1.visible = M.hurt2.visible = false; tr.hp = foe.hp; fire.clear(); smoke.clear(); go('title'); $('end').classList.add('hide'); $('title').classList.remove('hide'); $('artT').classList.remove('hide'); $('hurt').style.opacity = 0; }
 document.addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('gesturestart', e => e.preventDefault());
 
 // ---- one step of the game ----
@@ -273,8 +281,8 @@ function tick(dt) {
   for (let i = shots.length - 1; i >= 0; i--) { const s = shots[i]; s.t += dt; tmp.set(tr.p.x, 11, tr.p.z); const d = tmp.distanceTo(s.o.position); tmp.sub(s.o.position).normalize().multiplyScalar(78); s.v.lerp(tmp, 1 - Math.exp(-(1.5 + s.t * 7) * dt)); s.o.position.addScaledVector(s.v, dt); s.o.lookAt(tmp.copy(s.o.position).add(s.v)); smoke.emit(s.o.position, V(R(1), R(1), R(1)), 0.8, 0.8, 2.2, [0.6, 0.62, 0.64], 0.45); fire.emit(s.o.position, V(), 0.12, 1.6, 0, HOT, 0.9);
     if (d < 8 || s.t > 4) { explode(s.o.position); snd.boom(); shake = Math.max(shake, 0.25); if (d < 8) hurtTrenched(N.missileDamage); scene.remove(s.o); shots.splice(i, 1); } }
   // end of the battle
-  if (state === 'horn') { U.dawn.value = Math.min(1, stT / 5); if (stT > 6.5 && $('end').classList.contains('hide')) mission ? finish('Serratus is down', 'The town is safe. A dam is thickest at the bottom, because deep water pushes much harder than shallow water.') : finish('Trenched is down', 'The city heard the warhorn. Whales and submarines use sound too, because sound moves about four times faster in water than in air.'); }
-  if (state === 'lost' && stT > 4 && $('end').classList.contains('hide')) finish('Striker Titan fell', mission ? 'Watch for the ring on the water. It shows how far the tail can reach, so walk back past it.' : 'Watch the blade. When it glows bright, Trenched is about to attack.');
+  if (state === 'horn') { U.dawn.value = Math.min(1, stT / 5); if (stT > 6.5 && $('end').classList.contains('hide')) finish(foe.name + ' is down', ['The city heard the warhorn. Whales and submarines use sound too, because sound moves about four times faster in water than in air.', 'The town is safe. A dam is thickest at the bottom, because deep water pushes much harder than shallow water.'][mission] + (newEnding ? ' Both kaiju are killed, so the ending is unlocked.' : '')); }
+  if (state === 'lost' && stT > 4 && $('end').classList.contains('hide')) finish('Striker Titan fell', ['Watch the blade. When it glows bright, Trenched is about to attack.', 'Watch for the ring on the water. It shows how far the tail can reach, so walk back past it.'][mission]);
   // weather
   if (U.dawn.value < 0.2 && (nextBolt -= dt) < 0) { strike(); nextBolt = 4 + Math.random() * 7; } if (thunderIn > 0 && (thunderIn -= dt) <= 0) snd.thunder(); U.flash.value = Math.max(0, U.flash.value - dt * 2.6); boltM.opacity = Math.max(0, boltM.opacity - dt * 3); bolt.visible = boltM.opacity > 0.02;
   const dw = U.dawn.value; scene.fog.color.setRGB(lerp(0.033, 0.3, dw), lerp(0.058, 0.17, dw), lerp(0.078, 0.11, dw)); hemi.intensity = 0.7 + U.flash.value * 2.5 + dw * 0.5; rim.intensity = 2.6 + dw * 3.2; blast.intensity *= Math.exp(-7 * dt); rainM.opacity = 0.3 * (1 - dw); rain.visible = dw < 1;
@@ -301,7 +309,7 @@ function tick(dt) {
   $('cool').style.width = mech.cool / N.fireWait * 100 + '%'; $('flash').style.opacity = U.flash.value * 0.12; const low = state === 'fight' && mech.hp < N.mechHealth * 0.34; $('hurt').style.opacity = Math.max(Math.exp(-mech.hitT * 3) * 0.8, low ? 0.3 + Math.sin(T * 5) * 0.12 : 0);
 }
 function finish(h, p) {
-  const more = mission + 1 < foes.length, over = state === 'fall'; $('endH').textContent = h; $('endP').textContent = p; $('again').textContent = over ? 'Watch again' : 'Battle again'; $('next').textContent = more ? 'Next mission' : 'Watch the ending';
+  const more = nextUp() >= 0, over = state === 'fall'; $('endH').textContent = h; $('endP').textContent = p; $('again').textContent = over ? 'Watch again' : 'Battle again'; $('next').textContent = more ? 'Next mission' : 'Watch the ending';
   $('next').classList.toggle('hide', state !== 'horn' && state !== 'rip'); $('pick').classList.toggle('hide', !$('next').classList.contains('hide')); $('end').classList.remove('hide'); $('hud').classList.add('hide');
 }
 
