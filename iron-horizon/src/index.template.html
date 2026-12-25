@@ -56,6 +56,7 @@
   #warn.on { opacity:1; }
   #bSkip { position:fixed; right:calc(env(safe-area-inset-right) + 18px); bottom:calc(env(safe-area-inset-bottom) + 18px); padding:12px 20px; font:inherit; font-size:18px; font-weight:800; color:#fff; background:#26323b; border:2px solid #8fa3b0; border-radius:10px; }
   .screen button.b3 { background:#54307f; border-color:#cda6ff; }
+  .screen button.locked { background:#26323b; border-color:#5d6f7b; color:#b9c5cc; }
   #dark { position:fixed; inset:0; background:#05080b; opacity:0; pointer-events:none; }
   #flash { position:fixed; inset:0; background:#dff0ff; opacity:0; pointer-events:none; }
   @media (max-width:640px) { #stick { left:14px; } #btns { right:10px; gap:8px; } #btns button { width:98px; height:92px; font-size:15px; } #btns small { font-size:12px; } .hp { font-size:15px; } #bView { right:10px; bottom:calc(env(safe-area-inset-bottom) + 126px); width:120px; } }
@@ -80,7 +81,7 @@
 <div id="title" class="screen">
   <h1>Iron Horizon</h1>
   <p>Walk Striker Titan with WASD or the round pad. Tap Fire to shoot, or press Space. Tap Cockpit to look out from inside, or press C.</p>
-  <div class="row"><button id="start">Mission 1<small>Trenched in the harbor</small></button><button id="start2" class="b2">Mission 2<small>Serratus breaks the dam</small></button><button id="start3">Mission 3<small>The infected mech</small></button><button id="fall" class="b3">Ending<small>The Fall</small></button></div>
+  <div class="row"><button id="start">Mission 1<small id="k0"></small></button><button id="start2" class="b2">Mission 2<small id="k1"></small></button><button id="start3">Mission 3<small id="k2"></small></button><button id="fall" class="b3">Ending<small id="kE"></small></button></div>
 </div>
 <div id="warn">WARNING: DEEP SPACE ANOMALY<small>Something is opening near Jupiter</small></div><button id="bSkip" class="hide">Skip</button>
 <div id="end" class="screen hide"><h1 id="endH"></h1><p id="endP"></p><div class="row"><button id="again">Battle again</button><button id="next" class="b2">Next mission</button><button id="pick" class="b2">Pick a mission</button></div></div>

@@ -65,3 +65,10 @@ How the fight ends (answer to "do you beat it, or does it rip the cockpit open?"
 Added while mission 3 was being built:
 "And vangourd titan 1"
 "And bravo thunder"
+
+How to unlock the ending:
+"Make it for you need to kill the kijue to get the ending"
+Answer to "Which ones do you have to kill, what should the locked button look like, and how will we know it works?":
+"All just get to it"
+About the infected mech (answer to "I'm making the infected mech beatable"):
+"But it is imortol"
