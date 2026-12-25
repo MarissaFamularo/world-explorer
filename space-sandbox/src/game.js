@@ -209,6 +209,7 @@ function chooseTool(id) {
 }
 
 function tap(p, hitArg) {
+  if (godDead) return;
   if (pilotMode && hitArg && hitArg !== strikerBody) { fireAntimatterAt(hitArg); return; }
 
   const hit = hitArg !== undefined ? hitArg : null;
@@ -560,6 +561,7 @@ async function startAngryMoon() {
 }
 let pluckers = [], friendHolesRunning = false;
 let laserCage = false;
+let godDead = false;
 async function startStrikerTitan() {
   if (sagaRunning || earth.dead || world !== "home" || strikerBody) return;
   sagaRunning = true;
@@ -612,8 +614,13 @@ async function startHammerhead() {
   strikerBody.dead = true;
   strikerBody = null;
   pilotMode = false;
-  await sleepMs(1500);
-  hint("The Striker Titan is gone. You are a god again.");
+  // The god dies. Full black screen, big message, powers off.
+  flash(1);
+  godDead = true;
+  await sleepMs(900);
+  const g = document.getElementById("godDead");
+  if (g) { g.style.display = "flex"; g.style.opacity = "1"; }
+  hint("The Striker Titan core exploded. The god is dead.");
   sagaRunning = false;
 }
 function fireAntimatterAt(target) {
@@ -907,6 +914,7 @@ $("resetBtn").addEventListener("click", () => {
   else { resetArm = Date.now(); $("resetBtn").textContent = "Tap again"; setTimeout(() => $("resetBtn").textContent = "Reset", 3000); }
 });
 $("startBtn").addEventListener("click", () => { $("title").style.display = "none"; blip(520); hint("Tap anything to learn about it. Use the buttons below to build, summon, or start doomsday."); });
+$("godRestart").addEventListener("click", () => location.reload());
 
 // ---------- update ----------
 function update(dt) {
@@ -1037,7 +1045,7 @@ let earthBadTriggered = false;
 function physicsCollide(dt) {
   if (!physicsOn) return;
   physicsHotCount = 0;
-  const planets = bodies.filter(b => !b.dead && (b.kind === "planet" || b.kind === "moon" || b.kind === "asteroid"));
+  const planets = bodies.filter(b => !b.dead && !b.striker && (b.kind === "planet" || b.kind === "moon" || b.kind === "asteroid"));
   // Cool off a tiny bit each frame so lone planets reset slowly
   for (const b of planets) { if (b.hot) b.hot = Math.max(0, b.hot - dt * 0.15); if (b.hot > 0.3) physicsHotCount++; }
   for (let i = 0; i < planets.length; i++) {

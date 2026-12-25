@@ -109,3 +109,8 @@ Leave after? "Leave"
 "Cooper sees it then it's head gets ripped off and the body's core exsploded"
 
 "And you fly over earth and then layers trap you and zthen striker titan small on the suffice but up here you can't see him"
+
+"No it kills the god"
+
+"No the striker titan"
+(clarifying: the Striker Titan killed the god, not Hammerhead)
