@@ -12,6 +12,10 @@ src=open('/tmp/ih/src/index.template.html').read()
 js=open('/tmp/ih/game.bundle.js').read().replace('</script','<\\/script')
 out=src.replace('<script src="game.bundle.js"></script>','<script>'+js+'</script>')
 import base64,re
+# public.html has none of the shared pictures in it; it is the one that goes on GitHub Pages
+pub=re.sub(r'background-image:url\(art/[^)]+\);?','',out).replace('<body>','<body class="noart">').replace('</style>','  .noart .art { display:none; }\n</style>',1)
+assert 'art/' not in pub.split('<script>')[0]
+open(P+'public.html','w').write(pub)
 out=re.sub(r'url\((art/[^)]+)\)',lambda m:'url(data:image/jpeg;base64,'+base64.b64encode(open(P+'src/'+m[1],'rb').read()).decode()+')',out)
 open(P+'index.html','w').write(out)
 open('/tmp/ih/index.html','w').write(out)
