@@ -9,6 +9,10 @@ export const NUMBERS = {
   trenchedSpeed: 9.5,
   serratusHealth: 230,
   serratusSpeed: 10.5,
+  infectedHealth: 270,
+  infectedSpeed: 9.5,
+  beamDamage: 22,         // the infected mech's cannon
+  ripsAt: 0.4,            // it rips the cockpit open when it has this much health left (0.4 = 40%)
   spinDamage: 20,         // Serratus's tail spin
   slamDamage: 18,         // blade smash up close
   chargeDamage: 24,       // when it rushes at you
