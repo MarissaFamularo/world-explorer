@@ -96,3 +96,16 @@ Leave after? "Leave"
 "They glow hot red and then stay there and humuns find out that earth is bad so they destroy it"
 
 "Then they raid KBs earth and destroy evryone"
+
+## 2026-12-25 (KBS collab + humans see the god)
+"KBs collab"
+
+"All and the KBs and the humuns find ou I'm whatching so they build striker titan yellow blu and orange"
+
+"Shoot anti madder misses and turn the god to humun and now you pilot the striker titan in fairest person"
+
+"And then hammerhead the kijue break a hole in the cotpit"
+
+"Cooper sees it then it's head gets ripped off and the body's core exsploded"
+
+"And you fly over earth and then layers trap you and zthen striker titan small on the suffice but up here you can't see him"
