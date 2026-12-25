@@ -143,6 +143,7 @@ const PANELS = {
     ["gamma", "Gamma Ray Burst", null],
     ["plucker", "Portal Plucker", null],
     ["friendholes", "Friend Holes War", null],
+    ["seeyou", "Humans See You", "The humans find out a god is watching and build the Striker Titan."],
     ["monster", "Patrica", "Tap empty space to summon Patrica, the 8-armed monster."]
   ],
   powers: [
@@ -199,6 +200,7 @@ function chooseTool(id) {
   if (id === "gamma") { fireGammaRayBurst(); return; }
   if (id === "plucker") { startPlucker(); return; }
   if (id === "friendholes") { startFriendHoles(); return; }
+  if (id === "seeyou") { startStrikerTitan(); return; }
   if (id === "physics") { physicsOn = !physicsOn; hint("Crash physics is " + (physicsOn ? "ON. Planets that touch explode." : "OFF. Planets pass through each other.")); return; }
   if (id === "paint") { const palette = ["#7fd36b", "#c46be0", "#e06b8f", "#6be0c9", "#e0b16b", "#8f9bff", "#ffe27a", "#d9d9d9"]; paintColor = palette[(palette.indexOf(paintColor) + 1) % palette.length]; hint("Paint color: " + paintColor + ". Tap a planet. Tap Paint again to pick a new color."); }
   if (id === "deathmoon") { if (earth.dead || world !== "home") { hint("There are no humans to build it."); return; } buildDeathMoon(); hint("The humans built a Death Moon. It shoots lasers out of its mouth."); return; }
@@ -207,6 +209,8 @@ function chooseTool(id) {
 }
 
 function tap(p, hitArg) {
+  if (pilotMode && hitArg && hitArg !== strikerBody) { fireAntimatterAt(hitArg); return; }
+
   const hit = hitArg !== undefined ? hitArg : null;
   if (mode === "look" || !tool) {
     if (hit) showCard(hit); else hideCard();
@@ -555,6 +559,93 @@ async function startAngryMoon() {
   }
 }
 let pluckers = [], friendHolesRunning = false;
+let laserCage = false;
+async function startStrikerTitan() {
+  if (sagaRunning || earth.dead || world !== "home" || strikerBody) return;
+  sagaRunning = true;
+  await story(["The humans found out a god is watching.", "They fly up and trap you with lasers around Earth."], 1500);
+  flyTo(earth.x, earth.y, 2.6);
+  laserCage = true;
+  boom(1.1); shake = 14; flash(0.6);
+  await sleepMs(1500);
+  const ang = earth.angle + 0.2;
+  const sx = earth.x + Math.cos(ang) * (earth.r + 2), sy = earth.y + Math.sin(ang) * (earth.r + 2);
+  strikerBody = makeBody({ name: "Striker Titan", r: 2, color: "#ffd14a", kind: "planet", dist: earth.dist, angle: earth.angle, speed: earth.speed, fact: "The Striker Titan on Earth's surface. Yellow, blue, and orange. He is small up here. Fly down to Earth to see him.", striker: true, awake: false, parent: earth });
+  strikerBody.x = sx; strikerBody.y = sy;
+  await story(["The Striker Titan is built, small on Earth's surface.", "From up here you cannot see him.", "Fly down to Earth to pilot him."], 1600);
+  pilotMode = true;
+  hint("Striker Titan is on Earth. Tap Earth, then Fly Down to pilot him.");
+  sagaRunning = false;
+  setTimeout(() => startHammerhead(), 10000);
+}
+async function startHammerhead() {
+  if (!strikerBody || strikerBody.dead) return;
+  sagaRunning = true;
+  await story(["A kaiju called Hammerhead comes toward the Striker Titan.", "Cooper sees it through the cockpit."], 1500);
+  const ang = strikerBody.angle + 1.2;
+  const d = 800;
+  const hx = strikerBody.x + Math.cos(ang) * d, hy = strikerBody.y + Math.sin(ang) * d;
+  const hh = { x: hx, y: hy, state: "fly" };
+  // Fly toward striker
+  while (hh.state === "fly" && !strikerBody.dead) {
+    const dx = strikerBody.x - hh.x, dy = strikerBody.y - hh.y, dd = Math.hypot(dx, dy) || 1;
+    hh.x += dx / dd * 180 * 0.05; hh.y += dy / dd * 180 * 0.05;
+    sparkle(hh.x, hh.y, "#5a3a2a");
+    if (dd < strikerBody.r + 20) hh.state = "hit";
+    await sleepMs(50);
+  }
+  flash(0.8); shake = 18; boom(1.3);
+  await story(["Hammerhead broke a hole in the cockpit.", "Cooper sees it coming."], 1300);
+  // Rip off head: visualize with burst and spin
+  burst(strikerBody.x, strikerBody.y - strikerBody.r * 0.8, "#ffd14a", 40, 6);
+  boom(1.0); shake = 16;
+  await sleepMs(900);
+  await story(["The Striker Titan head is ripped off.", "The body core is going to explode."], 1300);
+  // Core explode
+  for (let i = 0; i < 3; i++) {
+    burst(strikerBody.x + rand(-10,10), strikerBody.y + rand(-10,10), "#ffe27a", 80, strikerBody.r);
+    boom(1.4); shake = 22;
+    await sleepMs(400);
+  }
+  burst(strikerBody.x, strikerBody.y, "#ff8a1f", 180, strikerBody.r * 2);
+  flash(1); shake = 28; boom(1.8);
+  strikerBody.dead = true;
+  strikerBody = null;
+  pilotMode = false;
+  await sleepMs(1500);
+  hint("The Striker Titan is gone. You are a god again.");
+  sagaRunning = false;
+}
+function fireAntimatterAt(target) {
+  if (!strikerBody || !target || target.dead) return;
+  strikerShots.push({ x: strikerBody.x, y: strikerBody.y, target, t: 0 });
+  boom(0.5);
+}
+function strikerShotsUpdate(dt) {
+  for (const s of strikerShots) {
+    if (s.done) continue;
+    s.t += dt;
+    if (s.toCam) {
+      const dx = -s.x, dy = -s.y, d = Math.hypot(dx, dy) || 1;
+      s.x += dx / d * 200 * dt; s.y += dy / d * 200 * dt;
+      sparkle(s.x, s.y, "#c060ff");
+      if (d < 20) s.done = true;
+    } else if (s.target) {
+      const t = s.target;
+      if (t.dead) { s.done = true; continue; }
+      const dx = t.x - s.x, dy = t.y - s.y, d = Math.hypot(dx, dy) || 1;
+      s.x += dx / d * 220 * dt; s.y += dy / d * 220 * dt;
+      sparkle(s.x, s.y, "#c060ff");
+      if (d < t.r + 2) {
+        burst(t.x, t.y, "#c060ff", 60, t.r);
+        if (t === earth) destroyEarth("Antimatter from the Striker Titan destroyed Earth.");
+        else t.dead = true;
+        boom(1.0); shake = 10;
+        s.done = true;
+      }
+    }
+  }
+}
 async function startFriendHoles() {
   if (friendHolesRunning) return;
   if (world !== "home") { hint("The Friend Holes War only comes to the home solar system."); return; }
@@ -935,6 +1026,8 @@ function update(dt) {
   pluckerUpdate(dt);
   physicsCollide(dt);
   physicsDrift(dt);
+  raidShipsUpdate(dt);
+  strikerShotsUpdate(dt);
   kbsBlackHoleUpdate(dt);
   enterpriseUpdate(dt);
 }
@@ -979,6 +1072,9 @@ function physicsCollide(dt) {
     }, 3500);
   }
 }
+let pilotMode = false;
+let strikerBody = null;
+let strikerShots = [];
 let kbsRaidDone = false;
 let kbsRaidPending = false;
 let raidShips = [];
@@ -1476,6 +1572,17 @@ function bandTex(color) {
     for (let i = 0; i < 9; i++) { g.fillStyle = i % 2 ? "rgba(120,60,20,0.25)" : "rgba(255,255,255,0.12)"; g.fillRect(0, i * h / 9 + Math.sin(i) * 3, w, h / 14 + (i % 3) * 3); }
   });
 }
+function strikerTex() {
+  return canvasTex(256, 128, (g, w, h) => {
+    const bands = ["#ffd14a","#3a8bff","#ff8a1f","#ffd14a","#3a8bff","#ff8a1f"];
+    const bh = h / bands.length;
+    for (let i = 0; i < bands.length; i++) { g.fillStyle = bands[i]; g.fillRect(0, i * bh, w, bh); }
+    g.fillStyle = "rgba(0,0,0,0.5)";
+    for (let i = 0; i < 40; i++) { g.beginPath(); g.arc(rand(0, w), rand(0, h), rand(1, 2.5), 0, 6.283); g.fill(); }
+    g.fillStyle = "#1a1a24"; g.fillRect(w * 0.28, h * 0.42, w * 0.44, h * 0.16);
+    g.fillStyle = "#4affff"; g.fillRect(w * 0.30, h * 0.44, w * 0.40, h * 0.10);
+  });
+}
 function rockTex(color) {
   return canvasTex(256, 128, (g, w, h) => {
     g.fillStyle = color; g.fillRect(0, 0, w, h);
@@ -1569,12 +1676,61 @@ function makeMesh(b) {
   } else {
     let mat;
     if (b.name === "Earth" || b.kbs) { mat = new THREE.MeshStandardMaterial({ map: earthTex(b), roughness: 0.8 }); g.userData.earthKey = ""; }
+    else if (b.striker) mat = new THREE.MeshStandardMaterial({ map: strikerTex(), roughness: 0.6, metalness: 0.3 });
     else if (b.bands) mat = new THREE.MeshStandardMaterial({ map: bandTex(b.color), roughness: 0.9 });
     else if (b.kind === "asteroid") mat = new THREE.MeshStandardMaterial({ color: b.color, emissive: "#ff5a10", emissiveIntensity: 0.6, flatShading: true });
     else mat = new THREE.MeshStandardMaterial({ map: rockTex(b.color), roughness: 1 });
     const ball = new THREE.Mesh(sphereGeo, mat);
     if (b.kind === "asteroid") ball.scale.set(1.2, 0.8, 0.9);
+    if (b.striker) ball.visible = false;
     g.add(ball); g.userData.ball = ball;
+    if (b.striker) {
+      const mg = new THREE.Group();
+      const matYellow = new THREE.MeshStandardMaterial({ color: "#ffd14a", metalness: 0.4, roughness: 0.4 });
+      const matBlue = new THREE.MeshStandardMaterial({ color: "#3a8bff", metalness: 0.4, roughness: 0.4 });
+      const matOrange = new THREE.MeshStandardMaterial({ color: "#ff8a1f", metalness: 0.4, roughness: 0.4 });
+      const matDark = new THREE.MeshStandardMaterial({ color: "#1a1a24", metalness: 0.5, roughness: 0.5 });
+      const matVisor = new THREE.MeshBasicMaterial({ color: "#4affff" });
+      // Scale so whole mecha spans about +/-1 in local units, matching g.scale = b.r
+      // Torso
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.3, 0.7), matYellow);
+      torso.position.y = 0.1; mg.add(torso);
+      // Chest stripe
+      const chest = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.35, 0.72), matBlue);
+      chest.position.y = 0.45; mg.add(chest);
+      // Shoulders
+      const sL = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.5, 0.55), matOrange); sL.position.set(-0.75, 0.55, 0); mg.add(sL);
+      const sR = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.5, 0.55), matOrange); sR.position.set(0.75, 0.55, 0); mg.add(sR);
+      // Arms
+      const armGeo = new THREE.CylinderGeometry(0.15, 0.17, 0.9, 8);
+      const aL = new THREE.Mesh(armGeo, matYellow); aL.position.set(-0.75, 0.0, 0); mg.add(aL);
+      const aR = new THREE.Mesh(armGeo, matYellow); aR.position.set(0.75, 0.0, 0); mg.add(aR);
+      // Fists
+      const fistGeo = new THREE.BoxGeometry(0.35, 0.3, 0.35);
+      const fL = new THREE.Mesh(fistGeo, matOrange); fL.position.set(-0.75, -0.5, 0); mg.add(fL);
+      const fR = new THREE.Mesh(fistGeo, matOrange); fR.position.set(0.75, -0.5, 0); mg.add(fR);
+      // Hips
+      const hip = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.3, 0.6), matBlue); hip.position.y = -0.55; mg.add(hip);
+      // Legs
+      const legGeo = new THREE.CylinderGeometry(0.2, 0.22, 0.7, 10);
+      const lL = new THREE.Mesh(legGeo, matYellow); lL.position.set(-0.3, -1.0, 0); mg.add(lL);
+      const lR = new THREE.Mesh(legGeo, matYellow); lR.position.set(0.3, -1.0, 0); mg.add(lR);
+      // Feet
+      const footGeo = new THREE.BoxGeometry(0.4, 0.2, 0.55);
+      const feL = new THREE.Mesh(footGeo, matOrange); feL.position.set(-0.3, -1.45, 0.08); mg.add(feL);
+      const feR = new THREE.Mesh(footGeo, matOrange); feR.position.set(0.3, -1.45, 0.08); mg.add(feR);
+      // Head
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.55, 0.55), matYellow); head.position.y = 0.95; mg.add(head);
+      // Visor
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.13, 0.03), matVisor);
+      visor.position.set(0, 0.95, 0.28); mg.add(visor);
+      // Antenna
+      const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.35, 6), matDark);
+      ant.position.set(0.18, 1.3, 0); mg.add(ant);
+      // Center the mecha and tilt forward slightly
+      mg.scale.set(0.9, 0.9, 0.9);
+      g.add(mg); g.userData.mecha = mg;
+    }
     if (b.rings || b.tilt) {
       const ring = new THREE.Mesh(b.thinRing ? new THREE.RingGeometry(1.55, 1.8, 64) : new THREE.RingGeometry(1.35, 2.2, 64), new THREE.MeshBasicMaterial({ map: b.thinRing ? RING_TEX : null, color: b.thinRing ? "#ffffff" : (b.tilt ? "#c8f0ff" : "#e6d2a0"), transparent: true, opacity: b.tilt ? 0.35 : 0.75, side: THREE.DoubleSide }));
       ring.rotation.x = b.tilt ? 0.1 : -Math.PI / 2 + 0.35;
@@ -1633,7 +1789,38 @@ const pMat = new THREE.PointsMaterial({ size: 2.2, vertexColors: true, map: dotT
 const pCloud = new THREE.Points(pGeo, pMat); pCloud.frustumCulled = false; scene.add(pCloud);
 const tmpC = new THREE.Color();
 
+let laserCageMesh = null;
+function ensureLaserCage() {
+  if (laserCageMesh) return laserCageMesh;
+  const grp = new THREE.Group();
+  const mat = new THREE.MeshBasicMaterial({ color: "#ff2828", transparent: true, opacity: 0.7, side: THREE.DoubleSide });
+  for (let i = 0; i < 10; i++) {
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.2, 2.4, 0.2), mat);
+    const a = i / 10 * Math.PI * 2;
+    bar.position.set(Math.cos(a) * 1.25, 0, Math.sin(a) * 1.25);
+    grp.add(bar);
+  }
+  const equator = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.05, 8, 48), mat);
+  equator.rotation.x = Math.PI / 2;
+  grp.add(equator);
+  scene.add(grp); laserCageMesh = grp;
+  return grp;
+}
 function syncSpace(dt) {
+  if (laserCage) {
+    const g = ensureLaserCage();
+    g.visible = true;
+    // position at earth
+    const scale = earth.r * 1.6;
+    g.scale.setScalar(scale);
+    g.position.set(earth.x, 0, earth.y);
+    g.rotation.y += dt * 0.6;
+  } else if (laserCageMesh) {
+    laserCageMesh.visible = false;
+  }
+  _syncSpaceRest(dt);
+}
+function _syncSpaceRest(dt) {
   const seen = new Set();
   for (const b of bodies) {
     if (b.dead && b !== earth) continue;
@@ -2354,4 +2541,4 @@ setMode("look");
 $("hint").style.display = "none";
 requestAnimationFrame(frame);
 // for testing
-window.G = { get bodies() { return bodies; }, get earth() { return earth; }, get people() { return people; }, get surf() { return surf; }, get world() { return world; }, cam, update, tap, setMode, chooseTool, startDoomsday, showCard, flyDown, flyUp, fireLaser, jump, openWormhole, goThroughGate, goHome, timeTravel, byName, summonMonster, impact, startAngryMoon, startKBSRaid, get raidShips() { return raidShips; }, get kbsRaidDone() { return kbsRaidDone; }, buildDeathMoon, fireGammaRayBurst, startPlucker, launchFriendMoons, startFriendHoles, get sagaRunning() { return sagaRunning; }, set paused(v) { paused = v; }, sk2 };
+window.G = { get bodies() { return bodies; }, get earth() { return earth; }, get people() { return people; }, get surf() { return surf; }, get world() { return world; }, cam, update, tap, setMode, chooseTool, startDoomsday, showCard, flyDown, flyUp, fireLaser, jump, openWormhole, goThroughGate, goHome, timeTravel, byName, summonMonster, impact, startAngryMoon, startKBSRaid, startStrikerTitan, startHammerhead, fireAntimatterAt, get pilotMode() { return pilotMode; }, get strikerBody() { return strikerBody; }, get raidShips() { return raidShips; }, get kbsRaidDone() { return kbsRaidDone; }, buildDeathMoon, fireGammaRayBurst, startPlucker, launchFriendMoons, startFriendHoles, get sagaRunning() { return sagaRunning; }, set paused(v) { paused = v; }, sk2 };
