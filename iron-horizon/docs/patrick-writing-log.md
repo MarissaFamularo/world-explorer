@@ -43,3 +43,25 @@ Answer to "does it take Striker Titan's place or fight next to him?":
 "Next to him I will get striker 1 sec"
 Which picture is Striker Titan, and who fights with him (he sent 3 more sheets):
 "2 is striker titan the rest battl with him"
+
+(He sent 2 pictures with no words: a cockpit screen sheet for Vanguard Titan, and three pilots in a hangar.)
+Answer to "when does the player see the inside view, which screens matter, and who are the pilots?":
+"Sorry that’s all I got"
+
+New kaiju and missions (he sent 2 kaiju design sheets, Serratus and Tempeston):
+"Kijue more missons"
+Mission 2 (answer to "where the fight happens, what Serratus does, and how to win"):
+"That’s all I have but it starts with a kijue break a dam and you have to kill it"
+
+(He sent 3 pictures with only "/": Jupiter opening an eye with a giant hand coming out of a portal, a battle with a black and red mech and three kaiju, and "The Fall, to be continued in Part II".)
+Answer to "Is this the ending of Part 1? Who does the hand belong to, and what is inside the fireballs?":
+"Kijue yes"
+
+(He sent 4 pictures with no words, two of them the same: seen from inside the cockpit, a mech taken over by a purple kaiju infection beats two mechs and tears open our cockpit.)
+Mission 3, how it starts (answer to "tell me the whole mission in one message"):
+"It starts with you on pertrol and crimson mantis try’s fighting it but gets destroyed"
+How the fight ends (answer to "do you beat it, or does it rip the cockpit open?"):
+"Rips it open"
+Added while mission 3 was being built:
+"And vangourd titan 1"
+"And bravo thunder"

@@ -1,0 +1,23 @@
+// Mission 3's place: a ruined city with broken buildings, rubble and fires.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { halo } from './models.js';
+let seed = 21; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, { sin, cos, PI } = Math;
+const canvas = (n, draw) => { const c = document.createElement('canvas'); c.width = c.height = n; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; };
+
+export function makeRuins(floor) {
+  const g = new THREE.Group();
+  const road = canvas(512, x => { x.fillStyle = '#4b4d4d'; x.fillRect(0, 0, 512, 512); for (let i = 0; i < 2600; i++) { const v = 40 + rnd() * 60; x.fillStyle = `rgba(${v},${v},${v},${rnd() * 0.35})`; const s = 2 + rnd() * 16; x.fillRect(rnd() * 512, rnd() * 512, s, s * (0.3 + rnd())); } x.strokeStyle = 'rgba(16,17,18,.75)'; for (let i = 0; i < 26; i++) { let a = rnd() * 512, b = rnd() * 512, d = rnd() * 6.3; x.lineWidth = 1 + rnd() * 2.5; x.beginPath(); x.moveTo(a, b); for (let k = 0; k < 9; k++) { d += (rnd() - 0.5) * 1.3; a += cos(d) * 17; b += sin(d) * 17; x.lineTo(a, b); } x.stroke(); } });
+  road.colorSpace = THREE.SRGBColorSpace; road.repeat.set(16, 16);
+  const wet = canvas(256, x => { x.fillStyle = '#d8d8d8'; x.fillRect(0, 0, 256, 256); for (let i = 0; i < 26; i++) { const a = rnd() * 256, b = rnd() * 256, r = 8 + rnd() * 26, q = x.createRadialGradient(a, b, r * 0.4, a, b, r); q.addColorStop(0, 'rgba(34,34,34,1)'); q.addColorStop(1, 'rgba(34,34,34,0)'); x.fillStyle = q; x.fillRect(a - r, b - r, r * 2, r * 2); } }); wet.repeat.set(16, 16); // dark spots are puddles: smooth, so they shine
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(1100, 1100).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ map: road, roughnessMap: wet, roughness: 1, metalness: 0.15 })); ground.position.y = floor; ground.receiveShadow = true; g.add(ground);
+  // buildings: tall blocks with bites taken out of the top
+  const wall = canvas(128, x => { x.fillStyle = '#77756f'; x.fillRect(0, 0, 128, 128); for (let i = 0; i < 120; i++) { x.fillStyle = `rgba(${rnd() < 0.6 ? '30,30,30' : '150,146,138'},${rnd() * 0.2})`; x.fillRect(rnd() * 128, rnd() * 128, 3 + rnd() * 26, 2 + rnd() * 18); } for (let i = 0; i < 4; i++) for (let k = 0; k < 4; k++) { x.fillStyle = '#4f4d49'; x.fillRect(i * 32 + 5, k * 32 + 5, 22, 23); x.fillStyle = rnd() < 0.8 ? '#101418' : '#35424a'; x.fillRect(i * 32 + 7, k * 32 + 7, 18, 19); } }); wall.colorSpace = THREE.SRGBColorSpace;
+  const parts = [], box = (w, h, d, x, y, z, a, tilt = 0) => { const b = new THREE.BoxGeometry(w, h, d), u = b.attributes.uv; for (let i = 0; i < u.count; i++) { const f = i >> 2, s = f < 2 ? d : w; f === 2 || f === 3 ? u.setXY(i, 0.01, 0.01) : u.setXY(i, u.getX(i) * Math.max(1, Math.round(s / 5)) / 4, u.getY(i) * Math.max(1, Math.round(h / 5)) / 4); } b.translate(0, h / 2, 0); b.rotateZ(tilt); b.rotateY(a); b.translate(x, y, z); parts.push(b); };
+  for (let i = 0; i < 76; i++) { const near = i < 34, a = i / (near ? 34 : 42) * PI * 2 + rnd() * 0.08, r = near ? 150 + rnd() * 16 : 205 + rnd() * 60, w = 17 + rnd() * 9, d = 15 + rnd() * 9, h = near ? 26 + rnd() * 44 : 50 + rnd() * 75, x = sin(a) * r, z = cos(a) * r, t = rnd() < 0.2 ? (rnd() - 0.5) * 0.3 : 0; box(w, h, d, x, floor - 2, z, a, t); for (let k = 0; k < 3; k++) { const s = w / 3; if (rnd() < 0.75) box(s, 3 + rnd() * 17, d * (0.3 + rnd() * 0.65), x + cos(a) * (k - 1) * s, floor - 2.5 + h, z - sin(a) * (k - 1) * s, a, t); } }
+  const city = new THREE.Mesh(mergeGeometries(parts), new THREE.MeshStandardMaterial({ map: wall, roughness: 0.9 })); g.add(city);
+  // rubble
+  const o = new THREE.Object3D(), rub = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x6d6b66, roughness: 0.95 }), 420); for (let i = 0; i < 420; i++) { const far = i < 330, a = rnd() * PI * 2, r = far ? 128 + rnd() * 18 : 20 + rnd() * 100, s = far ? 1.5 + rnd() * 6 : 0.4 + rnd() * 1.2; o.position.set(sin(a) * r, floor + s * 0.2 + (far ? rnd() * 3 : 0), cos(a) * r); o.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3); o.scale.set(s * (0.6 + rnd()), s * (0.3 + rnd() * 0.7), s * (0.6 + rnd() * 1.4)); o.updateMatrix(); rub.setMatrixAt(i, o.matrix); } rub.receiveShadow = true; rub.frustumCulled = false; g.add(rub);
+  const fires = [[-70, -108], [58, -118], [122, -40], [-126, -12], [-110, 70], [112, 72], [14, -136]].map(([x, z]) => { halo(g, 0xff7a28, 46, x, floor + 9, z, 0.32); return new THREE.Vector3(x, floor + 1, z); });
+  return { g, fires };
+}

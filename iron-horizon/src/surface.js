@@ -26,7 +26,7 @@ export function metalMaps() {
 }
 
 export const hideGlow = { value: 1 };
-export function hideMaterial(color, opt = {}) {
+export function hideMaterial(color, { glow = [1, 0.72, 0.07], crack = 1, ...opt } = {}) {
   const m = new THREE.MeshStandardMaterial({ color, roughness: 0.5, metalness: 0.08, ...opt });
   m.onBeforeCompile = sh => {
     sh.uniforms.hideGlow = hideGlow;
@@ -44,7 +44,7 @@ export function hideMaterial(color, opt = {}) {
       float cr=smoothstep(.028,.004,abs(n3(vO*.62+2.)+.12*fine-.56))*smoothstep(.42,.62,n3(vO*.27+9.));`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=bumpH(-vViewPosition,normal,(-smoothstep(.25,.8,sc)*.32+fine*.16+big*.7-cr*.3),.75);')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor*(.55+.8*sc),.16,1.);')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(1.,.72,.07)*cr*hideGlow;');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(' + glow.map(v => v.toFixed(3)) + ')*cr*hideGlow*' + crack.toFixed(3) + ';');
   };
-  return m;
+  m.customProgramCacheKey = () => 'hide' + glow + crack; return m;
 }
