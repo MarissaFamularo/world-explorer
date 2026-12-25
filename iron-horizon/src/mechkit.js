@@ -39,5 +39,5 @@ export function words(j, text, x, y, z, w, rx = 0, ry = 0, rz = 0, color = '#3a4
 export function weld(root) {
   const groups = []; root.traverse(o => o.isGroup && groups.push(o));
   for (const g of groups) { const by = new Map(); for (const m of g.children) if (m.isMesh && !m.userData.keep) by.has(m.material) ? by.get(m.material).push(m) : by.set(m.material, [m]);
-    for (const [mat, ms] of by) if (ms.length > 1) { const one = new THREE.Mesh(mergeGeometries(ms.map(m => m.geometry)), mat); for (const m of ms) { g.remove(m); m.geometry.dispose(); } g.add(one); } }
+    for (const [mat, ms] of by) if (ms.length > 1) { const one = new THREE.Mesh(mergeGeometries(ms.map(m => { const q = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry; if (!mat.map) q.deleteAttribute('uv'); return q; })), mat); for (const m of ms) { g.remove(m); m.geometry.dispose(); } g.add(one); } }
 }

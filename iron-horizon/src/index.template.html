@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Iron Horizon">
 <title>Iron Horizon</title>
-<meta name="claude:search" content="A 3D giant robot versus sea monster battle game. The player walks the mech Striker Titan through a stormy harbor, fires missiles at the kaiju Trenched as it comes out of the breach, and blows a warhorn after winning. Works with keyboard or touch.">
+<meta name="claude:search" content="A 3D giant robot versus sea monster battle game. The player walks the mech Striker Titan through a stormy harbor, fights the kaiju Trenched in a harbor and Serratus at a broken dam, and blows a warhorn after winning. Works with keyboard or touch.">
 <style>
   html, body { margin:0; height:100%; background:#0a1016; overflow:hidden; color:#eef3f5; font-family:"Avenir Next Condensed","Arial Narrow",-apple-system,"Segoe UI",Roboto,sans-serif; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }
   canvas { position:fixed; inset:0; display:block; width:100%; height:100%; touch-action:none; }
@@ -41,6 +41,10 @@
   .screen { position:fixed; inset:0; display:flex; flex-direction:column; justify-content:flex-end; padding:0 6vw calc(env(safe-area-inset-bottom) + 7vh); background:linear-gradient(transparent 25%, rgba(5,10,14,.88)); }
   .screen h1 { margin:0; font-size:clamp(52px,11vw,132px); line-height:.9; font-weight:800; text-transform:uppercase; }
   .screen p { font-size:clamp(18px,2.2vw,23px); line-height:1.4; max-width:620px; margin:14px 0 20px; }
+  #foeName { font-weight:700; }
+  .row { display:flex; flex-wrap:wrap; gap:14px; }
+  .screen button small { display:block; font-size:16px; font-weight:600; margin-top:2px; }
+  .screen button.b2 { background:#155a75; border-color:#8fdcea; }
   .screen button { align-self:flex-start; font:inherit; font-size:25px; font-weight:800; color:#fff; background:#c04a0c; border:2px solid #ffab66; border-radius:10px; padding:15px 34px; }
   .art { position:fixed; inset:0; background:#0a1016 center/cover no-repeat; pointer-events:none; }
   #artT { background-image:url(art/title.jpg); background-position:50% 30%; }
@@ -56,7 +60,7 @@
 <div id="hurt"></div><div id="flash"></div>
 <div id="hud" class="hide">
   <div class="hp" id="hpM">Striker Titan<div class="track"><div class="fill"></div></div></div>
-  <div class="hp" id="hpK">Trenched<div class="track"><div class="fill"></div></div></div>
+  <div class="hp" id="hpK"><b id="foeName">Trenched</b><div class="track"><div class="fill"></div></div></div>
   <div id="msg"></div>
   <div id="stick"><div id="knob"></div><span>WALK (WASD)</span></div>
   <button id="bView"><span></span><small></small></button>
@@ -68,10 +72,10 @@
 <div id="artB" class="art"></div><div id="artT" class="art"></div>
 <div id="title" class="screen">
   <h1>Iron Horizon</h1>
-  <p>The breach is open. Walk Striker Titan with WASD or the round pad. Tap Fire to shoot, or press Space. Tap Cockpit to look out from inside, or press C.</p>
-  <button id="start">Start battle</button>
+  <p>Walk Striker Titan with WASD or the round pad. Tap Fire to shoot, or press Space. Tap Cockpit to look out from inside, or press C.</p>
+  <div class="row"><button id="start">Mission 1<small>Trenched in the harbor</small></button><button id="start2" class="b2">Mission 2<small>Serratus breaks the dam</small></button></div>
 </div>
-<div id="end" class="screen hide"><h1 id="endH"></h1><p id="endP"></p><button id="again">Battle again</button></div>
+<div id="end" class="screen hide"><h1 id="endH"></h1><p id="endP"></p><div class="row"><button id="again">Battle again</button><button id="next" class="b2">Next mission</button><button id="pick" class="b2">Pick a mission</button></div></div>
 <script src="game.bundle.js"></script>
 </body>
 </html>

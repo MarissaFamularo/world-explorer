@@ -63,7 +63,7 @@ export function draw(i, dt) {
   // target rings on Trenched
   if (i.target) { const [x, y] = i.target, r = 40 * u, col = i.danger ? HOT : INK; g.strokeStyle = col; g.lineWidth = 2.2 * u; const spin = i.danger ? i.T * 3 : i.T * 0.4;
     for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(x, y, r, spin + k * PI / 2 + 0.2, spin + (k + 1) * PI / 2 - 0.2); g.stroke(); } g.lineWidth = 1.3 * u; g.beginPath(); g.arc(x, y, r * 0.55, 0, 7); g.stroke(); for (let k = 0; k < 4; k++) { const a = k * PI / 2; g.beginPath(); g.moveTo(x + cos(a) * r * 0.25, y + sin(a) * r * 0.25); g.lineTo(x + cos(a) * r * 0.8, y + sin(a) * r * 0.8); g.stroke(); }
-    for (const s of [-1, 1]) { g.beginPath(); g.arc(x, y, r * 1.65, (s > 0 ? 0 : PI) - 0.5, (s > 0 ? 0 : PI) + 0.5); g.stroke(); } g.shadowColor = '#000'; g.shadowBlur = 6; text(i.danger ? 'ATTACK COMING' : 'TRENCHED ' + i.dist + ' m', x, y + r * 1.65, 16, i.danger ? '#ffb070' : '#dff8fc', 'center', 800); g.shadowBlur = 0; }
+    for (const s of [-1, 1]) { g.beginPath(); g.arc(x, y, r * 1.65, (s > 0 ? 0 : PI) - 0.5, (s > 0 ? 0 : PI) + 0.5); g.stroke(); } g.shadowColor = '#000'; g.shadowBlur = 6; text(i.danger ? 'ATTACK COMING' : i.name + ' ' + i.dist + ' m', x, y + r * 1.65, 16, i.danger ? '#ffb070' : '#dff8fc', 'center', 800); g.shadowBlur = 0; }
 
   // sonar: the dot is where Trenched is, north is up
   { const s = 132 * u, x = small ? 10 : L, y = min(H - (small ? 196 : 60 * u) - s, small ? H : H * 0.66), cx = x + s / 2, cy = y + s / 2 + 4 * u, r = s * 0.39; panel(x, y, s, s); g.lineWidth = 1; g.strokeStyle = DIM; for (const k of [0.33, 0.66, 1]) { g.beginPath(); g.arc(cx, cy, r * k, 0, 7); g.stroke(); } g.beginPath(); g.moveTo(cx - r, cy); g.lineTo(cx + r, cy); g.moveTo(cx, cy - r); g.lineTo(cx, cy + r); g.stroke();

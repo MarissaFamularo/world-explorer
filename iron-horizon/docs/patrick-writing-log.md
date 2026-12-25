@@ -47,3 +47,8 @@ Which picture is Striker Titan, and who fights with him (he sent 3 more sheets):
 (He sent 2 pictures with no words: a cockpit screen sheet for Vanguard Titan, and three pilots in a hangar.)
 Answer to "when does the player see the inside view, which screens matter, and who are the pilots?":
 "Sorry that’s all I got"
+
+New kaiju and missions (he sent 2 kaiju design sheets, Serratus and Tempeston):
+"Kijue more missons"
+Mission 2 (answer to "where the fight happens, what Serratus does, and how to win"):
+"That’s all I have but it starts with a kijue break a dam and you have to kill it"
