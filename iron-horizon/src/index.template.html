@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Iron Horizon">
+<title>Iron Horizon</title>
+<meta name="claude:search" content="A 3D giant robot versus sea monster battle game. The player walks the mech Striker Titan through a stormy harbor, fires missiles at the kaiju Trenched as it comes out of the breach, and blows a warhorn after winning. Works with keyboard or touch.">
+<style>
+  html, body { margin:0; height:100%; background:#0a1016; overflow:hidden; color:#eef3f5; font-family:"Avenir Next Condensed","Arial Narrow",-apple-system,"Segoe UI",Roboto,sans-serif; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }
+  canvas { position:fixed; inset:0; display:block; width:100%; height:100%; touch-action:none; }
+  .hide { display:none !important; }
+  #hud { position:fixed; inset:0; pointer-events:none; }
+  .hp { position:absolute; top:calc(env(safe-area-inset-top) + 14px); width:min(38vw,420px); font-weight:700; font-size:18px; text-shadow:0 1px 3px #000; }
+  #hpM { left:18px; } #hpK { right:18px; text-align:right; }
+  .track { height:14px; margin-top:5px; background:rgba(5,10,14,.75); border:2px solid rgba(238,243,245,.45); }
+  .fill { height:100%; width:100%; transition:width .25s; }
+  #hpM .fill { background:#ff8a2b; } #hpK .fill { background:#e8d438; margin-left:auto; }
+  #msg { position:absolute; left:50%; top:17%; transform:translateX(-50%); width:min(86vw,680px); text-align:center; font-size:clamp(20px,3vw,30px); font-weight:700; text-shadow:0 2px 8px #000,0 0 2px #000; opacity:0; transition:opacity .3s; }
+  #msg.on { opacity:1; }
+  #hurt { position:fixed; inset:0; pointer-events:none; opacity:0; box-shadow:inset 0 0 160px 40px #d3180c; }
+  #stick { position:absolute; left:calc(env(safe-area-inset-left) + 26px); bottom:calc(env(safe-area-inset-bottom) + 30px); width:140px; height:140px; border-radius:50%; background:rgba(10,18,24,.5); border:2px solid rgba(238,243,245,.4); pointer-events:auto; touch-action:none; }
+  #knob { position:absolute; left:42px; top:42px; width:56px; height:56px; border-radius:50%; background:rgba(238,243,245,.75); }
+  #stick span { position:absolute; left:0; right:0; bottom:-24px; text-align:center; font-size:14px; font-weight:600; text-shadow:0 1px 3px #000; }
+  #btns { position:absolute; right:calc(env(safe-area-inset-right) + 22px); bottom:calc(env(safe-area-inset-bottom) + 24px); display:flex; gap:14px; align-items:flex-end; }
+  #btns button { position:relative; overflow:hidden; pointer-events:auto; touch-action:none; width:150px; height:104px; font:inherit; font-size:22px; font-weight:800; color:#fff; border-radius:10px; border:2px solid; padding:6px; }
+  #btns small { display:block; font-size:14px; font-weight:600; margin-top:3px; }
+  #bFire { background:#a8400b; border-color:#ffab66; }
+  #bFire:active { background:#d9590f; }
+  #cool { position:absolute; left:0; bottom:0; height:100%; width:0; background:rgba(0,0,0,.5); }
+  #bHorn { background:#26323b; border-color:#5d6f7b; color:#a9b7bf !important; }
+  #bHorn.ready { background:#0b6fa4; border-color:#9adcff; color:#fff !important; animation:pulse .8s infinite alternate; }
+  @keyframes pulse { to { transform:scale(1.09); box-shadow:0 0 34px #46bfff; } }
+  .screen { position:fixed; inset:0; display:flex; flex-direction:column; justify-content:flex-end; padding:0 6vw calc(env(safe-area-inset-bottom) + 7vh); background:linear-gradient(transparent 25%, rgba(5,10,14,.88)); }
+  .screen h1 { margin:0; font-size:clamp(52px,11vw,132px); line-height:.9; font-weight:800; text-transform:uppercase; }
+  .screen p { font-size:clamp(18px,2.2vw,23px); line-height:1.4; max-width:620px; margin:14px 0 20px; }
+  .screen button { align-self:flex-start; font:inherit; font-size:25px; font-weight:800; color:#fff; background:#c04a0c; border:2px solid #ffab66; border-radius:10px; padding:15px 34px; }
+  #flash { position:fixed; inset:0; background:#dff0ff; opacity:0; pointer-events:none; }
+  @media (max-width:640px) { #stick { left:14px; } #btns { right:10px; gap:8px; } #btns button { width:98px; height:92px; font-size:15px; } #btns small { font-size:12px; } .hp { font-size:15px; } }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hurt"></div><div id="flash"></div>
+<div id="hud" class="hide">
+  <div class="hp" id="hpM">Striker Titan<div class="track"><div class="fill"></div></div></div>
+  <div class="hp" id="hpK">Trenched<div class="track"><div class="fill"></div></div></div>
+  <div id="msg"></div>
+  <div id="stick"><div id="knob"></div><span>WALK (WASD)</span></div>
+  <div id="btns">
+    <button id="bHorn">WARHORN<small>Blow it when you win</small></button>
+    <button id="bFire"><i id="cool"></i>FIRE<small>Shoots 5 missiles</small></button>
+  </div>
+</div>
+<div id="title" class="screen">
+  <h1>Iron Horizon</h1>
+  <p>The breach is open. Walk Striker Titan with WASD or the round pad. Tap Fire to shoot, or press Space.</p>
+  <button id="start">Start battle</button>
+</div>
+<div id="end" class="screen hide"><h1 id="endH"></h1><p id="endP"></p><button id="again">Battle again</button></div>
+<script src="game.bundle.js"></script>
+</body>
+</html>
