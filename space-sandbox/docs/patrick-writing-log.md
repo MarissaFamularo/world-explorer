@@ -81,3 +81,18 @@ Extension: "And destroy the black hole but then the friend planet shoots at the 
 "KBs goes into war with friend holes guess what I mean by friend holes"
 "Friend holes stack earth and destroy everyone"
 Leave after? "Leave"
+
+## 2026-12-24 (All sandbox tools)
+"All sandbox tools" (idea picks 81-90)
+
+## 2026-12-25 (Cool physics + 1000 more)
+"And make cool fhisics were like if an planet gets to close to a planet they exsplode and 1000 more"
+
+"Everything"
+(in reply to options: bounce, gravity, baby planet, other)
+
+"Alll 1000 are random"
+
+"They glow hot red and then stay there and humuns find out that earth is bad so they destroy it"
+
+"Then they raid KBs earth and destroy evryone"

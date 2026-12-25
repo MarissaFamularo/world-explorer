@@ -148,7 +148,18 @@ const PANELS = {
   powers: [
     ["wake", "Wake Up", "Tap a planet or moon to wake it up. It will head for Earth."],
     ["sleep", "Put to Sleep", "Tap an awake planet or moon to put it back to sleep."],
-    ["erase", "Erase", "Tap anything to erase it."]
+    ["erase", "Erase", "Tap anything to erase it."],
+    ["lift", "Lift", "Tap a planet, then tap where you want to move it."],
+    ["pinch", "Pinch", "Tap two planets to pinch them together into one."],
+    ["spin", "Spin", "Tap a planet to speed up its spin. Tap again to slow it down."],
+    ["follow", "Follow", "Tap a planet, then draw a path. The planet will follow it."],
+    ["paint", "Paint", "Pick a color, then tap a planet."],
+    ["theme", "Earth Theme", "Pick a theme for Earth: desert, ice, or jungle."],
+    ["makeSun", "Make a Sun", "Tap a planet to turn it into a new sun."],
+    ["makeMoon", "Make a Moon", "Tap a planet next to another planet to make it that planet&#39;s moon."],
+    ["makeBH", "Make a Black Hole", "Tap a planet to turn it into a black hole."],
+    ["rename", "Rename", "Tap anything to give it a new name."],
+    ["physics", "Physics On/Off", "Turn the crash physics on or off. When on, planets that touch each other explode."]
   ]
 };
 document.querySelectorAll("#bottom button").forEach(btn => btn.addEventListener("click", () => setMode(btn.dataset.mode)));
@@ -188,6 +199,8 @@ function chooseTool(id) {
   if (id === "gamma") { fireGammaRayBurst(); return; }
   if (id === "plucker") { startPlucker(); return; }
   if (id === "friendholes") { startFriendHoles(); return; }
+  if (id === "physics") { physicsOn = !physicsOn; hint("Crash physics is " + (physicsOn ? "ON. Planets that touch explode." : "OFF. Planets pass through each other.")); return; }
+  if (id === "paint") { const palette = ["#7fd36b", "#c46be0", "#e06b8f", "#6be0c9", "#e0b16b", "#8f9bff", "#ffe27a", "#d9d9d9"]; paintColor = palette[(palette.indexOf(paintColor) + 1) % palette.length]; hint("Paint color: " + paintColor + ". Tap a planet. Tap Paint again to pick a new color."); }
   if (id === "deathmoon") { if (earth.dead || world !== "home") { hint("There are no humans to build it."); return; } buildDeathMoon(); hint("The humans built a Death Moon. It shoots lasers out of its mouth."); return; }
   tool = id;
   hint(def[2]);
@@ -245,6 +258,46 @@ function tap(p, hitArg) {
         else removeBody(hit);
         boom(0.3);
       } else if (hit) hint("The Sun is too big to erase. Even a god has limits.");
+      break;
+    case "lift":
+      if (!liftPick) { if (hit && hit.kind !== "star" && hit.kind !== "monster" && hit.kind !== "gate") { liftPick = hit; hint("Now tap where you want " + hit.name + " to go."); blip(900); } else if (hit) hint("That cannot be lifted."); else hint("Tap a planet first."); }
+      else { liftPick.state = "orbit"; liftPick.parent = null; liftPick.dist = Math.hypot(p.x, p.y); liftPick.angle = Math.atan2(p.y, p.x); liftPick.speed = 0.12 * Math.pow(255 / Math.max(80, liftPick.dist), 1.5); liftPick.x = p.x; liftPick.y = p.y; sparkle(p.x, p.y, "#ffe27a"); blip(700); hint("Lifted " + liftPick.name + " to the new spot."); liftPick = null; }
+      break;
+    case "pinch":
+      if (!pinchPick) { if (hit && hit.kind !== "star") { pinchPick = hit; hint("Now tap another planet to pinch " + hit.name + " into it."); blip(900); } else hint("Tap a planet first."); }
+      else { if (!hit || hit.kind === "star" || hit === pinchPick) { hint("Tap a different planet."); break; } const nr = Math.sqrt(hit.r * hit.r + pinchPick.r * pinchPick.r); hit.r = Math.min(80, nr); burst(hit.x, hit.y, hit.color, 50, hit.r); removeBody(pinchPick); hint(pinchPick.name + " and " + hit.name + " joined together."); boom(0.5); pinchPick = null; }
+      break;
+    case "spin":
+      if (hit) { hit.speed = (hit.speed || 0.1) * (hit.spinBoost ? 0.3 : 3); hit.spinBoost = !hit.spinBoost; hint(hit.name + " is now spinning " + (hit.spinBoost ? "faster" : "slower") + "."); blip(660); }
+      else hint("Tap a planet.");
+      break;
+    case "follow":
+      if (!followPick) { if (hit && hit.kind !== "star") { followPick = hit; followPath = []; hint("Now drag your finger to draw a path for " + hit.name + "."); blip(900); } else hint("Tap a planet first."); }
+      else { followPath.push({ x: p.x, y: p.y }); if (followPath.length >= 1) { followPick.state = "followPath"; followPick.pathIdx = 0; followPick.path = followPath; followPick.parent = null; hint(followPick.name + " is following your path."); followPick = null; followPath = []; } }
+      break;
+    case "paint":
+      if (hit) { hit.color = paintColor; hit.earthKey = ""; sparkle(hit.x, hit.y, paintColor); hint(hit.name + " is now " + paintColor + "."); blip(540); }
+      else hint("Tap a planet.");
+      break;
+    case "theme":
+      if (hit === earth) { earth.theme = (earth.theme === "desert") ? "ice" : (earth.theme === "ice") ? "jungle" : (earth.theme === "jungle") ? "normal" : "desert"; earthThemeKey++; hint("Earth is now " + earth.theme + "."); blip(540); }
+      else if (hit) hint("Earth themes only work on Earth."); else hint("Tap Earth.");
+      break;
+    case "makeSun":
+      if (hit && hit !== earth && hit.kind !== "star" && hit.kind !== "monster" && hit.kind !== "gate") { hit.kind = "star"; hit.baseR = hit.r = Math.max(hit.r, 30); hit.color = "#ffcc33"; dropMesh(hit.id); sparkle(hit.x, hit.y, "#ffe27a"); boom(0.6); hint(hit.name + " is now a sun."); }
+      else if (hit) hint("That cannot become a sun."); else hint("Tap a planet.");
+      break;
+    case "makeMoon":
+      if (hit && hit !== earth && hit.kind === "planet") { const near = bodies.filter(x => x !== hit && !x.dead && x.kind === "planet"); let best = null, bd = 1e9; for (const x of near) { const d = Math.hypot(x.x - hit.x, x.y - hit.y); if (d < bd) { bd = d; best = x; } } if (best) { hit.kind = "moon"; hit.parent = best; hit.dist = Math.max(best.r + hit.r + 4, bd); hit.angle = Math.atan2(hit.y - best.y, hit.x - best.x); hit.speed = 1.2; hint(hit.name + " is now a moon of " + best.name + "."); blip(720); } else hint("No nearby planet to orbit."); }
+      else hint("Tap a planet.");
+      break;
+    case "makeBH":
+      if (hit && hit !== earth && hit.kind !== "star" && hit.kind !== "monster" && hit.kind !== "gate") { hit.kind = "blackhole"; hit.color = "#000000"; dropMesh(hit.id); sparkle(hit.x, hit.y, "#ff9a30"); boom(0.6); hint(hit.name + " is now a black hole."); }
+      else if (hit) hint("That cannot become a black hole."); else hint("Tap a planet.");
+      break;
+    case "rename":
+      if (hit) { const nm = prompt("New name for " + hit.name + ":", hit.name); if (nm && nm.trim()) { hit.name = nm.trim(); hint("Renamed to " + hit.name + "."); blip(540); } }
+      else hint("Tap anything.");
       break;
   }
 }
@@ -650,6 +703,7 @@ function rebuildEarth() {
 
 // ---------- doomsday ----------
 let doomRunning = false;
+let liftPick = null, pinchPick = null, followPick = null, followPath = [], paintColor = "#7fd36b", earthThemeKey = 0;
 async function startDoomsday() {
   if (doomRunning) return;
   if (world !== "home") { hint("Doomsday only works at home. Go back through the Friend Gate."); return; }
@@ -783,6 +837,14 @@ function update(dt) {
       b.x += dx / d * b.huntSpeed * dt + (earth.dx || 0); b.y += dy / d * b.huntSpeed * dt + (earth.dy || 0);
       b.face = Math.atan2(dy, dx);
       if (d < earth.r + b.r) impact(b);
+    } else if (b.state === "followPath") {
+      const path = b.path || [];
+      if (!path.length) { b.state = "orbit"; continue; }
+      const tg = path[b.pathIdx % path.length];
+      const dx = tg.x - b.x, dy = tg.y - b.y, d = Math.hypot(dx, dy) || 1;
+      const sp = 40;
+      b.x += dx / d * sp * dt; b.y += dy / d * sp * dt;
+      if (d < 8) { b.pathIdx++; if (b.pathIdx >= path.length) { if (b.pathLoop !== false) b.pathIdx = 0; else { b.state = "orbit"; b.dist = Math.hypot(b.x, b.y); b.angle = Math.atan2(b.y, b.x); b.speed = 0.1; } } }
     } else if (b.state === "fhStack") {
       const tx = earth.x + Math.cos(b.stackA) * (earth.r + b.r + 6);
       const ty = earth.y + Math.sin(b.stackA) * (earth.r + b.r + 6);
@@ -871,8 +933,97 @@ function update(dt) {
   ringUpdate(dt);
   deathMoonUpdate(dt);
   pluckerUpdate(dt);
+  physicsCollide(dt);
+  physicsDrift(dt);
   kbsBlackHoleUpdate(dt);
   enterpriseUpdate(dt);
+}
+let physicsOn = true;
+let physicsHotCount = 0;
+let earthBadTriggered = false;
+function physicsCollide(dt) {
+  if (!physicsOn) return;
+  physicsHotCount = 0;
+  const planets = bodies.filter(b => !b.dead && (b.kind === "planet" || b.kind === "moon" || b.kind === "asteroid"));
+  // Cool off a tiny bit each frame so lone planets reset slowly
+  for (const b of planets) { if (b.hot) b.hot = Math.max(0, b.hot - dt * 0.15); if (b.hot > 0.3) physicsHotCount++; }
+  for (let i = 0; i < planets.length; i++) {
+    const a = planets[i];
+    for (let j = i + 1; j < planets.length; j++) {
+      const b = planets[j];
+      if (a.parent === b || b.parent === a) continue;
+      const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1;
+      const pullR = (a.r + b.r) * 8;
+      const dangerR = (a.r + b.r) * 2.2;
+      if (d < pullR && d > a.r + b.r + 1) {
+        const pull = (a.r * b.r) / (d * d) * dt * 2;
+        a.vx = (a.vx || 0) + dx / d * pull; a.vy = (a.vy || 0) + dy / d * pull;
+        b.vx = (b.vx || 0) - dx / d * pull; b.vy = (b.vy || 0) - dy / d * pull;
+      }
+      if (d < dangerR) {
+        // Close contact: glow hot red, and stay hot
+        const heat = Math.min(1, (dangerR - d) / dangerR + 0.3);
+        a.hot = Math.max(a.hot || 0, heat);
+        b.hot = Math.max(b.hot || 0, heat);
+        if ((a.hot || 0) > 0.85 && (b.hot || 0) > 0.85 && Math.random() < dt * 2) sparkle((a.x + b.x) / 2, (a.y + b.y) / 2, "#ff3030");
+      }
+    }
+  }
+  // Humans find out Earth is bad -> they destroy it
+  if (!earthBadTriggered && physicsHotCount >= 6 && !earth.dead && !sagaRunning) {
+    earthBadTriggered = true;
+    hint("Too many planets are glowing hot red. The humans decide Earth is bad and destroy it.");
+    setTimeout(() => {
+      if (!earth.dead) destroyEarth("The humans destroyed Earth because they learned it was causing planets to glow hot red. Everyone escaped in ships first.");
+      setTimeout(() => startKBSRaid(), 2500);
+    }, 3500);
+  }
+}
+let kbsRaidDone = false;
+let kbsRaidPending = false;
+let raidShips = [];
+function startKBSRaid() {
+  if (kbsRaidDone) return; kbsRaidDone = true;
+  hint("The humans raided KBS Earth and destroyed everyone.");
+  const gate = bodies.find(b => b.kind === "gate" && !b.dead);
+  const tx = gate ? gate.x : 0, ty = gate ? gate.y : 0;
+  for (let i = 0; i < 5; i++) {
+    const a = Math.random() * Math.PI * 2, d = 900;
+    raidShips.push({ x: Math.cos(a) * d, y: Math.sin(a) * d, tx, ty, done: false });
+  }
+  if (world === "kbs") killKBSNow();
+  else kbsRaidPending = true;
+}
+function killKBSNow() {
+  const ke = byName("KBS Earth");
+  if (ke && !ke.dead) { burst(ke.x, ke.y, "#9f3", 90, ke.r); ke.dead = true; }
+  for (const b of bodies) {
+    if (b.dead || b.kind === "star" || b.kind === "gate") continue;
+    if (b.friendPlanet || b.kbsBH) continue;
+    if (world === "kbs" || b.awake) { burst(b.x, b.y, b.color, 30, b.r); b.dead = true; }
+  }
+  hint("The raid wiped out the KBS solar system.");
+}
+function raidShipsUpdate(dt) {
+  for (const s of raidShips) {
+    if (s.done) continue;
+    const dx = s.tx - s.x, dy = s.ty - s.y, d = Math.hypot(dx, dy) || 1;
+    const sp = 120;
+    s.x += dx / d * sp * dt; s.y += dy / d * sp * dt;
+    if (Math.random() < 0.6) sparkle(s.x - dx/d*6, s.y - dy/d*6, "#ff3020");
+    if (d < 18) { s.done = true; burst(s.x, s.y, "#ff5a3a", 12, 3); }
+  }
+}
+function physicsDrift(dt) {
+  if (!physicsOn) return;
+  for (const b of bodies) {
+    if (!b.vx && !b.vy) continue;
+    if (b.state !== "orbit") continue;
+    if (b.kind === "star" || b.kind === "monster" || b.kind === "gate") continue;
+    const vr = (b.vx * Math.cos(b.angle) + b.vy * Math.sin(b.angle));
+    b.dist = Math.max(60, b.dist + vr * dt * 20);
+    b.vx *= 0.85; b.vy *= 0.85;
+  }
 }
 function monsterUpdate(m, dt) {
   m.timer -= dt;
@@ -1047,7 +1198,15 @@ async function goThroughGate() {
   cam.x = earth.x; cam.y = earth.y; cam.z = 0.9; cam.tx = null;
   updatePop();
   hint("You came through the Friend Gate. This sun is a " + st.name + ".");
-  await sleepMs(3500);
+  await sleepMs(1500);
+  if (world !== "kbs") return;
+  if (kbsRaidPending) {
+    kbsRaidPending = false;
+    await story(["The raid ships arrive through the gate.", "They have come for KBS Earth."], 1400);
+    killKBSNow();
+    return;
+  }
+  await sleepMs(2000);
   if (world !== "kbs") return;
   sun.awake = true;
   boom(1.2); shake = 10;
@@ -1334,13 +1493,19 @@ const RING_TEX = canvasTex(256, 256, (g, w, h) => {
   }
   g.globalAlpha = 1;
 });
+const EARTH_THEMES = {
+  normal: { water: "#2f7de0", land: "#3d9a46", poles: "#f2f6ff" },
+  desert: { water: "#d9b26a", land: "#c48a3e", poles: "#eed7a1" },
+  ice: { water: "#8ac2ef", land: "#d6edfa", poles: "#ffffff" },
+  jungle: { water: "#1f4f7a", land: "#1f8b2e", poles: "#eafbe1" }
+};
 function earthTex(b) {
   return canvasTex(512, 256, (g, w, h) => {
-    g.fillStyle = "#2f7de0"; g.fillRect(0, 0, w, h);
-    g.fillStyle = "#3d9a46";
+    const th = EARTH_THEMES[b.theme] || EARTH_THEMES.normal; g.fillStyle = th.water; g.fillRect(0, 0, w, h);
+    g.fillStyle = th.land;
     const land = [[90, 80, 60], [150, 130, 45], [300, 90, 70], [340, 170, 40], [430, 120, 55], [220, 200, 35]];
     for (const [x, y, r] of land) { g.beginPath(); g.ellipse(x, y, r, r * 0.7, 0.4, 0, 6.283); g.fill(); }
-    g.fillStyle = "#f2f6ff"; g.fillRect(0, 0, w, 14); g.fillRect(0, h - 14, w, 14);
+    g.fillStyle = th.poles; g.fillRect(0, 0, w, 14); g.fillRect(0, h - 14, w, 14);
     for (const c of craters) { g.fillStyle = "rgba(60,30,10,0.9)"; g.beginPath(); g.arc((c.a / 6.283 % 1 + 1) % 1 * w, h * (0.3 + 0.4 * c.f), 18 + 20 * c.s, 0, 6.283); g.fill(); }
     for (const c of cities) { g.fillStyle = "#ffe27a"; g.beginPath(); g.arc((c.a / 6.283 % 1 + 1) % 1 * w, h * (0.2 + 0.6 * c.f), 5 * c.s + 2, 0, 6.283); g.fill(); }
     if (b.kbs) {
@@ -1490,7 +1655,7 @@ function syncSpace(dt) {
     g.scale.setScalar(b.r);
     u.ball.rotation.y += dt * 0.3;
     if (u.earthKey !== undefined) {
-      const key = cities.length + ":" + craters.length;
+      const key = cities.length + ":" + craters.length + ":" + (b.theme || "normal") + ":" + earthThemeKey;
       if (key !== u.earthKey) { u.earthKey = key; u.ball.material.map && u.ball.material.map.dispose(); u.ball.material.map = earthTex(b); u.ball.material.needsUpdate = true; }
       if (b.burn !== undefined) { const bk = 1 - 0.75 * (b.burn || 0); u.ball.material.color = new THREE.Color(bk, bk * 0.55, bk * 0.25); u.ball.material.needsUpdate = true; }
       if (u.face) {
@@ -1508,6 +1673,17 @@ function syncSpace(dt) {
       u.face.position.copy(toCamDir(g.position, b.r * 1.03)).sub(g.position).divideScalar(b.r);
     }
     if (u.disk) u.disk.rotation.z += dt * 1.5;
+    if (b.hot && b.hot > 0.05 && u.ball && u.ball.material) {
+      const h = Math.min(1, b.hot);
+      u.ball.material.color = new THREE.Color(1, 1 - h * 0.85, 1 - h * 0.9);
+      u.ball.material.emissive = new THREE.Color(h * 0.6, h * 0.05, 0);
+      u.ball.material.needsUpdate = true;
+    } else if (u.hotWas && u.ball && u.ball.material) {
+      u.ball.material.color = new THREE.Color(1, 1, 1);
+      u.ball.material.emissive = new THREE.Color(0, 0, 0);
+      u.ball.material.needsUpdate = true;
+    }
+    if (u.ball) u.hotWas = b.hot && b.hot > 0.05;
     if (b.kind === "deathmoon") u.glow.material.opacity = 0.9 * (b.chomp || 0) / 0.4;
     else if (b.kind === "blackhole") u.glow.material.opacity = 0.8;
     else u.glow.material.opacity = Math.max(0.55 * b.eye, 0.5 * (b.faceEye || 0)) * (0.85 + 0.15 * Math.sin(t * 6));
@@ -2178,4 +2354,4 @@ setMode("look");
 $("hint").style.display = "none";
 requestAnimationFrame(frame);
 // for testing
-window.G = { get bodies() { return bodies; }, get earth() { return earth; }, get people() { return people; }, get surf() { return surf; }, get world() { return world; }, cam, update, tap, setMode, chooseTool, startDoomsday, showCard, flyDown, flyUp, fireLaser, jump, openWormhole, goThroughGate, goHome, timeTravel, byName, summonMonster, impact, startAngryMoon, buildDeathMoon, fireGammaRayBurst, startPlucker, launchFriendMoons, startFriendHoles, get sagaRunning() { return sagaRunning; }, set paused(v) { paused = v; }, sk2 };
+window.G = { get bodies() { return bodies; }, get earth() { return earth; }, get people() { return people; }, get surf() { return surf; }, get world() { return world; }, cam, update, tap, setMode, chooseTool, startDoomsday, showCard, flyDown, flyUp, fireLaser, jump, openWormhole, goThroughGate, goHome, timeTravel, byName, summonMonster, impact, startAngryMoon, startKBSRaid, get raidShips() { return raidShips; }, get kbsRaidDone() { return kbsRaidDone; }, buildDeathMoon, fireGammaRayBurst, startPlucker, launchFriendMoons, startFriendHoles, get sagaRunning() { return sagaRunning; }, set paused(v) { paused = v; }, sk2 };
