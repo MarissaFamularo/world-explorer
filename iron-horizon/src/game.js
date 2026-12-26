@@ -13,9 +13,11 @@ import { makeValley } from './dam.js';
 import { makeFall } from './fall.js';
 import { makeBreach, LEN, HOLE } from './breach.js';
 import { makeCryo } from './cryo.js';
+import { makeTanks } from './tanks.js';
 import { makeInfected } from './infected.js';
 import { makeRuins } from './ruins.js';
 import { makeAmbush, LENGTH } from './ambush.js';
+import { makeRaid } from './raid.js';
 import { makeCrimsonMantis } from './crimson.js';
 import { makeVanguardTitan } from './vanguard.js';
 import { makeBravoThunder } from './bravo.js';
@@ -178,8 +180,10 @@ function beginFour() {
 }
 function leaveFour() {
   if (!four) return; four = false; escape.visible = ray.visible = rayIn.visible = false; for (const id of ['bEject', 'years']) $(id).classList.add('hide'); $('frost').style.opacity = $('dark').style.opacity = 0; document.body.classList.remove('foot'); $('foeName').textContent = foe.name;
-  if (cryo && cryo.g.visible) { cryo.g.visible = false; for (const o of above()) o.visible = true; K.root.visible = true; moon.color.set(0xd3e6f5); rim.color.set(0xff8a3c); blast.color.set(0xff9a40); blast.intensity = 0; hemi.color.set(0xa9c4d6); hemi.groundColor.set(0x1b2a2e); scene.fog.near = 130; scene.fog.far = 460; cam.rotation.order = 'XYZ'; fire.clear(); smoke.clear(); }
+  if (tanks && tanks.g.visible) { tanks.g.visible = false; document.body.classList.remove('march', 'locked'); $('hpM').firstChild.textContent = 'Striker Titan'; $('bFire').childNodes[2].textContent = 'Shoots 5 missiles'; $('dark').style.opacity = 0; backToHarbor(); }
+  if (cryo && cryo.g.visible) { cryo.g.visible = false; backToHarbor(); }
 }
+function backToHarbor() { for (const o of above()) o.visible = true; K.root.visible = true; moon.color.set(0xd3e6f5); rim.color.set(0xff8a3c); blast.color.set(0xff9a40); blast.intensity = 0; hemi.color.set(0xa9c4d6); hemi.groundColor.set(0x1b2a2e); scene.fog.near = 130; scene.fog.far = 460; cam.rotation.order = 'XYZ'; fire.clear(); smoke.clear(); }
 function startLaser() { go('laser'); mode('roar'); U.laneOn.value = U.ringOn.value = 0; snd.alarm(); say('Warning. A laser is aimed at you.', 1.6); while (shots.length) scene.remove(shots.pop().o); mech.left = 0; }
 function eject() { if (state !== 'laser' || stT < 1.8) return; $('bEject').classList.add('hide'); go('eject'); escape.visible = true; escape.position.copy(mech.p).setY(FEET + 24); snd.launch(); snd.boom(); shake = 1.4; $('bSkip').classList.remove('hide'); $('hud').classList.add('hide'); say('', 0); $('msg').classList.remove('on'); }
 function tickFour(dt) {
@@ -200,7 +204,22 @@ function wakeUp() {
   if (within) { within = false; cockpit.show(false); for (const o of bodyParts) o.visible = true; } cryo.g.visible = true; cryo.start(); snd.rainStops(); $('years').classList.add('hide'); $('hud').classList.remove('hide'); document.body.classList.add('foot'); document.body.classList.remove('watch'); cam.rotation.order = 'YXZ'; shake = 0; go('cryo');
 }
 const mix3 = (c, a, b, e, n) => { const k = n < 0.5 ? n * 2 : n * 2 - 1, [p, q] = n < 0.5 ? [a, b] : [b, e]; c.setRGB(lerp(p[0], q[0], k), lerp(p[1], q[1], k), lerp(p[2], q[2], k)); };
-function duck() { if (cryo && !(cryo.S.tired && !cryo.me.duck) && $('bHide').classList.contains('on')) { cryo.me.duck = cryo.me.duck ? 0 : 1; snd.tap(); } }
+// ---- mission 5, the tank battle ----
+let tanks = null; const newTanks = () => { tanks ||= makeTanks({ snd, say, bump: bumpBy, fire, smoke, explode }); return tanks; };
+function beginFive() {
+  leaveFall(); leaveBreach(); leaveFour(); leaveDuo(); fire.clear(); smoke.clear(); four = true; newTanks(); scene.add(tanks.g); for (const o of above()) o.visible = false; K.root.visible = false; $('artB').style.opacity = $('hurt').style.opacity = 0; if (within) { within = false; cockpit.show(false); for (const o of bodyParts) o.visible = true; }
+  tanks.g.visible = true; tanks.start(); snd.rainStops(); for (const id of ['title', 'artT', 'end', 'bSkip']) $(id).classList.add('hide'); $('hud').classList.remove('hide'); $('bHorn').classList.remove('ready'); document.body.classList.add('march'); document.body.classList.remove('watch', 'foot'); $('hpM').firstChild.textContent = 'You'; $('bFire').childNodes[2].textContent = 'Railgun'; cam.rotation.order = 'YXZ'; shake = 0; drag = null; go('tanks');
+}
+function tickTanks(dt) {
+  const over = !$('end').classList.contains('hide'), k = over ? 0 : 1, me = tanks.me, S = tanks.S, x = clamp((keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + pad.x, -1, 1) * k, y = clamp((keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - pad.y, -1, 1) * k, r = tanks.tick(dt, T, { x, y, turn: ((keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0)) * k });
+  shake = Math.max(0, shake - dt * 1.8); cam.position.set(me.p.x + R(shake) * 0.25, me.eye + Math.abs(Math.sin(me.bob)) * 0.1 + R(shake) * 0.25, me.p.z); cam.rotation.set(me.pitch, me.yaw, 0);
+  scene.fog.color.setRGB(0.36, 0.4, 0.42); scene.fog.near = 70; scene.fog.far = 520; moon.color.setRGB(1, 0.94, 0.84); moon.intensity = 2.6; hemi.color.setRGB(0.78, 0.86, 0.92); hemi.groundColor.setRGB(0.3, 0.28, 0.25); hemi.intensity = 1.5; rim.intensity = 0; moon.target.position.set(me.p.x - Math.sin(me.yaw) * 26, 0, me.p.z - Math.cos(me.yaw) * 26); moon.position.copy(moon.target.position).add(tmp.set(-60, 90, 45)); blast.color.set(0xff9a40); blast.intensity *= Math.exp(-7 * dt); U.flash.value = 0; $('flash').style.opacity = 0; fire.tick(dt); smoke.tick(dt);
+  { const b = $('bHide'), on = !over && me.hp > 0 && ['intro', 'knees', 'kneel', 'core'].includes(S.step); b.classList.toggle('on', on); b.classList.toggle('safe', S.hidden); b.children[0].textContent = me.duck ? 'GET UP' : 'HIDE'; b.children[1].textContent = S.hidden ? 'The wall blocks heat rays' : me.duck ? 'Too open. Go to a wall' : S.tired ? 'Wait for the bar' : S.near ? 'Get down' : 'Go to a wall first'; const h = $('hideBar'); h.classList.toggle('on', on && (!!me.duck || S.hide < 1)); h.classList.toggle('low', S.hide < 0.3 || S.tired); h.querySelector('.fill').style.width = S.hide * 100 + '%'; }
+  document.querySelector('#hpM .fill').style.width = Math.max(0, me.hp) + '%'; document.querySelector('#hpK .fill').style.width = tanks.boss01 * 100 + '%'; $('foeName').textContent = S.step === 'knees' || S.step === 'intro' ? 'Commander: knee lights' : 'Commander: core'; $('cool').style.width = me.cool / N.railWait * 100 + '%'; document.body.classList.toggle('locked', !!S.aim && (S.step === 'knees' || S.step === 'core')); document.body.classList.toggle('aiming', !over && ['knees', 'kneel', 'core'].includes(S.step)); $('hurt').style.opacity = me.hp <= 0 ? 1 : Math.max(Math.exp(-me.hurtT * 2) * 0.9, me.hp < 35 ? 0.4 : 0); $('dark').style.opacity = me.hp <= 0 ? clamp((stT - (deadAt ||= stT) - 0.5) / 0.9, 0, 1) : (deadAt = 0, clamp(1 - stT / 0.8, 0, 1));
+  if (r === 'done' && !over) if (S.end === 'won') finish('You won', 'The Commander fell when its knees broke. Three legs never wobble, even on bumpy ground. But a Tripod can\'t lose even one leg, because two feet can\'t hold it up.'); else finish('You were hit', 'When a blue ring shows up on the ground, walk out of it. Or go to a wall and tap HIDE.');
+}
+function duck() { if (state === 'tanks') { const m = tanks.me, S = tanks.S; if ((m.duck || !S.tired) && $('bHide').classList.contains('on')) { m.duck = m.duck ? 0 : 1; snd.tap(); } return; }
+  if (cryo && !(cryo.S.tired && !cryo.me.duck) && $('bHide').classList.contains('on')) { cryo.me.duck = cryo.me.duck ? 0 : 1; snd.tap(); } }
 function tickCryo(dt) {
   const x = clamp((keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + pad.x, -1, 1), y = clamp((keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - pad.y, -1, 1), over = !$('end').classList.contains('hide'), r = cryo.tick(dt, T, { x: over ? 0 : x, y: over ? 0 : y, look: !!drag }), me = cryo.me, n = cryo.S.night, o = r === 'out' ? 1 : 0;
   $('frost').style.opacity = clamp((2.6 - stT) / 1.6, 0, 1); $('dark').style.opacity = clamp(1 - stT / 0.8, 0, 1); shake = Math.max(0, shake - dt * 1.8); cam.position.set(me.p.x + R(shake) * 0.3, me.p.y + me.eye + Math.abs(Math.sin(me.bob)) * 0.12 + R(shake) * 0.3, me.p.z); cam.rotation.set(me.pitch, me.yaw, 0);
@@ -210,7 +229,8 @@ function tickCryo(dt) {
   document.querySelector('#day .fill').style.width = cryo.S.day * 100 + '%'; $('lootN').textContent = `Loot ${cryo.S.found} of 5`; $('hurt').style.opacity = cryo.S.end === 'dead' ? 1 : cryo.S.seen; if (cryo.S.step === 'dead') $('dark').style.opacity = clamp((stT - (deadAt ||= stT) - 0.5) / 0.9, 0, 1); else deadAt = 0;
   if (r === 'done' && !over) if (cryo.S.end !== 'thrive') finish(cryo.S.end === 'dead' ? 'You died' : 'Not enough', cryo.S.end === 'dead' ? `A blue heat ray hit you. Blue flames are hotter than orange ones. You had ${cryo.S.found} of 5 supplies. Hardcore means one life, so you start over.` : `You got back alive with ${cryo.S.found} of 5 supplies, but the pods need all 5. Start over and loot faster.`); else finish('You thrived', 'You brought back supplies for the 17 pods. Wood frogs can freeze in winter and thaw out alive in spring, because sugar in their bodies protects them. To be continued.');
 }
-$('c').addEventListener('pointerdown', e => { if (state === 'cryo') { drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; $('c').setPointerCapture(e.pointerId); } }); $('c').addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id || !cryo) return; cryo.me.yaw -= (e.clientX - drag.x) * 0.005; cryo.me.pitch = clamp(cryo.me.pitch - (e.clientY - drag.y) * 0.004, -0.9, 1); drag.x = e.clientX; drag.y = e.clientY; }); for (const ev of ['pointerup', 'pointercancel']) $('c').addEventListener(ev, () => drag = null);
+const lookAt = (dx, dy) => { const me = state === 'tanks' ? tanks.me : cryo.me, k = state === 'tanks' ? 0.8 : 1; me.yaw -= dx * 0.005 * k; me.pitch = clamp(me.pitch - dy * 0.004 * k, -0.9, 1); };
+$('c').addEventListener('pointerdown', e => { if (state === 'cryo' || state === 'tanks') { drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; $('c').setPointerCapture(e.pointerId); } }); $('c').addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id || state !== 'cryo' && state !== 'tanks') return; lookAt(e.clientX - drag.x, e.clientY - drag.y); drag.x = e.clientX; drag.y = e.clientY; }); for (const ev of ['pointerup', 'pointercancel']) $('c').addEventListener(ev, () => drag = null);
 function tickFall(dt) {
   U.dawn.value = 0.28; helis.forEach(h => h.visible = false); fall.tick(dt, stT, cam); M.head.rotation.x = -0.35 * clamp((stT - 4) / 2, 0, 1);
   if (at(8, dt)) { snd.thunder(); snd.roar(); shake = 0.7; } if (at(11, dt)) { snd.smash(); snd.thunder(); U.flash.value = 1; shake = 1; } if (at(9.6, dt)) { $('warn').classList.add('on'); snd.alarm(); } if (at(14.5, dt)) $('warn').classList.remove('on'); if (at(16.8, dt)) { snd.boom(); shake = 0.8; }
@@ -219,6 +239,7 @@ function tickFall(dt) {
   if (stT > 30 && $('end').classList.contains('hide')) { $('bSkip').classList.add('hide'); $('warn').classList.remove('on'); finish('The Fall', "To be continued in Part 2. The eye is on Jupiter's Great Red Spot. The real spot is a storm that is wider than Earth."); }
 }
 function shoot() {
+  if (state === 'tanks') return tanks.shoot();
   if (state !== 'fight' || mech.cool > 0 || duo && mech.hp <= 0) return; mech.cool = N.fireWait; mech.fireT = 0; mech.left = mech.volley = volley(mech); fired = true; snd.launch();
 }
 function horn() {
@@ -253,10 +274,10 @@ let duo = false, pvp = false, two = null, target = mech; // target = the player 
 const playTwo = () => { let i = Math.floor(Math.random() * 2); if (duo) i = 1 - mission; begin(i, false, 'team'); }, playPvp = () => begin(Math.floor(Math.random() * 2), false, 'pvp');
 function startDuo(kind) {
   const i = Math.floor(Math.random() * MATES.length); if (!built[i]) { const J = MATES[i][1](); shade(J.root); built[i] = { J, name: MATES[i][0], p: J.root.position }; }
-  two = built[i]; Object.assign(two, { hp: N.mechHealth, yaw: Math.PI, walk: 0, cool: 0, left: 0, fireT: 9, hitT: 9, down: 0, vel: V(), kick: V(), camP: V(18, 21, 64), camL: V(18, 10, 0) }); two.p.set(22, FEET, 36); two.J.root.visible = true; duo = true; pvp = kind === 'pvp'; target = mech; mech.downT = 0; endQuest(); questIn = 6; for (const q of [mech, two]) q.power = q.shield = q.quests = 0;
+  two = built[i]; Object.assign(two, { hp: N.mechHealth, yaw: Math.PI, walk: 0, cool: 0, left: 0, fireT: 9, hitT: 9, down: 0, vel: V(), kick: V(), camP: V(18, 21, 64), camL: V(18, 10, 0) }); two.p.set(22, FEET, 36); two.J.root.visible = true; duo = true; pvp = kind === 'pvp'; if (pvp) { if (N.pvpTripods) raid ||= makeRaid({ scene, snd, say, bump: k => shake = Math.max(shake, k), splash, smoke, hurt: (q, d) => { if (q.shield > 0) { snd.tap(); return; } (q === mech ? hurtMech : hurtTwo)(N.raidDamage, d); q.kick.multiplyScalar(0.4); } }); if (raid) raid.stop(); } target = mech; mech.downT = 0; endQuest(); questIn = 6; for (const q of [mech, two]) q.power = q.shield = q.quests = 0;
   document.body.classList.add('duo'); document.body.classList.toggle('pvp', pvp); $('name2').textContent = two.name; score(); if (inside) swapView();
 }
-function leaveDuo() { if (!duo) return; duo = pvp = false; endQuest(); for (const b of bubbles) b.visible = false; document.body.classList.remove('pvp'); two.J.root.visible = false; target = mech; mech.downT = 0; document.body.classList.remove('duo'); $('hurt2').style.opacity = 0; if (split) { split = false; size(); } }
+function leaveDuo() { if (!duo) return; duo = pvp = false; endQuest(); if (raid) raid.stop(); for (const b of bubbles) b.visible = false; document.body.classList.remove('pvp'); two.J.root.visible = false; target = mech; mech.downT = 0; document.body.classList.remove('duo'); $('hurt2').style.opacity = 0; if (split) { split = false; size(); } }
 function hurtMate(d, dir) { // the kaiju hits the player it is after
   if (target === mech) hurtMech(d, dir); else hurtTwo(d, dir);
 }
@@ -284,11 +305,11 @@ function tickQuests(dt) {
   if (near && near[0] < 9) { quest.q[3](near[1]); near[1].quests++; score(); splash(near[1].p, 20, 14); snd.tap(); say((near[1] === mech ? 'Striker Titan' : two.name) + ' finished the quest.', 2.5); endQuest(); if (near[1].quests >= N.questsToWin) winPvp(near[1], 'finished ' + N.questsToWin + ' quests'); } else if (quest.t > 22) { say('The quest is over. Nobody got there.', 2.5); endQuest(); }
 }
 // two ways to win PvP: beat the other mech, or finish enough quests
-let winner = mech, how = ''; function winPvp(q, why) { winner = q; how = why; go('won'); endQuest(); $('bHorn').classList.add('ready'); snd.boom(); say(`${q.name || 'Striker Titan'} ${why} and wins. Blow the warhorn.`, 9999); }
+let raid = null, winner = mech, how = ''; function winPvp(q, why) { winner = q; how = why; go('won'); endQuest(); $('bHorn').classList.add('ready'); snd.boom(); say(`${q.name || 'Striker Titan'} ${why} and wins. Blow the warhorn.`, 9999); }
 function score() { $('q1').textContent = pvp ? `Quests ${mech.quests} of ${N.questsToWin}` : ''; $('q2').textContent = pvp ? `Quests ${two.quests} of ${N.questsToWin}` : ''; }
 function shoot2() { if (!duo || state !== 'fight' || two.cool > 0 || two.hp <= 0) return; two.cool = N.fireWait; two.fireT = 0; two.left = two.volley = volley(two); snd.launch(); }
 function tickTwo(dt) {
-  if (pvp) { tickQuests(dt); tr.p.set((mech.p.x + two.p.x) / 2, -48, (mech.p.z + two.p.z) / 2); } const J = two.J, p = two.p, up = two.hp > 0; if (target.hp <= 0) target = target === mech ? two : mech; else if (tr.st === 'tired' && tr.t < dt * 1.5) target = mech.hp > 0 && (!up || Math.random() < 0.5) ? mech : two;
+  if (pvp) { tickQuests(dt); if (raid) { if (state === 'fight' && !raid.on && stT > N.raidAt) raid.start(mission === 1); raid.tick(dt, T, [mech, two], state === 'fight'); raid.solid(mech.p); raid.solid(two.p); } tr.p.set((mech.p.x + two.p.x) / 2, -48, (mech.p.z + two.p.z) / 2); } const J = two.J, p = two.p, up = two.hp > 0; if (target.hp <= 0) target = target === mech ? two : mech; else if (tr.st === 'tired' && tr.t < dt * 1.5) target = mech.hp > 0 && (!up || Math.random() < 0.5) ? mech : two;
   to.copy(pvp ? mech.p : tr.p).sub(p).setY(0); const dist = to.length() || 1; fwd.copy(to).normalize(); side.set(-fwd.z, 0, fwd.x);
   let x = 0, y = 0; if (up && state === 'fight') { x = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0) + pad2.x; y = (keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0) - pad2.y; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } }
   tmp.set(0, 0, 0).addScaledVector(side, x).addScaledVector(fwd, y).multiplyScalar(N.mechSpeed); two.vel.lerp(tmp, 1 - Math.exp(-6 * dt)); two.kick.multiplyScalar(Math.exp(-3.5 * dt)); p.addScaledVector(two.vel, dt).addScaledVector(two.kick, dt); if (mission === 1 && !pvp && state === 'fight' && p.z < 95) p.z += 1.8 * dt;
@@ -311,13 +332,13 @@ function draw() { // one picture, or two pictures, one above the other
 
 // ---- controls ----
 const keys = {}, pad = { x: 0, y: 0, id: null };
-addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) state === 'cryo' ? duck() : shoot(); } if (e.code === 'KeyH') horn(); if (e.code === 'Enter' && duo) { e.preventDefault(); shoot2(); } if (e.code === 'KeyC' && !e.repeat) swapView(); if (e.code.startsWith('Arrow')) e.preventDefault(); });
+addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) state === 'cryo' ? duck() : shoot(); } if (e.code === 'ShiftLeft' && !e.repeat && state === 'tanks') duck(); if (e.code === 'KeyH') horn(); if (e.code === 'Enter' && duo) { e.preventDefault(); shoot2(); } if (e.code === 'KeyC' && !e.repeat) swapView(); if (e.code.startsWith('Arrow')) e.preventDefault(); });
 addEventListener('keyup', e => keys[e.code] = false); addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 function bindStick(stick, knob, pad) { const moveStick = e => { const r = stick.getBoundingClientRect(); let x = (e.clientX - r.left - 70) / 50, y = (e.clientY - r.top - 70) / 50; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } pad.x = x; pad.y = y; knob.style.transform = `translate(${x * 42}px,${y * 42}px)`; };
 stick.addEventListener('pointerdown', e => { pad.id = e.pointerId; stick.setPointerCapture(e.pointerId); moveStick(e); }); stick.addEventListener('pointermove', e => { if (e.pointerId === pad.id) moveStick(e); });
 for (const ev of ['pointerup', 'pointercancel']) stick.addEventListener(ev, () => { pad.id = null; pad.x = pad.y = 0; knob.style.transform = ''; }); }
 bindStick($('stick'), $('knob'), pad); bindStick($('stick2'), $('knob2'), pad2); $('bFire2').addEventListener('pointerdown', shoot2);
-$('bFire').addEventListener('pointerdown', shoot); $('bHorn').addEventListener('pointerdown', horn); $('bEject').addEventListener('pointerdown', eject); $('bHide').addEventListener('pointerdown', e => { e.preventDefault(); duck(); }); $('bView').addEventListener('pointerdown', swapView); for (const [id, f] of [['start', () => begin(0)], ['start2', () => begin(1)], ['start3', () => begin(2)], ['start4', beginFour], ['startTwo', playTwo], ['startPvp', playPvp], ['again', () => four ? beginFour() : state === 'fall' ? ending() : begin(mission, false, pvp ? 'pvp' : duo && 'team')], ['next', () => duo ? playTwo() : state === 'fall' ? beginFour() : nextUp() < 0 ? ending() : begin(nextUp())], ['fall', () => allKilled() ? ending() : showKills(true)], ['bSkip', () => { if (state === 'eject') stT = 10; if (state === 'breach') stT = LEN; if (state === 'fall') { stT = Math.max(stT, 30); snd.boom(); } if (state === 'duel') { ambush.finish(tr, K); stT = LENGTH; } }], ['pick', title]]) $(id).onclick = e => { e.currentTarget.blur(); f(); };
+$('bFire').addEventListener('pointerdown', shoot); { let f = null; const b = $('bFire'); b.addEventListener('pointerdown', e => { if (state === 'tanks') { f = { id: e.pointerId, x: e.clientX, y: e.clientY }; b.setPointerCapture(e.pointerId); } }); b.addEventListener('pointermove', e => { if (f && e.pointerId === f.id && state === 'tanks') { lookAt(e.clientX - f.x, e.clientY - f.y); f.x = e.clientX; f.y = e.clientY; } }); for (const ev of ['pointerup', 'pointercancel']) b.addEventListener(ev, () => f = null); } /* keep your finger on FIRE and slide to aim */  $('bHorn').addEventListener('pointerdown', horn); $('bEject').addEventListener('pointerdown', eject); $('bHide').addEventListener('pointerdown', e => { e.preventDefault(); duck(); }); $('bView').addEventListener('pointerdown', swapView); for (const [id, f] of [['start', () => begin(0)], ['start2', () => begin(1)], ['start3', () => begin(2)], ['start4', beginFour], ['start5', beginFive], ['startTwo', playTwo], ['startPvp', playPvp], ['again', () => state === 'tanks' ? beginFive() : four ? beginFour() : state === 'fall' ? ending() : begin(mission, false, pvp ? 'pvp' : duo && 'team')], ['next', () => duo ? playTwo() : state === 'fall' ? beginFour() : nextUp() < 0 ? ending() : begin(nextUp())], ['fall', () => allKilled() ? ending() : showKills(true)], ['bSkip', () => { if (state === 'eject') stT = 10; if (state === 'breach') stT = LEN; if (state === 'fall') { stT = Math.max(stT, 30); snd.boom(); } if (state === 'duel') { ambush.finish(tr, K); stT = LENGTH; } }], ['pick', title]]) $(id).onclick = e => { e.currentTarget.blur(); f(); };
 function title() { leaveFall(); leaveFour(); leaveDuo(); showKills(); $('bSkip').classList.add('hide'); $('hud').classList.add('hide'); setMission(0); K.root.rotation.set(0, 0, 0); U.dawn.value = U.laneOn.value = U.ringOn.value = 0; snd.rainStarts(); mech.fireT = mech.hitT = 9; M.root.rotation.set(0, 0, 0); M.hurt1.visible = M.hurt2.visible = false; tr.hp = foe.hp; fire.clear(); smoke.clear(); go('title'); $('end').classList.add('hide'); $('title').classList.remove('hide'); $('artT').classList.remove('hide'); $('hurt').style.opacity = 0; }
 document.addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('gesturestart', e => e.preventDefault());
 
@@ -397,7 +418,7 @@ function tickTrenched(dt) {
 function tick(dt) {
   const win = pvp ? winner : mech;
   T += dt; stT += dt; U.t.value = T; if (msgT > 0 && (msgT -= dt) <= 0) $('msg').classList.remove('on');
-  if (state === 'cryo') return tickCryo(dt);
+  if (state === 'cryo') return tickCryo(dt); if (state === 'tanks') return tickTanks(dt);
   if (state === 'title') { tr.p.set(15, FEET - 0.6, -10); tr.st = 'walk'; tr.t = 0; mech.p.set(-15, FEET, 0); mech.hp = 100; U.open.value = 0.5; U.breach.value.set(20, 0, -40); tr.yaw = -0.95; tickTrenched(dt); tr.spd = 0; tr.yaw = -0.95; mech.yaw = 0.75; tickMech(dt); }
   else { U.breach.value.set(0, 0, -70); tickTrenched(dt); tickMech(dt); if (duo) tickTwo(dt); }
   if (mission === 2 && state !== 'title') {
@@ -449,11 +470,11 @@ function tick(dt) {
   $('cool').style.width = mech.cool / N.fireWait * 100 + '%'; $('flash').style.opacity = U.flash.value * 0.12; const low = state === 'fight' && mech.hp < N.mechHealth * 0.34; $('hurt').style.opacity = Math.max(Math.exp(-mech.hitT * 3) * 0.8, low ? 0.3 + Math.sin(T * 5) * 0.12 : 0);
 }
 function finish(h, p) {
-  const more = nextUp() >= 0, over = state === 'fall'; $('endH').textContent = h; $('endP').textContent = p; $('again').textContent = state === 'cryo' ? 'Start over' : over ? 'Watch again' : 'Battle again'; $('next').textContent = more || over ? 'Next mission' : 'Watch the ending';
+  const more = nextUp() >= 0, over = state === 'fall'; $('endH').textContent = h; $('endP').textContent = p; $('again').textContent = state === 'cryo' || state === 'tanks' ? 'Start over' : over ? 'Watch again' : 'Battle again'; $('next').textContent = more || over ? 'Next mission' : 'Watch the ending';
   $('next').classList.toggle('hide', pvp || !['horn', 'rip', 'fall'].includes(state)); $('pick').classList.toggle('hide', !over && !$('next').classList.contains('hide')); $('end').classList.remove('hide'); $('hud').classList.add('hide');
 }
 
-let last = 0, slow = 0.016, loading = true; const G = window.IH = { auto: true, tick, mech, tr, get foe() { return foe; }, get mission() { return mission; }, keys, shoot, horn, begin, ending, beginFour, eject, get cryo() { return cryo; }, get ambush() { return ambush; }, swapView, get within() { return within; }, hit: d => hurtMech(d, V(0, 0, 1)), get state() { return state; }, comp, render: () => draw(), playTwo, playPvp, shoot2, get quest() { return quest && { x: light.position.x, z: light.position.z, name: quest.q[0] }; }, get two() { return two; }, get duo() { return duo; } };
+let last = 0, slow = 0.016, loading = true; const G = window.IH = { auto: true, tick, mech, tr, get foe() { return foe; }, get mission() { return mission; }, keys, shoot, horn, begin, ending, beginFour, eject, get cryo() { return cryo; }, beginFive, duck, get tanks() { return tanks; }, get ambush() { return ambush; }, swapView, get within() { return within; }, hit: d => hurtMech(d, V(0, 0, 1)), get state() { return state; }, comp, render: () => draw(), playTwo, playPvp, shoot2, get quest() { return quest && { x: light.position.x, z: light.position.z, name: quest.q[0] }; }, get two() { return two; }, get duo() { return duo; }, get raid() { return raid; } };
 renderer.setAnimationLoop(t => { if (!G.auto || loading) return; const dt = Math.min((t - last) / 1000 || 0.016, 0.05); last = t; tick(dt); G.render();
   slow = lerp(slow, dt, 0.03); // slow device: draw fewer pixels first, then skip the glow
   if (T > 4 && slow > 0.03 && (quality > 1 || bloom.enabled)) { if (quality > 1) quality = quality > 1.5 ? 1.5 : 1; else bloom.enabled = false; size(); slow = 0.016; } });
@@ -469,7 +490,7 @@ async function warm(g) { // get one place ready to draw: hide the harbor, prepar
 }
 const bumpBy = k => shake = Math.max(shake, k);
 G.ready = (async () => {
-  const c = $('c'), steps = [['Making the harbor', () => warm(null)], ['Opening the breach', () => { breach ||= makeBreach({ fire, smoke, snd, bump: bumpBy }); return warm(breach.g); }], ['Growing the city', () => { cryo ||= makeCryo({ snd, say, bump: bumpBy }); }], ['Waking the Tripods', () => warm(cryo.g)]];
+  const c = $('c'), steps = [['Making the harbor', () => warm(null)], ['Opening the breach', () => { breach ||= makeBreach({ fire, smoke, snd, bump: bumpBy }); return warm(breach.g); }], ['Growing the city', () => { cryo ||= makeCryo({ snd, say, bump: bumpBy }); }], ['Waking the Tripods', () => warm(cryo.g)], ['Driving in the tanks', () => warm(newTanks().g)]];
   $('loadN').textContent = `Your screen gets ${(c.width * c.height).toLocaleString('en-US')} pixels. The game draws them all again many times every second.`;
   for (let i = 0; i < steps.length; i++) { $('loadT').textContent = steps[i][0]; await wait(30); try { await steps[i][1](); } catch (e) { console.error(e); } $('loadF').style.width = (i + 1) / steps.length * 100 + '%'; }
   await wait(250); loading = false; $('load').classList.add('hide');

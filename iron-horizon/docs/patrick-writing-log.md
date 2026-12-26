@@ -128,3 +128,15 @@ Split screen or a scene with two places:
 "make 2 player up and down so it’s easy"
 "Not always kill and pvp tripods come"
 "It needs WiFi finch that" (offline mode did not work on the iPad)
+"GitHub will not work fix thta"
+
+## 2026-12-26: Sovereign Commander and Harvester Tripods (not built yet)
+He sent two design files. How you fight them:
+"Tanks and us"
+What the player is in that battle (sent with three pictures and design files):
+"On foot and here are some cheats"
+"Progress bar"
+(1:39 PM: he sent three 3D model files and a low-poly guide, no words. Saved in reference/models3d/.)
+What the people's weapons do to the Sovereign Commander:
+"Hurt it"
+(1:47 PM: he sent three pictures and two design files, no words: the Commander breaking up a road, a Tripod army, and the Commander wrecked in the harbor.)

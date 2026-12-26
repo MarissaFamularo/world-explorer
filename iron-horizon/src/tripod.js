@@ -1,17 +1,19 @@
-// The three Tripods, built from the design files in reference/tripods: 0 = Scout Pod, 1 = Ironclad, 2 = Leviathan.
+// The three Tripods, built from the design files in reference/tripods: 0 = Scout Pod, 1 = Ironclad, 2 = Leviathan. Kinds 3 to 5 are in bigpods.js.
 // All have three legs with backward knees higher than the body. None of them has eyes or a cockpit.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { loft, lump, horn } from './beastkit.js';
 import { weld } from './mechkit.js';
 import { addDetail } from './detail.js';
+import { commander, harvester, strider } from './bigpods.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), DOWN = V(0, -1, 0), PI = Math.PI;
 const own = (color, o, grain) => { const m = new THREE.MeshStandardMaterial({ color, ...o }); m.userData.own = true; if (grain) addDetail(m, ...grain, true, 190); return m; };
 let M = null;
 const mats = () => M ||= {
   armor: own(0x4a5464, { roughness: 0.34, metalness: 0.6 }, [0.5, 0.05, 0.25]), edge: own(0x6f7a86, { roughness: 0.35, metalness: 0.75 }), dark: own(0x15181d, { roughness: 0.6, metalness: 0.4 }), steel: own(0xa3abb0, { roughness: 0.25, metalness: 0.85 }),
   shell: own(0x2b3542, { roughness: 0.6, metalness: 0.25 }, [0.8, 0.05, 0.2]), pale: own(0xb9bdb6, { roughness: 0.55, metalness: 0.1 }), dome: own(0xe8f1f5, { roughness: 0.1, metalness: 0.4 }),
-  iron: own(0x4c5548, { roughness: 0.6, metalness: 0.5 }, [0.6, 0.06, 0.35]), bronze: own(0x9a6a35, { roughness: 0.38, metalness: 0.8 }, [0.7, 0.05, 0.3]), brass: own(0xc79a4b, { roughness: 0.3, metalness: 0.85 }) };
+  iron: own(0x4c5548, { roughness: 0.6, metalness: 0.5 }, [0.6, 0.06, 0.35]), bronze: own(0x9a6a35, { roughness: 0.38, metalness: 0.8 }, [0.7, 0.05, 0.3]), brass: own(0xc79a4b, { roughness: 0.3, metalness: 0.85 }),
+  black: own(0x6a6f76, { roughness: 0.5, metalness: 0.35, side: THREE.DoubleSide }, [0.45, 0.05, 0.28]), glass: own(0xb8d070, { roughness: 0.06, metalness: 0.1, transparent: true, opacity: 0.26, depthWrite: false }) };
 const glowM = (c, k) => new THREE.MeshStandardMaterial({ color: 0x080808, emissive: c, emissiveIntensity: k });
 const place = (g, p = [0, 0, 0], r = [0, 0, 0]) => { g.rotateX(r[0]); g.rotateY(r[1]); g.rotateZ(r[2]); g.translate(...p); return g; };
 const add = (j, g, m, p, r) => { const q = new THREE.Mesh(place(g, p, r), m); j.add(q); return q; };
@@ -25,7 +27,10 @@ const barG = cyl(1, 1, 1, 10), clawToe = a => { const g = join(place(box(1.1, 0.
 const LEG = [
   { up: join(cyl(0.62, 0.42, 1, 8), place(cyl(0.95, 0.8, 0.12, 8), [0, 0.4, 0])), low: join(cyl(0.6, 0.26, 1, 8), place(cyl(0.9, 0.7, 0.05, 8), [0, 0.44, 0])), foot: join(place(new THREE.ConeGeometry(0.34, 2.6, 7), [0, 0.9, 0], [PI, 0, 0])), body: 'shell', joint: 'pale', rod: 'pale', r: [0.8, 0.75, 1.05, 1.1], rods: 0.12 },
   { up: join(cyl(0.55, 0.55, 1, 14), place(cyl(1, 1, 0.42, 14), [0, -0.24, 0]), place(cyl(1.15, 1.15, 0.05, 14), [0, -0.03, 0]), place(cyl(1.15, 1.15, 0.05, 14), [0, -0.44, 0])), low: join(cyl(0.6, 0.6, 1, 14), place(cyl(1.05, 1.05, 0.5, 14), [0, 0.2, 0]), place(cyl(1.25, 1.25, 0.03, 14), [0, 0.44, 0]), place(cyl(1.25, 1.25, 0.03, 14), [0, -0.05, 0])), foot: join(place(cyl(1.5, 2.1, 1, 10), [0, 0.8, 0]), clawToe(0), clawToe(2.1), clawToe(-2.1)), body: 'iron', joint: 'bronze', rod: 'steel', r: [1.15, 1.05, 2, 2.3], rods: 0.3 },
-  { up: join(cyl(1.25, 0.9, 0.86, 6), place(cyl(1.5, 1.3, 0.2, 6), [0, 0.28, 0]), place(cyl(1.35, 1.1, 0.16, 6), [0, -0.05, 0]), place(cyl(1.2, 1, 0.14, 6), [0, -0.33, 0])), low: join(cyl(1.15, 0.7, 0.98, 6), place(cyl(1.5, 1.15, 0.22, 6), [0, 0.33, 0]), place(cyl(1.25, 1, 0.16, 6), [0, 0.08, 0]), place(cyl(1.05, 0.95, 0.1, 6), [0, -0.38, 0])), foot: join(place(cyl(1.7, 2.5, 1.5, 6), [0, 1, 0]), clawToe(0), clawToe(2.1), clawToe(-2.1)), body: 'armor', joint: 'edge', rod: 'steel', r: [1.85, 1.75, 2.9, 3.3], rods: 0.42 }];
+  { up: join(cyl(1.25, 0.9, 0.86, 6), place(cyl(1.5, 1.3, 0.2, 6), [0, 0.28, 0]), place(cyl(1.35, 1.1, 0.16, 6), [0, -0.05, 0]), place(cyl(1.2, 1, 0.14, 6), [0, -0.33, 0])), low: join(cyl(1.15, 0.7, 0.98, 6), place(cyl(1.5, 1.15, 0.22, 6), [0, 0.33, 0]), place(cyl(1.25, 1, 0.16, 6), [0, 0.08, 0]), place(cyl(1.05, 0.95, 0.1, 6), [0, -0.38, 0])), foot: join(place(cyl(1.7, 2.5, 1.5, 6), [0, 1, 0]), clawToe(0), clawToe(2.1), clawToe(-2.1)), body: 'armor', joint: 'edge', rod: 'steel', r: [1.85, 1.75, 2.9, 3.3], rods: 0.42 },
+  { up: join(cyl(1, 0.8, 0.94, 7), place(cyl(1.3, 1, 0.3, 7), [0, 0.18, 0]), place(cyl(1.15, 0.9, 0.2, 7), [0, -0.28, 0])), low: join(cyl(1.25, 0.6, 0.98, 7), place(cyl(1.5, 1, 0.3, 7), [0, 0.28, 0]), place(new THREE.ConeGeometry(1, 0.24, 6), [0, 0.6, 0]), place(cyl(1, 0.8, 0.16, 7), [0, -0.2, 0])), foot: join(place(cyl(1.6, 2.2, 1.6, 6), [0, 1, 0]), clawToe(0), clawToe(2.1), clawToe(-2.1)), body: 'black', joint: 'edge', rod: 'steel', r: [2.4, 2.1, 2.5, 3], rods: 0.4, lamp: 1.7 },
+  { up: join(cyl(1, 0.8, 0.94, 10), place(cyl(1.25, 1, 0.4, 10), [0, 0.1, 0])), low: join(cyl(1.1, 0.7, 0.98, 10), place(cyl(1.35, 1, 0.36, 10), [0, 0.2, 0])), foot: join(place(cyl(1.9, 2.8, 1.2, 10), [0, 0.8, 0]), clawToe(0), clawToe(2.1), clawToe(-2.1)), body: 'black', joint: 'edge', rod: 'steel', r: [1.5, 1.35, 1.9, 2.2], rods: 0.26, lamp: 1 },
+  { up: join(cyl(1, 0.75, 0.96, 10), place(cyl(1.2, 0.95, 0.3, 10), [0, 0.2, 0])), low: join(cyl(1.2, 0.55, 0.98, 10), place(cyl(1.4, 0.95, 0.24, 10), [0, 0.3, 0]), place(new THREE.ConeGeometry(0.8, 0.14, 7), [0, 0.55, 0])), foot: join(place(cyl(0.9, 1.3, 1.4, 8), [0, 0.9, 0]), clawToe(0), clawToe(2.1), clawToe(-2.1)), body: 'black', joint: 'edge', rod: 'steel', r: [1.35, 1.2, 1.6, 1.9], rods: 0.2, lamp: 1.05 }];
 
 function scout(body, mt) { // small and quick: a swept-back pod with a turning sensor head and two whip antennas
   const { shell, pale, dome, dark } = mt, light = glowM(0x7fd0ff, 1.4), sac = glowM(0x59b8ff, 0.3), hull = group(body), turret = group(body), fins = [group(body), group(body)], flaps = [group(body), group(body)];
@@ -73,16 +78,18 @@ function leviathan(top, mt) { // the giant: thick plates over a glowing inside, 
   weld(hull); return { H: 31, R: 20, hip: 8.6, knee: [9, 15], eye: V(0, -7.1, 14.3), color: [1.2, 0.5, 0.2], live(T, g) { const p = Math.sin(T * 2.2) * 0.3; core.emissiveIntensity = 2 + p + g * 3; inner.emissiveIntensity = 0.7 + p * 0.5 + g * 1.6; vent.emissiveIntensity = 0.3 + g * 3.2; flaps.forEach((f, i) => f.rotation.z = f.s * g * (0.95 + Math.sin(T * 8 + i) * 0.05)); } };
 }
 
+const KIT = { add, group, box, cyl, ring, ball, glowM };
 export function makeTripod(o, kind) {
-  const mt = mats(), body = new THREE.Group(); o.add(body); const look = [scout, ironclad, leviathan][kind](body, mt), K = LEG[kind], B = mt[K.body], J = mt[K.joint], R = mt[K.rod];
-  const mk = (g, m) => { const q = new THREE.Mesh(g, m); o.add(q); return q; }, legs = [0, 1, 2].map(() => ({ up: mk(K.up, B), low: mk(K.low, B), foot: mk(K.foot, kind ? J : R), knee: mk(kind === 0 ? ball(1) : join(place(cyl(1, 1, 1.7, kind === 1 ? 18 : 8), [0, 0, 0], [0, 0, PI / 2]), place(cyl(0.6, 0.6, 2.1, 12), [0, 0, 0], [0, 0, PI / 2])), J), hip: mk(kind === 1 ? join(place(cyl(1, 1, 1.4, 18), [0, 0, 0], [0, 0, PI / 2]), ...Array.from({ length: 12 }, (_, i) => place(box(1, 0.26, 0.26), [0, Math.sin(i * PI / 6) * 1.06, Math.cos(i * PI / 6) * 1.06], [0, 0, 0]))) : ball(1), J), rods: [0, 1, 2, 3].map(() => mk(barG, R)) }));
+  const mt = mats(), body = new THREE.Group(); o.add(body); const look = [scout, ironclad, leviathan, commander, harvester, strider][kind](body, mt, KIT), K = LEG[kind], B = mt[K.body], J = mt[K.joint], R = mt[K.rod];
+  const mk = (g, m) => { const q = new THREE.Mesh(g, m); o.add(q); return q; }, legs = [0, 1, 2].map(() => ({ up: mk(K.up, B), low: mk(K.low, B), foot: mk(K.foot, kind ? J : R), knee: mk(kind === 0 ? ball(1) : join(place(cyl(1, 1, 1.7, kind === 1 ? 18 : 8), [0, 0, 0], [0, 0, PI / 2]), place(cyl(0.6, 0.6, 2.1, 12), [0, 0, 0], [0, 0, PI / 2])), J), hip: mk(kind === 1 ? join(place(cyl(1, 1, 1.4, 18), [0, 0, 0], [0, 0, PI / 2]), ...Array.from({ length: 12 }, (_, i) => place(box(1, 0.26, 0.26), [0, Math.sin(i * PI / 6) * 1.06, Math.cos(i * PI / 6) * 1.06], [0, 0, 0]))) : ball(1), J), rods: [0, 1, 2, 3].map(() => mk(barG, R)), lamp: K.lamp && mk(ball(1, 16, 12), glowM(0xffa52e, 2.6)) })); look.lamps = legs.map(g => g.lamp);
   o.traverse(q => { if (q.isMesh) q.castShadow = true; });
   return { ...look, body,
-    // hip, then a knee higher than the body, then down to the foot
+    // hip, then the knee (most are higher than the body), then down to the foot
     leg(j, w, L, H) {
       const k = w.k, a = L.a + w.yaw, out = V(Math.sin(a), 0, Math.cos(a)), side = V(out.z, 0, -out.x), hip = V(w.p.x, H - 0.6 * k, w.p.z).addScaledVector(out, look.hip * k), foot = L.foot.clone().setY(L.foot.y + 0.4 * k), g = legs[j];
       const knee = hip.clone().lerp(foot, 0.4).setY(H + look.knee[1] * k + L.foot.y * 0.4).addScaledVector(out, look.knee[0] * 0.6 * k), ankle = foot.clone().addScaledVector(UP, (kind ? 1.4 : 1.8) * k); L.knee = knee; L.hip = hip;
       put(g.up, hip, knee, K.r[0] * k); put(g.low, ankle, knee, K.r[1] * k); g.knee.position.copy(knee); g.hip.position.copy(hip); g.foot.position.copy(foot).addScaledVector(UP, -0.4 * k); g.knee.scale.setScalar(K.r[2] * k); g.hip.scale.setScalar(K.r[3] * k); g.foot.scale.setScalar(k * (kind ? 1 : 1.2)); for (const q of [g.knee, g.hip, g.foot]) q.rotation.set(0, a, 0);
+      if (g.lamp) { g.lamp.position.copy(knee).addScaledVector(out, K.r[2] * 0.72 * k); g.lamp.scale.setScalar(K.lamp * k); }
       const at = (p, s, i, y = 0) => p.clone().addScaledVector(side, s * k).addScaledVector(out, i * k).addScaledVector(UP, y * k), shin = knee.clone().lerp(foot, 0.13), W = kind ? 1.1 : 0.4, r = K.rods * k;
       put(g.rods[0], at(hip, W, 0.4, 1), at(shin, W * 0.8, -0.8), r); put(g.rods[1], at(hip, -W, 0.4, 1), at(shin, -W * 0.8, -0.8), r); put(g.rods[2], at(knee, W * 0.7, -1.5, -0.4), at(knee.clone().lerp(foot, 0.75), W * 0.5, -0.8), r * 0.8); put(g.rods[3], at(knee, -W * 0.7, -1.5, -0.4), at(knee.clone().lerp(foot, 0.75), -W * 0.5, -0.8), r * 0.8);
     } };
