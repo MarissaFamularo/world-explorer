@@ -70,3 +70,12 @@ Asked: what are the things he has to learn, and how does he show that he learned
 > Random and this is our own tripod veiw
 
 (With a picture: the view from inside the cockpit.)
+
+## Mission 7 (picture 11), Dec 26
+> Now 11
+
+Asked: where is the fight, who do you fight, what does the energy cannon do, and how do you win?
+> Shoots tripods and then a tripod shoots you down
+
+Asked: what happens right after your Tripod falls, and how does the mission end?
+> Then 18 comes

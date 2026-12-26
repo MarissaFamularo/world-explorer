@@ -37,6 +37,11 @@ export const N = {
   podWalk: 13,           // how fast our Tripod walks
   podLaserTime: 1.6,     // seconds the laser must stay on a weak spot
   podWarn: 2.3,          // seconds the ground glows before the laser comes
+  // ---- mission 7, the battle ----
+  podHealth: 6,          // how many hits our Tripod can take
+  podCannonTime: 5,      // seconds the energy cannon can fire before it is too hot
+  podCannonCool: 3.2,    // seconds it needs to cool down
+  podKillTime: 3.4,      // seconds of cannon on a weak spot to beat a Tripod
   alienSlowsLaser: 6,    // percent the laser loses when an alien hits it
   podLaserEvery: 8,      // seconds between the pod's lasers
 };
@@ -89,5 +94,14 @@ export const VOICE = {
   t_cage: 'Find the alien and catch it with the cage.',
   t_test: 'Last test. Burn the weak spots while it shoots at you.',
   t_pass: 'You passed. You are ready for the real fight.',
+  b_start: 'Pilot, the energy cannon is ready. Fire.',
+  b_wave1: 'You have control. One Tripod in front of you.',
+  b_wave2: 'Two more are coming.',
+  b_wave3: 'Three Tripods. Aim for the weak spots.',
+  b_clear: 'That was the last one. The street is ours.',
+  b_big: 'Wait. Something big is behind the smoke.',
+  b_shield: 'The cannon does not hurt it.',
+  b_down: 'Warning. No power. We are going down.',
+  b_army: 'Pilot, get out of there. The whole army is coming.',
   end: 'We got away. Wait. What is that?',
 };
