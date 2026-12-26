@@ -22,3 +22,13 @@ Asked: tell the whole mission in one go: what happens first, what the player has
 
 Asked: what does the player shoot with the SMG, and does the mission end when you find it or after a fight?
 > And killing and alien
+
+## 2026-12-26: Mission 3, the giant Tripod with horns (picture 7)
+Asked: tell the whole mission in one go: where the player starts, what the giant Tripod does, and how you win.
+> You find it it chases you you shoot it down
+
+Asked: what weapon does the player use to shoot it down, and where do you have to hit it?
+> Smg and the eye
+
+Added by him while it was being built:
+> Like the one in the picure

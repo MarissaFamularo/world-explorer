@@ -21,6 +21,13 @@ export const N = {
   smgShots: 11,          // shots each second
   alienHealth: 95,       // how many SMG hits beat the alien
   alienSpeed: 3.5,       // how fast the alien comes at you
+  // ---- mission 3, the giant Tripod with horns ----
+  giantHeight: 70,       // height of its body when it stands up
+  giantSpeed: 8.5,       // how fast it chases you
+  giantLaserEvery: 2.9,  // seconds between its lasers
+  eyeHits: 170,          // how many SMG hits on the eye bring it down
+  eyeOpen: 8,            // seconds the eye stays open
+  eyeShut: 5,            // seconds the eye stays shut
 };
 // What the voices say. Change the words between the quotes.
 export const VOICE = {
@@ -36,5 +43,12 @@ export const VOICE = {
   smg: 'An SMG. Now I can fight back.',
   alien: 'Something is coming out of the rubble!',
   beat: 'It is down. We can beat them.',
+  look: 'Hear that? It is close. Follow the footsteps.',
+  found: 'There it is.',
+  chase: 'Back to the army camp! Run!',
+  camp: 'No more running. Shoot the eye!',
+  shut: 'The eye is shut! Watch out for its feet!',
+  hurtEye: 'It is working! Keep shooting!',
+  down: 'It is coming down!',
   end: 'We got away. Wait. What is that?',
 };
