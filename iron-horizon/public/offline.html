@@ -3,11 +3,12 @@
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   const line = document.getElementById('saved'), say = t => { line.textContent = t; };
   say(navigator.onLine ? 'Saving the game for offline play.' : 'Offline mode.');
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => say('Offline mode could not start here. Open this page in Safari and turn off Private Browsing.'));
   navigator.serviceWorker.ready.then(async () => {
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     const show = () => say(navigator.onLine ? 'Saved. This game works with no internet.' : 'Offline mode. Playing the saved game.');
+    for (let i = 0; i < 30 && !await caches.match(new URL('./', location.href).href); i++) await new Promise(r => setTimeout(r, 1000)); // slow WiFi: wait for the save to finish
     if (await caches.match(new URL('./', location.href).href)) { show(); addEventListener('online', show); addEventListener('offline', show); }
   }).catch(() => say(''));
-}
+} else if (location.protocol !== 'file:') document.getElementById('saved').textContent = 'Offline mode does not work in this browser. Open this page in Safari.';
 </script>

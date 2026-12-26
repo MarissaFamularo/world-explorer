@@ -73,14 +73,28 @@
   #flash { position:fixed; inset:0; background:#dff0ff; opacity:0; pointer-events:none; }
   @media (max-width:640px) { #stick { left:14px; } #btns { right:10px; gap:8px; } #btns button { width:98px; height:92px; font-size:15px; } #btns small { font-size:12px; } .hp { font-size:15px; } #bView { right:10px; bottom:calc(env(safe-area-inset-bottom) + 126px); width:120px; } }
   @media (max-height:480px), (max-width:480px) { #title h1 { font-size:38px; margin-bottom:6px; } #title p { font-size:14px; margin-top:4px; margin-bottom:8px; } }
+  /* two players: player 1 has the top half, player 2 has the bottom half */
+  #p2, #hurt2, #cut { display:none; } .duo #p2, .duo #hurt2, .duo #cut { display:block; } .duo #bView { display:none; }
+  #cut { position:absolute; left:0; right:0; top:50%; height:6px; margin-top:-3px; background:#05080b; } #hurt2 { position:fixed; inset:0; top:50%; pointer-events:none; opacity:0; box-shadow:inset 0 0 120px 30px #d3180c; } .duo #hurt { bottom:50%; }
+  .duo .hp { width:min(34vw,360px); font-size:16px; } .hp#hp2 { left:18px; top:calc(50% + 14px); } #hp2 .fill { background:#2fd9ee; }
+  .duo #msg { top:calc(50% - 1.1em); transform:translate(-50%,-50%); width:min(56vw,620px); font-size:clamp(16px,2.3vw,24px); z-index:2; }
+  .stick { position:absolute; left:calc(env(safe-area-inset-left) + 26px); bottom:calc(env(safe-area-inset-bottom) + 30px); width:140px; height:140px; border-radius:50%; background:rgba(10,18,24,.5); border:2px solid rgba(238,243,245,.4); pointer-events:auto; touch-action:none; } .stick div { position:absolute; left:42px; top:42px; width:56px; height:56px; border-radius:50%; background:rgba(238,243,245,.75); } .stick span { position:absolute; left:0; right:0; bottom:-24px; text-align:center; font-size:14px; font-weight:600; text-shadow:0 1px 3px #000; }
+  .duo #stick { bottom:calc(50% + 34px); } .duo #btns { bottom:calc(50% + 24px); } #bFire2 { position:absolute; overflow:hidden; width:150px; height:104px; right:calc(env(safe-area-inset-right) + 22px); bottom:calc(env(safe-area-inset-bottom) + 24px); pointer-events:auto; touch-action:none; font:inherit; font-size:22px; font-weight:800; color:#fff; background:#a8400b; border:2px solid #ffab66; border-radius:10px; padding:6px; } #bFire2 small { display:block; font-size:14px; font-weight:600; margin-top:3px; } #cool2 { position:absolute; left:0; bottom:0; height:100%; width:0; background:rgba(0,0,0,.5); }
+  .duo #btns #bHorn { display:none; } .duo #btns #bHorn.ready { display:block; position:fixed; left:50%; margin-left:-95px; top:calc(50% + 34px); width:190px; z-index:2; }
+  @media (max-width:640px), (max-height:640px) { .duo #btns #bFire, #bFire2 { width:104px; height:84px; font-size:18px; } .duo #btns small, #bFire2 small { font-size:12px; } }
+  @media (max-height:480px) { .duo #stick, .stick { transform:scale(.72); transform-origin:left bottom; } .duo #stick { bottom:calc(50% + 20px); } .stick { bottom:20px; } .duo #btns { bottom:calc(50% + 12px); } #bFire2 { bottom:12px; } }
+  .whole #cut, .whole #p2, .whole #stick, .whole #btns, .whole .hp, .whole #hurt2 { display:none !important; } .whole #hurt { bottom:0 !important; } .whole #msg { top:17%; }
+  .pvp #hpK { display:none; } @media (max-height:480px) { #title p:not(#saved) { display:none; } } @media (max-height:480px), (max-width:480px) { #title button { padding:8px 14px; font-size:19px; } #title button small { font-size:13px; } #title .row { gap:9px; } }
+  /* the hide bar shows up when you hide */
+  #hideBar { display:none; position:fixed; right:calc(env(safe-area-inset-right) + 26px); bottom:calc(env(safe-area-inset-bottom) + 158px); width:168px; font-weight:700; font-size:16px; text-shadow:0 1px 3px #000; } .foot #hideBar.on { display:block; } #hideBar .fill { background:#46d07a; transition:none; } #hideBar.low .fill { background:#ff5a30; }
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <canvas id="cpF" class="cp"></canvas><canvas id="cpH" class="cp"></canvas>
-<div id="hurt"></div><div id="frost"></div><div id="dark"></div><div id="years" class="hide"><b></b><small>years asleep</small></div><div id="flash"></div>
+<div id="hurt"></div><div id="hurt2"></div><div id="frost"></div><div id="dark"></div><div id="years" class="hide"><b></b><small>years asleep</small></div><div id="flash"></div>
 <div id="hud" class="hide">
-  <div class="hp" id="hpM">Striker Titan<div class="track"><div class="fill"></div></div></div>
+  <div class="hp" id="hpM">Striker Titan<div class="track"><div class="fill"></div></div><span id="q1"></span></div>
   <div class="hp" id="hpK"><b id="foeName">Trenched</b><div class="track"><div class="fill"></div></div></div>
   <div id="day">Daylight<span id="lootN"></span><div class="track"><div class="fill"></div></div></div>
   <div id="msg"></div>
@@ -90,12 +104,19 @@
     <button id="bHorn">WARHORN<small>Blow it when you win</small></button>
     <button id="bFire"><i id="cool"></i>FIRE<small>Shoots 5 missiles</small></button>
   </div>
+  <div id="cut"></div>
+  <div id="p2">
+    <div class="hp" id="hp2"><b id="name2"></b><div class="track"><div class="fill"></div></div><span id="q2"></span></div>
+    <div class="stick" id="stick2"><div id="knob2"></div><span>WALK (ARROWS)</span></div>
+    <button id="bFire2"><i id="cool2"></i>FIRE<small>5 missiles</small></button>
+  </div>
 </div>
+<div id="hideBar">Hide<div class="track"><div class="fill"></div></div></div>
 <div id="artB" class="art"></div><div id="artT" class="art"></div>
 <div id="title" class="screen">
   <h1>Iron Horizon</h1>
   <p>Walk Striker Titan with WASD or the round pad. Tap Fire to shoot, or press Space. Tap Cockpit to look out from inside, or press C.</p>
-  <div class="row"><button id="start">Mission 1<small id="k0"></small></button><button id="start2" class="b2">Mission 2<small id="k1"></small></button><button id="start3">Mission 3<small id="k2"></small></button><button id="fall" class="b3">Ending<small id="kE"></small></button><button id="start4" class="b2">Mission 4<small>200 years later</small></button></div>
+  <div class="row"><button id="start">Mission 1<small id="k0"></small></button><button id="start2" class="b2">Mission 2<small id="k1"></small></button><button id="start3">Mission 3<small id="k2"></small></button><button id="fall" class="b3">Ending<small id="kE"></small></button><button id="start4" class="b2">Mission 4<small>200 years later</small></button><button id="startPvp">2 players: PvP<small>Mech against mech, with quests</small></button><button id="startTwo" class="b2">2 players: team<small>Quest: beat a kaiju together</small></button></div>
   <p id="saved"></p>
 </div>
 <div id="load" class="screen"><h1>Loading</h1><p id="loadT">Building Striker Titan</p><div class="track"><div class="fill" id="loadF"></div></div><p id="loadN"></p></div>
