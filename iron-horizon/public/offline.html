@@ -1,0 +1,13 @@
+<script>
+// offline mode: ask the browser to keep the game, then say on the title screen when it is saved
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  const line = document.getElementById('saved'), say = t => { line.textContent = t; };
+  say(navigator.onLine ? 'Saving the game for offline play.' : 'Offline mode.');
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.ready.then(async () => {
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    const show = () => say(navigator.onLine ? 'Saved. This game works with no internet.' : 'Offline mode. Playing the saved game.');
+    if (await caches.match(new URL('./', location.href).href)) { show(); addEventListener('online', show); addEventListener('offline', show); }
+  }).catch(() => say(''));
+}
+</script>
