@@ -12,6 +12,15 @@ export const N = {
   tripodHeight: 30,      // height of its body
   uberpodHeight: 330,    // height of the giant in the distance
   thingsInRoad: 52,      // meters between things in the road (smaller = harder)
+  // ---- mission 2, the highway ----
+  health: 5,             // how many hits you can take on foot
+  runSpeed: 6.6,         // your speed on foot, in meters each second
+  highwayLaserEvery: 3.6,  // seconds between lasers on the highway
+  roadFalls: 5.6,        // how fast the road falls down behind you
+  uberpodHighway: 150,   // height of the Uberpod when you get close
+  smgShots: 11,          // shots each second
+  alienHealth: 95,       // how many SMG hits beat the alien
+  alienSpeed: 3.5,       // how fast the alien comes at you
 };
 // What the voices say. Change the words between the quotes.
 export const VOICE = {
@@ -20,5 +29,12 @@ export const VOICE = {
   drive: 'It is right behind us! Do not stop!',
   horn: 'What was that sound?',
   over: 'It is stepping over us! Drive between the legs!',
+  highway: 'The Uberpod is in the city. I need to get closer.',
+  close: 'It is as tall as a skyscraper.',
+  seen: 'It sees me! Run!',
+  tunnel: 'A tunnel. It is too big to follow me in here.',
+  smg: 'An SMG. Now I can fight back.',
+  alien: 'Something is coming out of the rubble!',
+  beat: 'It is down. We can beat them.',
   end: 'We got away. Wait. What is that?',
 };

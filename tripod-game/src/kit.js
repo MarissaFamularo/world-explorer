@@ -19,7 +19,8 @@ export function loft(rings, n = 20, steps = 4, sq = 1) {
 export function paint(w, h, draw, { srgb = true, rep } = {}) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rep) t.repeat.set(...rep); return t; }
 export const blot = (g, x, y, r, rgb, a) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${rgb},${a})`); q.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); };
 // ---- the road's path. s = meters along the road, u = meters to the right of the middle ----
-const amp = s => smooth(70, 320, s) * (1 - smooth(1150, 1420, s)), cx = s => amp(s) * (26 * Math.sin((s - 70) / 95) + 14 * Math.sin((s - 70) / 51));
-export const slope = s => (cx(s + 1) - cx(s - 1)) / 2, hill = s => 24 * smooth(1230, 1480, s) + Math.sin(s / 70) * 0.8 * smooth(90, 200, s);
+let road = 1; export const setRoad = n => { road = n; }; // 1 = the neighborhood, 2 = the highway
+const amp = s => smooth(70, 320, s) * (1 - smooth(1150, 1420, s)), cx = s => road === 2 ? 12 * Math.sin(s / 60) * (1 - smooth(150, 212, s)) - 75 * smooth(205, 420, s) : amp(s) * (26 * Math.sin((s - 70) / 95) + 14 * Math.sin((s - 70) / 51));
+export const slope = s => (cx(s + 1) - cx(s - 1)) / 2, hill = s => road === 2 ? -6 * smooth(245, 415, s) : 24 * smooth(1230, 1480, s) + Math.sin(s / 70) * 0.8 * smooth(90, 200, s);
 export const at = (s, u = 0, y = 0) => { const c = slope(s), n = Math.hypot(1, c); return V(cx(s) + u / n, hill(s) + y, -s + u * c / n); };
 export const yawAt = s => Math.atan2(-slope(s), 1);

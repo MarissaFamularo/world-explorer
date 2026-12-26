@@ -14,7 +14,9 @@
   .hide { display:none !important; }
   #hud { position:fixed; inset:0; pointer-events:none; }
   #way { display:none; position:absolute; left:50%; top:calc(env(safe-area-inset-top) + 14px); transform:translateX(-50%); width:min(46vw,440px); font-weight:700; font-size:17px; text-shadow:0 1px 3px #000; }
-  .drive #way { display:block; } #way div { height:10px; margin-top:4px; background:rgba(8,6,12,.7); border:2px solid rgba(244,239,232,.5); } #goal { display:block; height:100%; width:0; background:#ffb84a; }
+  .drive #way, .m2 #way { display:block; } .m2 #msg { top:calc(env(safe-area-inset-top) + 74px); }
+  #hp { position:absolute; left:calc(env(safe-area-inset-left) + 20px); top:calc(env(safe-area-inset-top) + 14px); font-weight:700; font-size:17px; text-shadow:0 1px 3px #000; } #hpB { display:flex; gap:4px; margin-top:4px; } #hpB i { width:20px; height:14px; background:#7be08a; border:1px solid rgba(8,6,12,.8); } #hpB i.off { background:rgba(8,6,12,.7); }
+  #way div { height:10px; margin-top:4px; background:rgba(8,6,12,.7); border:2px solid rgba(244,239,232,.5); } #goal { display:block; height:100%; width:0; background:#ffb84a; }
   #msg { position:absolute; left:50%; top:15%; transform:translateX(-50%); width:min(88vw,700px); text-align:center; font-size:clamp(20px,2.8vw,30px); line-height:1.25; font-weight:700; text-shadow:0 2px 8px #000,0 0 3px #000; opacity:0; transition:opacity .3s; } #msg.on { opacity:1; }
   #msg b { display:block; font-size:.62em; color:#ffc873; }
   .drive #msg { top:calc(env(safe-area-inset-top) + 74px); left:42%; width:min(33vw,460px); }
@@ -38,14 +40,15 @@
 <body class="title">
 <canvas id="c"></canvas><div id="hurt"></div>
 <div id="hud" class="hide">
-  <div id="way">Distance to the hilltop<div><i id="goal"></i></div></div>
+  <div id="hp" class="hide">Health<div id="hpB"></div></div>
+  <div id="way"><span id="goalT">Distance to the hilltop</span><div><i id="goal"></i></div></div>
   <div id="msg" role="status"></div>
   <div id="stick"><div id="knob"></div><span id="stickT">WALK</span></div>
-  <button id="bGo" class="hide">GET IN<small>or press E</small></button>
+  <button id="bGo" class="hide"><span id="goT">GET IN</span><small id="goS">or press E</small></button>
 </div>
 <button id="oops" class="hide"></button>
-<div id="title" class="screen"><h1>Patrick's Tripod Game</h1><p>Mission 1: the neighborhood. Walk with the round pad or WASD, and drag the screen to look around. Get to your car and get away.</p><div class="row"><button id="start">Start mission 1</button></div><p id="saved"></p></div>
-<div id="end" class="screen hide"><h1 id="endH"></h1><p id="endP"></p><div class="row"><button id="again">Play again</button><button id="fromCar" class="b2">Start in the car</button></div></div>
+<div id="title" class="screen"><h1>Patrick's Tripod Game</h1><p>Mission 1: get to your car and get away. Mission 2: get close to the Uberpod, escape, find an SMG, and beat the alien. Walk with the round pad or WASD, and drag the screen to look around.</p><div class="row"><button id="start">Mission 1</button><button id="start2">Mission 2</button></div><p id="saved"></p></div>
+<div id="end" class="screen hide"><h1 id="endH"></h1><p id="endP"></p><div class="row"><button id="next" class="hide">Mission 2</button><button id="again">Play again</button><button id="fromCar" class="b2">Start in the car</button></div></div>
 <div id="load" class="screen"><h1>Loading</h1></div>
 <script src="game.bundle.js"></script>
 </body>
