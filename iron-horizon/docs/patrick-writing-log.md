@@ -116,3 +116,15 @@ How the player gets away from a heat ray:
 
 ## 2026-12-26: offline mode
 "Also can you make an offline mode please"
+
+## 2026-12-26: split screen (not built yet, waiting for more details)
+"And make split seen after this it hide bar spawn"
+Split screen or a scene with two places:
+"Split screen"
+"Random" (who player 2 plays as, and which mission)
+"A person in real life" (player 2)
+"Go fast we don’t have much time"
+"And you can do pvp in split screen no missons only quests"
+"make 2 player up and down so it’s easy"
+"Not always kill and pvp tripods come"
+"It needs WiFi finch that" (offline mode did not work on the iPad)
