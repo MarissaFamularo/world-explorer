@@ -19,6 +19,25 @@ export const NUMBERS = {
   spotTime: 0.8,          // seconds in the light before the Tripod aims at you
   rayCharge: 1.8,         // seconds it charges before the heat ray fires. This is your time to hide
   rayTime: 1.1,           // how long the heat ray burns
+  pvpTripods: false,      // PvP: do the Tripods come? Patrick said "No not yet", so it is off
+  raidAt: 20,             // PvP: seconds before the Tripods come
+  raidSpeed: 14,          // how fast they walk
+  raidWait: 5,            // seconds between heat rays
+  raidCharge: 2.2,        // seconds of warning (the blue ring) before a heat ray
+  raidDamage: 14,         // what a heat ray takes off a mech
+  railWait: 0.75,         // mission 5: seconds before the railgun can shoot again
+  aimHelp: 0.045,         // how much the railgun helps you aim (0 = no help)
+  walkSpeed: 14,          // how fast you run on foot
+  kneeHealth: 6,          // railgun shots to break one of the Commander's knee lights
+  coreHealth: 18,         // railgun shots to destroy its core
+  striderHealth: 6, harvesterHealth: 5, scoutHealth: 3,
+  tankHelp: 0.34,         // a tank shell counts as this much of a railgun shot
+  tankWait: 4.5,          // seconds between tank shots
+  cableTime: 10,          // seconds the harpoon truck can hold the Strider
+  rayGap: 3,              // seconds between heat rays
+  tankWarning: 2.4,       // seconds the blue ring warns you
+  tankRayDamage: 30,      // what a heat ray takes off you (you have 100)
+  healAfter: 6,           // seconds without a hit before you start to heal
   questsToWin: 3,         // PvP: finish this many quests to win without beating the other mech
   questWait: 9,           // PvP: seconds between quests
   questRepair: 30,        // health from the green quest

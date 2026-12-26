@@ -80,3 +80,7 @@ export const laser = () => { tone('sawtooth', 1900, 90, 1.5, 0.28); tone('sine',
 export const horn3 = () => { tone('sawtooth', 74, 58, 2.6, 0.3); tone('sawtooth', 111, 86, 2.6, 0.18); tone('sine', 37, 30, 2.8, 0.35); };
 
 export const charge = () => { tone('sawtooth', 90, 900, 1.75, 0.12); tone('sine', 220, 1500, 1.75, 0.1); };
+
+// ---- mission 5 ----
+export const rail = () => { tone('sawtooth', 2600, 140, 0.32, 0.16); tone('square', 900, 60, 0.22, 0.1); burst(0.4, 'bandpass', 5200, 500, 0.35); };
+export const rumble = () => { tone('sawtooth', 42, 48, 5, 0.12); burst(5, 'lowpass', 240, 110, 0.3); };
