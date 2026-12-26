@@ -78,3 +78,23 @@ The breach at the start of mission 1:
 "Can you make the breach move"
 Answer to "What kind of moving do you mean, why does it move, and how will we know it works?":
 "The kijue moves"
+
+Mission 4, first idea (answer to "list your ideas, then pick the one that comes first"):
+"The player doesn’t see the kijue die but then 4 is when a laser hits your mech you eject"
+Answer to "Who shoots the laser, where do you land, and what do you have to do? Tell me the whole mission in one message":
+"You sleep 200 years then wake up out of cryo only one awake now 3 didint make 17 did the rest are waking soon rob outs say 3 leged. Walking machines"
+What you do when you go outside:
+"You loot the overgroun"
+When the walking machines come (answer to "while the walking machines are around"):
+"No they only come at night. And they have a name want to nkow"
+The name of the walking machines:
+"Tripods"
+How hard it is:
+"And it’s hardcore die or thrive"
+What you learn after waking up (this answers "Which kaiju does the player not see die?"):
+"And also you find out that the breach is closed and all kijue are dead"
+Loading screen, tiny details, and a kaiju body:
+"Make a loading part make this down to pixels there is 10000000000000000 pixels in the hole map and a kijue body"
+"Oh sorry get the max limit"
+The kaiju body (answer to "which kaiju it is, where it is, what 200 years did to it, and what the player can do there"):
+"It woke up but didn’t stack its hideing its scared of the tripods"
