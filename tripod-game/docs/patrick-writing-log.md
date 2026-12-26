@@ -79,3 +79,15 @@ Asked: where is the fight, who do you fight, what does the energy cannon do, and
 
 Asked: what happens right after your Tripod falls, and how does the mission end?
 > Then 18 comes
+
+## Mission 8 (picture 18), Dec 26
+Asked: where are you after the crash, what do you do, and how do you win?
+> First a laser shoots you a mech comes and fights the enemy the red tripod from the picture
+
+Asked: what do you do while the mech fights, and how does the fight end?
+> With infinity evac
+
+(Read as: infantry evac.)
+
+## The rest of the story, Dec 26
+> Put the rest of the missons in an order that makes sence
