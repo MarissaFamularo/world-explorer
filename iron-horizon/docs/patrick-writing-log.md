@@ -98,3 +98,8 @@ Loading screen, tiny details, and a kaiju body:
 "Oh sorry get the max limit"
 The kaiju body (answer to "which kaiju it is, where it is, what 200 years did to it, and what the player can do there"):
 "It woke up but didn’t stack its hideing its scared of the tripods"
+What the Tripods look like (sent with two design files, biomechanical_tripod_design_spec.md and asymmetrical_tendon_tripod_spec.md):
+"Here are to tripods"
+
+Trying mission 4:
+"The con are inverted"
