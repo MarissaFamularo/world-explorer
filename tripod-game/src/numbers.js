@@ -33,6 +33,10 @@ export const N = {
   frontAlienHealth: 14,  // how many SMG hits stop one alien
   frontAlienSpeed: 6.5,  // how fast the aliens run
   alienEvery: 2.6,       // seconds between aliens
+  // ---- mission 6, the training (these are for our own Tripod) ----
+  podWalk: 13,           // how fast our Tripod walks
+  podLaserTime: 1.6,     // seconds the laser must stay on a weak spot
+  podWarn: 2.3,          // seconds the ground glows before the laser comes
   alienSlowsLaser: 6,    // percent the laser loses when an alien hits it
   podLaserEvery: 8,      // seconds between the pod's lasers
 };
@@ -73,5 +77,17 @@ export const VOICE = {
   cage: 'That cage is for catching aliens. Lift it up!',
   cageOk: 'The cage works. Everything is ready.',
   pilot: 'You earned it. Climb in, pilot.',
+  t_map: 'This is an enemy Tripod. Learn its three weak spots.',
+  t_eye: 'The eye. Hit it, and the Tripod cannot aim.',
+  t_neck: 'The neck. It holds the head up. The armor is thin there.',
+  t_knee: 'The knees. Break one, and the Tripod trips.',
+  t_in: 'I am your trainer. The lessons come in a random order.',
+  t_walk: 'Walk to the blue light. Three times.',
+  t_laser: 'Hold LASER and burn the weak spot that glows.',
+  t_rockets: 'Point at each target until its ring turns green. Then fire.',
+  t_dodge: 'When the ground glows, move to the side.',
+  t_cage: 'Find the alien and catch it with the cage.',
+  t_test: 'Last test. Burn the weak spots while it shoots at you.',
+  t_pass: 'You passed. You are ready for the real fight.',
   end: 'We got away. Wait. What is that?',
 };
