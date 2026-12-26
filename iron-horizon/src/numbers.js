@@ -38,6 +38,13 @@ export const NUMBERS = {
   tankWarning: 2.4,       // seconds the blue ring warns you
   tankRayDamage: 30,      // what a heat ray takes off you (you have 100)
   healAfter: 6,           // seconds without a hit before you start to heal
+  podLegHealth: 14,       // last mission: cuts it takes to cut off one leg of the Emperor Pod
+  clawWait: 0.36,         // seconds between cuts
+  valkyrieSpeed: 27,      // how fast Valkyrie runs
+  jetSpeed: 78, jetWait: 1.5, // how fast the jets push it, and the seconds before you can use them again
+  podGap: 2,              // seconds the pod waits between attacks
+  podWarning: 1.5,        // seconds a red ring warns you
+  stompDamage: 20, boltDamage: 11, waveDamage: 8, // what each attack takes off Valkyrie (it has 100)
   questsToWin: 3,         // PvP: finish this many quests to win without beating the other mech
   questWait: 9,           // PvP: seconds between quests
   questRepair: 30,        // health from the green quest
