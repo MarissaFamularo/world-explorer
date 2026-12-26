@@ -1,0 +1,68 @@
+// Numbers Patrick can change. Save, then run build.sh.
+export const N = {
+  carHealth: 6,          // how many hits the car can take
+  driveSpeed: 25,        // normal car speed, in meters each second
+  fastSpeed: 32,         // speed when you push the pad up
+  slowSpeed: 13,         // speed when you pull the pad down
+  roadLength: 1500,      // meters to the hilltop
+  timeToReachCar: 24,    // seconds before the laser reaches you on foot
+  laserWarning: 1.35,    // seconds the road glows before the laser hits
+  laserEvery: 4,         // seconds between lasers
+  tripodGap: 72,         // how far behind you the Tripod walks
+  tripodHeight: 30,      // height of its body
+  uberpodHeight: 330,    // height of the giant in the distance
+  thingsInRoad: 52,      // meters between things in the road (smaller = harder)
+  // ---- mission 2, the highway ----
+  health: 5,             // how many hits you can take on foot
+  runSpeed: 6.6,         // your speed on foot, in meters each second
+  highwayLaserEvery: 3.6,  // seconds between lasers on the highway
+  roadFalls: 5.6,        // how fast the road falls down behind you
+  uberpodHighway: 150,   // height of the Uberpod when you get close
+  smgShots: 11,          // shots each second
+  alienHealth: 95,       // how many SMG hits beat the alien
+  alienSpeed: 3.5,       // how fast the alien comes at you
+  // ---- mission 3, the giant Tripod with horns ----
+  giantHeight: 70,       // height of its body when it stands up
+  giantSpeed: 8.5,       // how fast it chases you
+  giantLaserEvery: 2.9,  // seconds between its lasers
+  eyeHits: 170,          // how many SMG hits on the eye bring it down
+  eyeOpen: 8,            // seconds the eye stays open
+  eyeShut: 5,            // seconds the eye stays shut
+  // ---- mission 4, the front line ----
+  laserReady: 70,        // seconds the AI laser needs to get ready
+  frontAlienHealth: 14,  // how many SMG hits stop one alien
+  frontAlienSpeed: 6.5,  // how fast the aliens run
+  alienEvery: 2.6,       // seconds between aliens
+  alienSlowsLaser: 6,    // percent the laser loses when an alien hits it
+  podLaserEvery: 8,      // seconds between the pod's lasers
+};
+// What the voices say. Change the words between the quotes.
+export const VOICE = {
+  radio: 'This is an emergency. Go indoors and stay away from the windows.',
+  run: 'Get in the car! Go, go, go!',
+  drive: 'It is right behind us! Do not stop!',
+  horn: 'What was that sound?',
+  over: 'It is stepping over us! Drive between the legs!',
+  highway: 'The Uberpod is in the city. I need to get closer.',
+  close: 'It is as tall as a skyscraper.',
+  seen: 'It sees me! Run!',
+  tunnel: 'A tunnel. It is too big to follow me in here.',
+  smg: 'An SMG. Now I can fight back.',
+  alien: 'Something is coming out of the rubble!',
+  beat: 'It is down. We can beat them.',
+  look: 'Hear that? It is close. Follow the footsteps.',
+  found: 'There it is.',
+  chase: 'Back to the army camp! Run!',
+  camp: 'No more running. Shoot the eye!',
+  shut: 'The eye is shut! Watch out for its feet!',
+  hurtEye: 'It is working! Keep shooting!',
+  down: 'It is coming down!',
+  ai0: 'I am the AI laser. Keep the aliens away while I get ready.',
+  aliens: 'Aliens! Here they come!',
+  rocket: 'Rockets do not stop it. We need the laser!',
+  ai1: 'Laser is half ready.',
+  ai2: 'Almost ready. Hold the line.',
+  ai3: 'Laser ready. Firing.',
+  podDown: 'Direct hit! The pod is going down!',
+  end: 'We got away. Wait. What is that?',
+};
