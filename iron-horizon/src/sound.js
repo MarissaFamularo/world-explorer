@@ -70,3 +70,11 @@ export function alarm() {
     osc.connect(gain); gain.connect(out); osc.start(start); osc.stop(start + 0.7);
   }
 }
+
+// ---- mission 4 ----
+export const tap = () => burst(0.09, 'lowpass', 900, 250, 0.12);
+export const hiss = () => burst(1.8, 'highpass', 5200, 1500, 0.16);
+export const pick = () => { tone('triangle', 520, 780, 0.18, 0.16); tone('triangle', 780, 1170, 0.4, 0.12); };
+export const beep = i => { tone('square', 420 + (i % 3) * 90, 520, 0.09, 0.05); tone('square', 640, 480 + (i % 2) * 160, 0.22, 0.04); };
+export const laser = () => { tone('sawtooth', 1900, 90, 1.5, 0.28); tone('sine', 70, 40, 1.6, 0.4); burst(1.5, 'bandpass', 3800, 300, 0.4); };
+export const horn3 = () => { tone('sawtooth', 74, 58, 2.6, 0.3); tone('sawtooth', 111, 86, 2.6, 0.18); tone('sine', 37, 30, 2.8, 0.35); };

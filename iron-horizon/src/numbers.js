@@ -13,6 +13,9 @@ export const NUMBERS = {
   infectedSpeed: 9.5,
   beamDamage: 22,         // the infected mech's cannon
   ripsAt: 0.4,            // it rips the cockpit open when it has this much health left (0.4 = 40%)
+  dayLength: 110,         // mission 4: seconds of daylight before the Tripods come
+  spotSpeed: 10,        // how fast a Tripod's light chases you (you run at 15)
+  spotTime: 1.2,          // seconds in the light before the Tripod shoots
   spinDamage: 20,         // Serratus's tail spin
   slamDamage: 18,         // blade smash up close
   chargeDamage: 24,       // when it rushes at you

@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Iron Horizon">
 <title>Iron Horizon</title>
-<meta name="claude:search" content="A 3D giant robot versus sea monster battle game. The player walks the mech Striker Titan through a stormy harbor, fights the kaiju Trenched in a harbor, Serratus at a broken dam and an infected mech in a ruined city, and blows a warhorn after winning. Works with keyboard or touch.">
+<meta name="claude:search" content="A 3D giant robot versus sea monster battle game. The player walks the mech Striker Titan through a stormy harbor, fights the kaiju Trenched in a harbor, Serratus at a broken dam and an infected mech in a ruined city, wakes up 200 years later in an overgrown city, and blows a warhorn after winning. Works with keyboard or touch.">
 <style>
   html, body { margin:0; height:100%; background:#0a1016; overflow:hidden; color:#eef3f5; font-family:"Avenir Next Condensed","Arial Narrow",-apple-system,"Segoe UI",Roboto,sans-serif; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }
   canvas { position:fixed; inset:0; display:block; width:100%; height:100%; touch-action:none; }
@@ -33,6 +33,15 @@
   #bFire { background:#a8400b; border-color:#ffab66; }
   #bFire:active { background:#d9590f; }
   #bView { position:absolute; right:calc(env(safe-area-inset-right) + 22px); bottom:calc(env(safe-area-inset-bottom) + 142px); width:150px; height:66px; pointer-events:auto; touch-action:none; font:inherit; font-size:20px; font-weight:800; color:#fff; background:#1d5063; border:2px solid #8fdcea; border-radius:10px; }
+  #day { display:none; position:absolute; left:50%; top:calc(env(safe-area-inset-top) + 14px); transform:translateX(-50%); width:min(70vw,360px); font-weight:700; font-size:18px; text-shadow:0 1px 3px #000; }
+  .foot #day { display:block; } #day .fill { background:#ffc23a; transition:none; } #day span { float:right; }
+  .foot .hp, .foot #btns, .foot #bView { display:none; }
+  #frost { position:fixed; inset:0; opacity:0; pointer-events:none; background:radial-gradient(ellipse at center, rgba(190,232,248,.28) 20%, rgba(214,241,252,.82) 62%, #eefaff 100%); }
+  #years { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:clamp(70px,17vw,190px); line-height:1; font-weight:800; pointer-events:none; }
+  #years small { font-size:clamp(20px,3.2vw,34px); font-weight:700; }
+  #bEject { position:fixed; left:50%; bottom:13%; transform:translateX(-50%); width:min(74vw,330px); padding:20px 10px; font:inherit; font-size:44px; line-height:1; font-weight:800; color:#fff; background:#c01c10; border:4px solid #ffd23c; border-radius:14px; animation:pulse2 .45s infinite alternate; touch-action:none; }
+  #bEject small { display:block; margin-top:7px; font-size:17px; font-weight:700; }
+  @keyframes pulse2 { to { background:#ff3a22; box-shadow:0 0 50px #ff5a30; } }
   .watch #stick, .watch #btns, .watch #bView, .watch .hp { display:none; }
   #bView small { display:block; font-size:14px; font-weight:600; }
   #cool { position:absolute; left:0; bottom:0; height:100%; width:0; background:rgba(0,0,0,.5); }
@@ -57,6 +66,7 @@
   #bSkip { position:fixed; right:calc(env(safe-area-inset-right) + 18px); bottom:calc(env(safe-area-inset-bottom) + 18px); padding:12px 20px; font:inherit; font-size:18px; font-weight:800; color:#fff; background:#26323b; border:2px solid #8fa3b0; border-radius:10px; }
   .screen button.b3 { background:#54307f; border-color:#cda6ff; }
   .screen button.locked { background:#26323b; border-color:#5d6f7b; color:#b9c5cc; }
+  #load { background:#070d12; z-index:20; } #load p { margin:14px 0; font-weight:600; } #load .track { max-width:620px; } #load .fill { background:#ffab66; width:0; transition:width .25s; }
   #dark { position:fixed; inset:0; background:#05080b; opacity:0; pointer-events:none; }
   #flash { position:fixed; inset:0; background:#dff0ff; opacity:0; pointer-events:none; }
   @media (max-width:640px) { #stick { left:14px; } #btns { right:10px; gap:8px; } #btns button { width:98px; height:92px; font-size:15px; } #btns small { font-size:12px; } .hp { font-size:15px; } #bView { right:10px; bottom:calc(env(safe-area-inset-bottom) + 126px); width:120px; } }
@@ -65,10 +75,11 @@
 <body>
 <canvas id="c"></canvas>
 <canvas id="cpF" class="cp"></canvas><canvas id="cpH" class="cp"></canvas>
-<div id="hurt"></div><div id="dark"></div><div id="flash"></div>
+<div id="hurt"></div><div id="frost"></div><div id="dark"></div><div id="years" class="hide"><b></b><small>years asleep</small></div><div id="flash"></div>
 <div id="hud" class="hide">
   <div class="hp" id="hpM">Striker Titan<div class="track"><div class="fill"></div></div></div>
   <div class="hp" id="hpK"><b id="foeName">Trenched</b><div class="track"><div class="fill"></div></div></div>
+  <div id="day">Daylight<span id="lootN"></span><div class="track"><div class="fill"></div></div></div>
   <div id="msg"></div>
   <div id="stick"><div id="knob"></div><span>WALK (WASD)</span></div>
   <button id="bView"><span></span><small></small></button>
@@ -81,9 +92,10 @@
 <div id="title" class="screen">
   <h1>Iron Horizon</h1>
   <p>Walk Striker Titan with WASD or the round pad. Tap Fire to shoot, or press Space. Tap Cockpit to look out from inside, or press C.</p>
-  <div class="row"><button id="start">Mission 1<small id="k0"></small></button><button id="start2" class="b2">Mission 2<small id="k1"></small></button><button id="start3">Mission 3<small id="k2"></small></button><button id="fall" class="b3">Ending<small id="kE"></small></button></div>
+  <div class="row"><button id="start">Mission 1<small id="k0"></small></button><button id="start2" class="b2">Mission 2<small id="k1"></small></button><button id="start3">Mission 3<small id="k2"></small></button><button id="fall" class="b3">Ending<small id="kE"></small></button><button id="start4" class="b2">Mission 4<small>200 years later</small></button></div>
 </div>
-<div id="warn">WARNING: DEEP SPACE ANOMALY<small>Something is opening near Jupiter</small></div><button id="bSkip" class="hide">Skip</button>
+<div id="load" class="screen"><h1>Loading</h1><p id="loadT">Building Striker Titan</p><div class="track"><div class="fill" id="loadF"></div></div><p id="loadN"></p></div>
+<div id="warn">WARNING: DEEP SPACE ANOMALY<small>Something is opening near Jupiter</small></div><button id="bSkip" class="hide">Skip</button><button id="bEject" class="hide">EJECT<small>Shoots you out of the mech</small></button>
 <div id="end" class="screen hide"><h1 id="endH"></h1><p id="endP"></p><div class="row"><button id="again">Battle again</button><button id="next" class="b2">Next mission</button><button id="pick" class="b2">Pick a mission</button></div></div>
 <script src="game.bundle.js"></script>
 </body>
