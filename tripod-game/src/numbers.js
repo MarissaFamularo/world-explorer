@@ -42,6 +42,13 @@ export const N = {
   podCannonTime: 5,      // seconds the energy cannon can fire before it is too hot
   podCannonCool: 3.2,    // seconds it needs to cool down
   podKillTime: 3.4,      // seconds of cannon on a weak spot to beat a Tripod
+  // ---- mission 8, the infantry evac ----
+  evacSoldiers: 12,      // how many soldiers must get on the helicopter
+  evacEvery: 4.6,        // seconds between soldiers
+  evacSoldierSpeed: 5.4, // how fast the soldiers run
+  evacAlienSpeed: 7,     // how fast the aliens run
+  eyeHitsToFree: 26,     // hits on the red eye to free the mech
+  pinTime: 9,            // seconds before the red laser takes power from the mech
   alienSlowsLaser: 6,    // percent the laser loses when an alien hits it
   podLaserEvery: 8,      // seconds between the pod's lasers
 };
@@ -103,5 +110,13 @@ export const VOICE = {
   b_shield: 'The cannon does not hurt it.',
   b_down: 'Warning. No power. We are going down.',
   b_army: 'Pilot, get out of there. The whole army is coming.',
+  e_start: 'Pilot, get down. It sees you.',
+  e_hit: 'I am hit. I cannot stand up.',
+  e_mech: 'Mech here. I will fight the red one. You get the infantry out.',
+  e_go: 'The helicopter is behind us. Cover the soldiers.',
+  e_pin: 'It has me. Shoot the red eye.',
+  e_half: 'Half of them are safe. Hold the line.',
+  e_all: 'Everyone is on. Run to the helicopter.',
+  e_fly: 'We are going up. Hold on.',
   end: 'We got away. Wait. What is that?',
 };
