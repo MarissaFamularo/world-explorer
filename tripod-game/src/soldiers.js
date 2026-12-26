@@ -5,7 +5,7 @@ const stick = (a, b, r1, r2 = r1) => { const A = V(...a), B = V(...b), g = new T
 const std = (color, roughness = 0.8, metalness = 0.1) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
 let M = null; const mats = () => M ||= { cloth: std(0x4b5138, 0.95), vest: std(0x34382a, 0.9), dark: std(0x17181a, 0.5, 0.5), skin: std(0x8a6a58), metal: std(0x5a5f63, 0.4, 0.7), olive: std(0x4d5638, 0.65, 0.2) };
 // a soldier who looks toward -z and holds something at the two hand places
-function soldier(handL, handR) {
+export function soldier(handL, handR) {
   const m = mats(), o = new THREE.Group(), top = new THREE.Group(); o.add(top);
   o.add(mesh(join([stick([-0.1, 0.95, 0], [-0.17, 0.5, -0.2], 0.1, 0.085), stick([-0.17, 0.5, -0.2], [-0.17, 0.12, -0.12], 0.075, 0.06), stick([0.1, 0.95, 0], [0.2, 0.52, 0.12], 0.1, 0.085), stick([0.2, 0.52, 0.12], [0.24, 0.12, 0.36], 0.075, 0.06), ball(0.09, 10, 8, [-0.17, 0.5, -0.2]), ball(0.09, 10, 8, [0.2, 0.52, 0.12]), ball(0.17, 12, 8, [0, 0.98, 0])]), m.cloth), mesh(join([box(0.13, 0.14, 0.3, [-0.17, 0.07, -0.17]), box(0.13, 0.14, 0.3, [0.24, 0.07, 0.32])]), m.dark));
   const eL = [-0.34, 1.2, -0.12], eR = [0.36, 1.18, -0.02]; top.add(mesh(join([place(loft([[0, 0, 0, 0.17, 0.12], [0, 0, 0.2, 0.18, 0.13], [0, 0, 0.42, 0.22, 0.13], [0, 0, 0.52, 0.12, 0.09]], 14, 3), [0, 0.98, 0], [-PI / 2, 0, 0]), stick([-0.21, 1.42, 0], eL, 0.075, 0.062), stick(eL, handL, 0.06, 0.045), stick([0.21, 1.42, 0], eR, 0.075, 0.062), stick(eR, handR, 0.06, 0.045), ball(0.085, 10, 8, [-0.21, 1.42, 0]), ball(0.085, 10, 8, [0.21, 1.42, 0]), ball(0.066, 10, 8, eL), ball(0.066, 10, 8, eR)]), m.cloth));
