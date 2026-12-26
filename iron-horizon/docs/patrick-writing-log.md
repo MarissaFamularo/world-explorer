@@ -140,3 +140,14 @@ What the player is in that battle (sent with three pictures and design files):
 What the people's weapons do to the Sovereign Commander:
 "Hurt it"
 (1:47 PM: he sent three pictures and two design files, no words: the Commander breaking up a road, a Tripod army, and the Commander wrecked in the harbor.)
+
+## 2026-12-26: Campaign files and the three human mechs (not built yet)
+"I had files you here me right"
+(2:05 PM: sent with seven design files and a picture of Valkyrie, Goliath and Bastion. Saved in reference/campaign/ and reference/human-mechs/.)
+Which mech you drive in mission 6:
+"Vakerly" (Valkyrie)
+Which boss, and where you fight it:
+"Emperor pod in free play ye last misson"
+How Valkyrie beats the Emperor Pod (final description):
+"Close combat legs get cut off and the pod gos with it"
+(Built the same day as "Last mission" and "Free play".)

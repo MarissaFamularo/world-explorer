@@ -84,3 +84,7 @@ export const charge = () => { tone('sawtooth', 90, 900, 1.75, 0.12); tone('sine'
 // ---- mission 5 ----
 export const rail = () => { tone('sawtooth', 2600, 140, 0.32, 0.16); tone('square', 900, 60, 0.22, 0.1); burst(0.4, 'bandpass', 5200, 500, 0.35); };
 export const rumble = () => { tone('sawtooth', 42, 48, 5, 0.12); burst(5, 'lowpass', 240, 110, 0.3); };
+
+// ---- last mission ----
+export const slash = () => { burst(0.24, 'bandpass', 900, 4200, 0.3); tone('sawtooth', 300, 1100, 0.14, 0.05); };
+export const clang = () => { tone('square', 1250, 420, 0.22, 0.08); tone('triangle', 2100, 900, 0.32, 0.1); burst(0.2, 'highpass', 4200, 1500, 0.3); };

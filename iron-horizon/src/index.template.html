@@ -43,6 +43,9 @@
   .march #bView, .march #bHorn { display:none !important; } .march #bHide.on { display:block; right:calc(env(safe-area-inset-right) + 22px); bottom:calc(env(safe-area-inset-bottom) + 142px); width:150px; min-height:84px; font-size:22px; } .march #bHide small { font-size:13px; } .march #hideBar.on { display:block; bottom:calc(env(safe-area-inset-bottom) + 246px); right:calc(env(safe-area-inset-right) + 22px); width:150px; } #hideBar .fill { background:#46d07a; transition:none; } .march #msg { top:15%; }
   @media (max-width:640px) { .march #bHide.on { right:10px; bottom:calc(env(safe-area-inset-bottom) + 126px); width:112px; } .march #hideBar.on { right:10px; width:112px; bottom:calc(env(safe-area-inset-bottom) + 226px); } .march #btns button { width:112px; } }
   @media (max-height:480px) { .march #bHide.on { right:calc(env(safe-area-inset-right) + 186px); bottom:calc(env(safe-area-inset-bottom) + 24px); } .march #hideBar.on { right:calc(env(safe-area-inset-right) + 186px); bottom:calc(env(safe-area-inset-bottom) + 128px); } }
+  /* the last mission: Valkyrie. Free play has a button to leave */
+  #bStop { display:none; position:fixed; left:50%; top:calc(env(safe-area-inset-top) + 14px); transform:translateX(-50%); padding:9px 14px; font:inherit; font-size:16px; font-weight:800; color:#fff; background:#26323b; border:2px solid #8fa3b0; border-radius:10px; } .free #bStop { display:block; }
+  .close #hideBar { display:none !important; } .close #bHide.on:not(.safe) { background:#26323b; border-color:#5d6f7b; color:#b9c5cc; } .close #bHide.on.safe { background:#155a75; border-color:#8fdcea; } .watch #bHide.on { display:none; } @media (max-width:640px) { #bStop { top:calc(env(safe-area-inset-top) + 62px); } }
   #frost { position:fixed; inset:0; opacity:0; pointer-events:none; background:radial-gradient(ellipse at center, rgba(190,232,248,.28) 20%, rgba(214,241,252,.82) 62%, #eefaff 100%); }
   #years { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:clamp(70px,17vw,190px); line-height:1; font-weight:800; pointer-events:none; }
   #years small { font-size:clamp(20px,3.2vw,34px); font-weight:700; }
@@ -116,12 +119,12 @@
     <button id="bFire2"><i id="cool2"></i>FIRE<small>5 missiles</small></button>
   </div>
 </div>
-<div id="aim"></div><div id="hideBar">Hide<div class="track"><div class="fill"></div></div></div>
+<div id="aim"></div><button id="bStop">Leave free play</button><div id="hideBar">Hide<div class="track"><div class="fill"></div></div></div>
 <div id="artB" class="art"></div><div id="artT" class="art"></div>
 <div id="title" class="screen">
   <h1>Iron Horizon</h1>
   <p>Walk Striker Titan with WASD or the round pad. Tap Fire to shoot, or press Space. Tap Cockpit to look out from inside, or press C.</p>
-  <div class="row"><button id="start">Mission 1<small id="k0"></small></button><button id="start2" class="b2">Mission 2<small id="k1"></small></button><button id="start3">Mission 3<small id="k2"></small></button><button id="fall" class="b3">Ending<small id="kE"></small></button><button id="start4" class="b2">Mission 4<small>200 years later</small></button><button id="start5">Mission 5<small>The tank battle</small></button><button id="startPvp">2 players: PvP<small>Mech against mech, with quests</small></button><button id="startTwo" class="b2">2 players: team<small>Quest: beat a kaiju together</small></button></div>
+  <div class="row"><button id="start">Mission 1<small id="k0"></small></button><button id="start2" class="b2">Mission 2<small id="k1"></small></button><button id="start3">Mission 3<small id="k2"></small></button><button id="fall" class="b3">Ending<small id="kE"></small></button><button id="start4" class="b2">Mission 4<small>200 years later</small></button><button id="start5">Mission 5<small>The tank battle</small></button><button id="startLast" class="b3">Last mission<small>The Emperor Pod</small></button><button id="startFree" class="b2">Free play<small>Fight the Emperor Pod</small></button><button id="startPvp">2 players: PvP<small>Mech against mech, with quests</small></button><button id="startTwo" class="b2">2 players: team<small>Quest: beat a kaiju together</small></button></div>
   <p id="saved"></p>
 </div>
 <div id="load" class="screen"><h1>Loading</h1><p id="loadT">Building Striker Titan</p><div class="track"><div class="fill" id="loadF"></div></div><p id="loadN"></p></div>
