@@ -43,6 +43,16 @@ export const N = {
   podCannonCool: 3.2,    // seconds it needs to cool down
   podKillTime: 3.4,      // seconds of cannon on a weak spot to beat a Tripod
   // ---- mission 8, the infantry evac ----
+  marsTripods: 4, // enemy Tripods on Mars
+  marsAliensInDome: 4, // aliens in each of the 5 domes
+  marsWalk: 15, // how fast your harvester walks
+  marsPodKillTime: 1.7, // seconds of laser to beat a Tripod (3.4 on Earth, so this laser is twice as strong)
+  marsDomeTime: 1.4, // seconds of laser to break a dome
+  marsAlienKillTime: 0.3,
+  marsAlienSpeed: 10,
+  marsTakeRange: 85, // how far the green beam reaches
+  marsGravity: 3.7, // the real gravity of Mars (Earth is 9.8)
+  marsJump: 9, // how hard the aliens jump
   evacSoldiers: 12,      // how many soldiers must get on the helicopter
   evacEvery: 4.6,        // seconds between soldiers
   evacSoldierSpeed: 5.4, // how fast the soldiers run
@@ -110,6 +120,14 @@ export const VOICE = {
   b_shield: 'The cannon does not hurt it.',
   b_down: 'Warning. No power. We are going down.',
   b_army: 'Pilot, get out of there. The whole army is coming.',
+  m_start: 'This is Mars, their home. We land the way they landed.',
+  m_horn: 'Now they hear our horn.',
+  m_go: 'Pilot, break the domes. The laser kills. The green beam takes. The fleet is over you.',
+  m_out: 'They are running out. Kill them or take them all.',
+  m_more: 'More Tripods. Our laser is stronger than theirs.',
+  m_half: 'Half of them are gone.',
+  m_last: 'Only one left. Find it.',
+  m_win: 'None are left. We won on Mars.',
   e_start: 'Pilot, get down. It sees you.',
   e_hit: 'I am hit. I cannot stand up.',
   e_mech: 'Mech here. I will fight the red one. You get the infantry out.',
