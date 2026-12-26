@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Game Arcade</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta property="og:title" content="Game Arcade">
+<meta property="og:description" content="Five games to play in your browser. Free, nothing to install.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://marissafamularo.github.io/world-explorer/arcade/">
+<meta property="og:image" content="https://marissafamularo.github.io/world-explorer/arcade/pictures/preview.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="apple-mobile-web-app-title" content="Game Arcade">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<style>
+/* The look is all here. Change these colors to change the page. */
+:root { --back: #15171c; --card: #22252d; --words: #f4f5f7; --soft: #b9bec9; --button: #ffd23f; --button-words: #15171c; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--back); color: var(--words); font: 17px/1.5 system-ui, -apple-system, sans-serif; }
+header, main, footer { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding-top: 32px; padding-bottom: 24px; }
+h1 { margin: 0; font-size: clamp(34px, 6vw, 52px); line-height: 1.05; }
+header p { margin: 8px 0 0; color: var(--soft); }
+main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 24px; }
+article { background: var(--card); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; }
+article img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+article div { padding: 16px 18px 18px; display: flex; flex-direction: column; flex: 1; }
+h2 { margin: 0; font-size: 24px; line-height: 1.2; }
+blockquote { margin: 8px 0 0; }
+.needs { margin: 8px 0 16px; color: var(--soft); font-size: 15px; }
+.play, button { font: 700 18px/1 system-ui, -apple-system, sans-serif; min-height: 48px; padding: 0 24px; border: 0; border-radius: 10px; background: var(--button); color: var(--button-words); cursor: pointer; }
+.play { margin-top: auto; display: flex; align-items: center; justify-content: center; text-decoration: none; }
+button { background: transparent; color: var(--words); border: 2px solid var(--soft); }
+a:focus-visible, button:focus-visible { outline: 3px solid var(--words); outline-offset: 3px; }
+footer { padding-top: 24px; padding-bottom: 40px; color: var(--soft); font-size: 15px; }
+/* On a big screen: 2 games in the first row, 3 in the second. */
+@media (min-width: 1040px) {
+  main { grid-template-columns: repeat(6, 1fr); }
+  article { grid-column: span 2; }
+  article:nth-child(-n+2) { grid-column: span 3; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Game Arcade</h1>
+    <p>Pick a game and press Play. They are free, with nothing to install.</p>
+  </div>
+  <button id="share" type="button">Share this page</button>
+</header>
+
+<!-- The lines in quotes are the game designer's own words, copied exactly. -->
+<main>
+  <article>
+    <img src="pictures/tripod-game.jpg" width="960" height="720" alt="A giant three-legged machine with one glowing eye, standing over a dark city in the rain">
+    <div>
+      <h2>Tripod Game</h2>
+      <blockquote>“A tripod shoot a laser you get in your car and get away”</blockquote>
+      <p class="needs">iPad or computer</p>
+      <a class="play" href="../tripod-game/" aria-label="Play Tripod Game">Play</a>
+    </div>
+  </article>
+  <article>
+    <img src="pictures/iron-horizon.jpg" width="960" height="720" alt="A giant robot with an orange blade and a glowing blue chest, in front of a city">
+    <div>
+      <h2>Iron Horizon</h2>
+      <blockquote>“it starts with a kijue break a dam and you have to kill it”</blockquote>
+      <p class="needs">iPad or computer</p>
+      <a class="play" href="../iron-horizon/" aria-label="Play Iron Horizon">Play</a>
+    </div>
+  </article>
+  <article>
+    <img src="pictures/world-explorer.jpg" width="960" height="720" alt="Three tall tripods standing around a base in a green field">
+    <div>
+      <h2>World Explorer</h2>
+      <blockquote>“Tri tool controls tri pods with stomp and cage lazers”</blockquote>
+      <p class="needs">iPad or computer</p>
+      <a class="play" href="../" aria-label="Play World Explorer">Play</a>
+    </div>
+  </article>
+  <article>
+    <img src="pictures/space-sandbox.jpg" width="960" height="720" alt="Earth with a ring of rocks around it, next to a gray moon with a sleeping face">
+    <div>
+      <h2>Space Sandbox</h2>
+      <blockquote>“A sandbox for everything you can build stuff summon stuff and even start doomsday”</blockquote>
+      <p class="needs">iPad or computer</p>
+      <a class="play" href="../space-sandbox/" aria-label="Play Space Sandbox">Play</a>
+    </div>
+  </article>
+  <article>
+    <img src="pictures/konnie-space-program.jpg" width="960" height="720" alt="Saturn and its rings">
+    <div>
+      <h2>Konnie Space Program</h2>
+      <p class="needs">Needs a keyboard, so play it on a computer</p>
+      <a class="play" href="https://marissafamularo.github.io/space-sim/" aria-label="Play Konnie Space Program">Play</a>
+    </div>
+  </article>
+</main>
+<footer>On an iPad, open this page in Safari, tap Share, then Add to Home Screen.</footer>
+
+<script>
+{
+  const b = document.getElementById('share'), url = location.href.split('#')[0], words = b.textContent;
+  const say = t => { b.textContent = t; setTimeout(() => { b.textContent = words; }, 4000); };
+  b.addEventListener('click', async () => {
+    if (navigator.share) {
+      try { await navigator.share({ title: document.title, url }); return; }
+      catch (e) { if (e.name === 'AbortError') return; }
+    }
+    try { await navigator.clipboard.writeText(url); say('Link copied'); }
+    catch (e) { say('Copy the link from the top of the browser'); }
+  });
+}
+</script>
+</body>
+</html>
