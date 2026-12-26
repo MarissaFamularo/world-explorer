@@ -91,3 +91,19 @@ Asked: what do you do while the mech fights, and how does the fight end?
 
 ## The rest of the story, Dec 26
 > Put the rest of the missons in an order that makes sence
+
+## The invasion, Dec 26
+> Our revenge our invasion
+
+(Sent with 2 pictures: a control room over a burning city, and a cockpit view with a two-legged mech.)
+
+> We go to mars
+
+> Do what they did to us our laser are stronger and our havesters
+
+(Sent with 1 picture: our harvester with claws and green beams, seen from a cockpit.)
+
+> We kill or take them all
+
+> And in orbit a laser and a fleet it just keeps shooting
+> We got till 6:00
