@@ -11,6 +11,7 @@ import * as cockpit from './cockpit.js';
 import { makeSerratus } from './serratus.js';
 import { makeValley } from './dam.js';
 import { makeFall } from './fall.js';
+import { makeBreach, LEN, HOLE } from './breach.js';
 import { makeInfected } from './infected.js';
 import { makeRuins } from './ruins.js';
 import { makeAmbush, LENGTH } from './ambush.js';
@@ -129,14 +130,27 @@ function viewButton() { $('bView').firstChild.textContent = inside ? 'OUTSIDE' :
 function swapView() { inside = !inside; viewButton(); }
 function bars() { document.querySelector('#hpM .fill').style.width = Math.max(0, mech.hp / N.mechHealth * 100) + '%'; document.querySelector('#hpK .fill').style.width = Math.max(0, tr.hp / foe.hp * 100) + '%'; }
 const go = s => { state = s; stT = 0; }, mode = (s) => { tr.st = s; tr.t = 0; };
-function begin(i = mission) {
-  leaveFall(); $('bSkip').classList.add('hide');
+function begin(i = mission, scene1 = true) {
+  leaveFall(); leaveBreach(); $('bSkip').classList.add('hide');
   setMission(i);
   snd.unlock(); snd.rainStarts(); $('title').classList.add('hide'); $('artT').classList.add('hide'); $('end').classList.add('hide'); $('hud').classList.remove('hide'); $('bHorn').classList.remove('ready');
   mech.p.set(0, FEET, 30); mech.yaw = Math.PI; mech.hp = N.mechHealth; mech.cool = 0; mech.fireT = mech.hitT = 9; mech.kick.set(0, 0, 0); M.root.rotation.set(0, mech.yaw, 0); M.hurt1.visible = M.hurt2.visible = false;
   tr.p.set(0, -48, -70); tr.yaw = 0; tr.hp = foe.hp; tr.spin = 0; tr.moves = 0; U.ringOn.value = 0; if (mission) tr.p.set(0, -30, -185); K.root.rotation.set(0, 0, 0); mode(mission ? 'burst' : 'rise'); while (shots.length) scene.remove(shots.pop().o);
   if (mission === 2) { mech.p.set(0, FEET, 72); tr.p.set(0, FEET, -128); mode('wait'); ambush.reset(); }
-  U.dawn.value = 0; U.open.value = 0; U.laneOn.value = 0; alarmed = angry = newEnding = false; $('hurt').style.opacity = 0; fire.clear(); smoke.clear(); bars(); if (mission === 2) { go('patrol'); say('You are on patrol. Walk with WASD or the pad.', 4); return; } go('intro'); say(mission ? 'The dam holds back a whole lake.' : 'The breach is opening.', mission ? 2.3 : 3);
+  U.dawn.value = 0; U.open.value = 0; U.laneOn.value = 0; alarmed = angry = newEnding = false; $('hurt').style.opacity = 0; fire.clear(); smoke.clear(); bars(); if (mission === 2) { go('patrol'); say('You are on patrol. Walk with WASD or the pad.', 4); return; } if (!mission && scene1) return openBreach(); go('intro'); if (!mission) skipTo(); say(mission ? 'The dam holds back a whole lake.' : 'The breach is opening.', mission ? 2.3 : 3);
+}
+// ---- the breach ---- the scene before mission 1: Trenched climbs out of the crack in the sea floor and swims up
+let breach = null; const above = () => [sea, city, sky, rain, bolt, M.root, ...helis];
+const skipTo = () => { stT = tr.t = 2.7; U.open.value = 1; say('', 0); $('msg').classList.remove('on'); };
+function openBreach() {
+  if (!breach) { breach = makeBreach({ fire, smoke, snd, bump: k => shake = Math.max(shake, k) }); scene.add(breach.g); } breach.start(); breach.g.visible = true; for (const o of above()) o.visible = false;
+  snd.rainStops(); moon.color.set(0x8fe6f5); rim.color.set(0x7d5cff); rim.position.set(-30, -40, 60); blast.color.set(0x49c8ff); mode('crawl'); go('breach'); $('bSkip').classList.remove('hide'); say('', 0); $('msg').classList.remove('on');
+}
+function leaveBreach() { if (!breach || !breach.g.visible) return; breach.g.visible = false; for (const o of above()) o.visible = true; moon.color.set(0xd3e6f5); rim.color.set(0xff8a3c); rim.position.set(70, 25, -90); blast.color.set(0xff9a40); blast.intensity = 0; $('bSkip').classList.add('hide'); fire.clear(); smoke.clear(); snd.rainStarts(); }
+function tickBreach(dt) {
+  if (stT > LEN) { leaveBreach(); K.root.rotation.set(0, 0, 0); tr.p.set(0, -48, -70); mode('rise'); go('intro'); skipTo(); U.flash.value = 1; return; }
+  breach.tick(stT, dt, T, K); nextBolt = 3; scene.fog.color.setRGB(0.004, 0.028, 0.045); hemi.intensity = 0.35; moon.intensity = 1.1; rim.intensity = 1.3 * breach.U.power.value; blast.position.set(HOLE.x - 9, -7, HOLE.z + 15); blast.intensity = 330 * breach.U.power.value; rain.visible = bolt.visible = false; U.flash.value = 0;
+  if (stT - dt < 7.1 && stT >= 7.1) say(foe.name, 1.8);
 }
 // ---- the ending of Part 1 ---- Jupiter's eye, the portal hand, and kaiju falling out of the sky
 let fall = null; const F1 = V(30, 0, -44), F2 = V(-6, 0, -92);
@@ -190,7 +204,7 @@ addEventListener('keyup', e => keys[e.code] = false); addEventListener('blur', (
 const stick = $('stick'), moveStick = e => { const r = stick.getBoundingClientRect(); let x = (e.clientX - r.left - 70) / 50, y = (e.clientY - r.top - 70) / 50; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } pad.x = x; pad.y = y; $('knob').style.transform = `translate(${x * 42}px,${y * 42}px)`; };
 stick.addEventListener('pointerdown', e => { pad.id = e.pointerId; stick.setPointerCapture(e.pointerId); moveStick(e); }); stick.addEventListener('pointermove', e => { if (e.pointerId === pad.id) moveStick(e); });
 for (const ev of ['pointerup', 'pointercancel']) stick.addEventListener(ev, () => { pad.id = null; pad.x = pad.y = 0; $('knob').style.transform = ''; });
-$('bFire').addEventListener('pointerdown', shoot); $('bHorn').addEventListener('pointerdown', horn); $('bView').addEventListener('pointerdown', swapView); for (const [id, f] of [['start', () => begin(0)], ['start2', () => begin(1)], ['start3', () => begin(2)], ['again', () => state === 'fall' ? ending() : begin()], ['next', () => nextUp() < 0 ? ending() : begin(nextUp())], ['fall', () => allKilled() ? ending() : showKills(true)], ['bSkip', () => { if (state === 'fall') { stT = Math.max(stT, 30); snd.boom(); } if (state === 'duel') { ambush.finish(tr, K); stT = LENGTH; } }], ['pick', title]]) $(id).onclick = e => { e.currentTarget.blur(); f(); };
+$('bFire').addEventListener('pointerdown', shoot); $('bHorn').addEventListener('pointerdown', horn); $('bView').addEventListener('pointerdown', swapView); for (const [id, f] of [['start', () => begin(0)], ['start2', () => begin(1)], ['start3', () => begin(2)], ['again', () => state === 'fall' ? ending() : begin(mission, false)], ['next', () => nextUp() < 0 ? ending() : begin(nextUp())], ['fall', () => allKilled() ? ending() : showKills(true)], ['bSkip', () => { if (state === 'breach') stT = LEN; if (state === 'fall') { stT = Math.max(stT, 30); snd.boom(); } if (state === 'duel') { ambush.finish(tr, K); stT = LENGTH; } }], ['pick', title]]) $(id).onclick = e => { e.currentTarget.blur(); f(); };
 function title() { leaveFall(); showKills(); $('bSkip').classList.add('hide'); $('hud').classList.add('hide'); setMission(0); K.root.rotation.set(0, 0, 0); U.dawn.value = U.laneOn.value = U.ringOn.value = 0; snd.rainStarts(); mech.fireT = mech.hitT = 9; M.root.rotation.set(0, 0, 0); M.hurt1.visible = M.hurt2.visible = false; tr.hp = foe.hp; fire.clear(); smoke.clear(); go('title'); $('end').classList.add('hide'); $('title').classList.remove('hide'); $('artT').classList.remove('hide'); $('hurt').style.opacity = 0; }
 document.addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('gesturestart', e => e.preventDefault());
 
@@ -233,6 +247,7 @@ function tickTrenched(dt) {
     case 'duel': { L = ambush.duel(stT, dt, T, tr, K); sp = stT < 2.6 ? 28 : 0; const q = tr.look || mech.p; tr.yaw += clamp(angDiff(Math.atan2(q.x - tr.p.x, q.z - tr.p.z), tr.yaw), -2.2 * dt, 2.2 * dt); P.b = 0.12; if (stT > 1.8 && stT < 2.7 || stT > 18.1) { P.b = -0.1; P.h = -0.25; P.a = 0.7; P.j = 1; } break; }
     case 'beam': { P.b = 0.05; const q = tmp.copy(tr.p).addScaledVector(tr.dir, 92).setY(FEET + 4); if (tr.t < 0.9) { shake = Math.max(shake, 0.35); if (Math.random() < 0.5) dust(q, 2, 10); } if (!tr.did && tr.t < 0.9) { const al = (mech.p.x - tr.p.x) * tr.dir.x + (mech.p.z - tr.p.z) * tr.dir.z, ac = Math.abs((mech.p.x - tr.p.x) * -tr.dir.z + (mech.p.z - tr.p.z) * tr.dir.x); if (al > 0 && ac < 8.5) { tr.did = true; hurtMech(N.beamDamage, tr.dir); } } U.laneOn.value = Math.max(0, 1 - tr.t * 1.2); if (tr.t > 1.1 && tr.st === 'beam') mode('tired'); break; }
     case 'rip': { const e = 1 - Math.exp(-tr.t * 3); tmp.set(Math.sin(mech.yaw), 0, Math.cos(mech.yaw)); const w = tr.t < OPEN ? 18 : 16; tr.p.x = lerp(tr.p.x, mech.p.x + tmp.x * w, e * 0.25); tr.p.z = lerp(tr.p.z, mech.p.z + tmp.z * w, e * 0.25); tr.yaw = mech.yaw + Math.PI; P.b = 0.1; P.j = tr.t > 2 ? 1 : 0.4; P.h = -0.1 + Math.sin(tr.t * 7) * 0.05; break; }
+    case 'crawl': break;
     case 'burst': { const q = clamp((tr.t - 3.1) / 2.3, 0, 1), e = 1 - (1 - q) ** 2; tr.p.z = lerp(-185, -72, e); tr.p.y = q < 0.45 ? lerp(-2, 9, q / 0.45) : lerp(9, FEET - 0.6, clamp((q - 0.45) / 0.35, 0, 1) ** 2); if (q > 0 && q < 1) { P.b = 0.45; P.h = -0.25; P.a = 0.5; P.j = 0.7; sp = 0.01; tr.walk += dt * 5; splash(tr.p, 3, 18); } if (tr.t > 5.6) { P.b = -0.05; P.h = -0.25; P.j = 0.8; P.a = 0.7; } if (tr.t > 8 && state === 'fight') mode('walk'); break; }
     case 'fall': { const q = clamp((stT - 23.2) / 2.6, 0, 1); tr.p.y = lerp(-40, FEET - 0.6, 1 - (1 - q) ** 3); if (q > 0 && q < 1) splash(tr.p, 3, 20); if (stT > 25.8 && stT < 29) { P.b = -0.05; P.h = -0.25; P.j = 0.8; P.a = 0.7; } break; }
     case 'rise': tr.p.y = lerp(-48, FEET - 0.6, 1 - Math.pow(1 - clamp((tr.t - 3.2) / 3, 0, 1), 3)); if (tr.t > 3 && tr.t < 6) splash(tr.p, 3, 20); if (tr.t > 5.6) { P.b = -0.05; P.h = -0.25; P.j = 0.8; P.a = 0.7; } if (tr.t > 8 && state === 'fight') mode('walk'); break;
@@ -273,7 +288,8 @@ function tick(dt) {
     for (const p of ruins.fires) if (Math.random() < dt * 8) { fire.emit(p.clone().add(V(R(6), 0, R(4))), V(R(2), 9, 0), 1.1, 9, -4, HOT, 0.6); if (Math.random() < 0.4) smoke.emit(p, V(3, 11, 0), 4, 8, 6, [0.07, 0.075, 0.08], 0.45); }
   }
   if (valley && mission === 1) { valley.tick(dt); if (state === 'intro') { if (stT > 1.6 && stT < 3) { valley.shudder((stT - 1.6) * 1.4); shake = Math.max(shake, (stT - 1.6) * 0.35); if (stT - dt <= 1.6) { snd.boom(); say('Something is behind it.', 1.6); } } if (stT > 3 && blastAt < 0) { blastAt = T; valley.smash(); snd.smash(); snd.thunder(); shake = 1.6; for (let i = 0; i < 5; i++) smoke.emit(V(R(26), 12 + i * 5, -128), V(R(6), 6, 16), 2.6, 9, 9, [0.5, 0.52, 0.52], 0.5); } } if (blastAt >= 0) for (let i = 0; i < 2; i++) smoke.emit(V(R(38), 1, -112 + R(6)), V(R(5), 7 + Math.random() * 7, 9), 1.6, 5, 6, FOAM, 0.4, 7); }
-  { const a = state === 'intro' && !mission ? clamp(Math.min(stT * 3, (3 - stT) * 1.6), 0, 1) : 0; $('artB').style.opacity = a; if (a) $('artB').style.transform = `scale(${1.04 + stT * 0.035})`; }
+  { const a = state === 'breach' ? clamp(1.7 - stT, 0, 1) : 0; // Patrick's picture, then it starts to move
+    $('artB').style.opacity = a; if (a) $('artB').style.transform = `scale(${1.04 + stT * 0.035})`; }
   if (state === 'intro') { U.open.value = mission ? 0 : Math.min(1, stT); if (stT > 5.7 && stT - dt <= 5.7) { snd.roar(); shake = 1; say(foe.name, 2); } if (stT > 7.8) { go('fight'); say('Walk with WASD or the pad. Tap Fire.', 4); } }
   else if (state !== 'title') U.open.value = mission ? 0 : ease(U.open.value, state === 'won' || state === 'horn' ? 0 : 0.55, 0.8, dt);
   if (state === 'fall') { U.open.value = 0; tickFall(dt); }
@@ -286,14 +302,16 @@ function tick(dt) {
   // weather
   if (U.dawn.value < 0.2 && (nextBolt -= dt) < 0) { strike(); nextBolt = 4 + Math.random() * 7; } if (thunderIn > 0 && (thunderIn -= dt) <= 0) snd.thunder(); U.flash.value = Math.max(0, U.flash.value - dt * 2.6); boltM.opacity = Math.max(0, boltM.opacity - dt * 3); bolt.visible = boltM.opacity > 0.02;
   const dw = U.dawn.value; scene.fog.color.setRGB(lerp(0.033, 0.3, dw), lerp(0.058, 0.17, dw), lerp(0.078, 0.11, dw)); hemi.intensity = 0.7 + U.flash.value * 2.5 + dw * 0.5; rim.intensity = 2.6 + dw * 3.2; blast.intensity *= Math.exp(-7 * dt); rainM.opacity = 0.3 * (1 - dw); rain.visible = dw < 1;
-  for (let i = 0; i < 3; i++) { const a = i * 2.2 - 1.1 + (i - 1) * 0; if (!mission && Math.random() < dt * 9 * (1 - dw)) { const p = V(Math.sin(a * 0.75) * 252, 10, -Math.cos(a * 0.75) * 252); fire.emit(p.clone().add(V(R(6), 0, R(4))), V(R(2), 12, 0), 1.1, 13, -5, HOT, 0.7); smoke.emit(p, V(5, 13, 0), 5, 12, 6, [0.07, 0.075, 0.08], 0.5); } }
+  if (state === 'breach') tickBreach(dt); else moon.intensity = state === 'fall' ? 1.9 : 2.6;
+  for (let i = 0; i < 3; i++) { const a = i * 2.2 - 1.1 + (i - 1) * 0; if (!mission && state !== 'breach' && Math.random() < dt * 9 * (1 - dw)) { const p = V(Math.sin(a * 0.75) * 252, 10, -Math.cos(a * 0.75) * 252); fire.emit(p.clone().add(V(R(6), 0, R(4))), V(R(2), 12, 0), 1.1, 13, -5, HOT, 0.7); smoke.emit(p, V(5, 13, 0), 5, 12, 6, [0.07, 0.075, 0.08], 0.5); } }
   helis.forEach((h, i) => { const a = T * 0.11 + i * 2.1, c = tr.p; h.position.set(c.x * 0.6 + Math.sin(a) * 58, 38 + i * 5 + Math.sin(T + i), c.z * 0.6 + Math.cos(a) * 58); h.rotation.set(0.12, a + Math.PI / 2, 0); h.rotor.rotation.y += dt * 24; h.updateMatrixWorld(); tmp.set(c.x, 6, c.z); h.worldToLocal(tmp).sub(h.beam.position).normalize(); h.beam.quaternion.setFromUnitVectors(V(0, -1, 0), tmp); });
   // camera
-  document.body.classList.toggle('watch', state === 'duel'); const was = within; within = state === 'rip' || inside && (state === 'fight' || state === 'patrol' || state === 'won' || state === 'intro' && stT > 7); if (was !== within) { cockpit.show(within); for (const o of bodyParts) o.visible = !within; }
+  document.body.classList.toggle('watch', state === 'duel' || state === 'breach'); const was = within; within = state === 'rip' || inside && (state === 'fight' || state === 'patrol' || state === 'won' || state === 'intro' && stT > 7); if (was !== within) { cockpit.show(within); for (const o of bodyParts) o.visible = !within; }
   to.copy(tr.p).sub(mech.p).setY(0); const d = to.length() || 1; to.normalize(); side.set(-to.z, 0, to.x); let P, L, k = 4;
   if (state === 'title') { P = V(Math.sin(T * 0.12) * 5, 5, cam.aspect < 1 ? 62 : 44); L = V(0, 3, -6); }
   else if (state === 'intro' && mission && stT < 7) { const q = clamp((stT - 3) / 3, 0, 1); P = V(-46 + stT * 3, 9 + stT * 0.6, lerp(-28, -22, q)); L = V(0, lerp(24, 12, q), lerp(-150, -76, q)); k = 6; }
   else if (state === 'intro' && stT < 7) { P = V(-44 + stT * 2, 5 + stT, -34); L = V(4, 4 + clamp(stT - 2, 0, 4) * 2.4, -70); k = 6; }
+  else if (state === 'breach') { const n = cam.aspect < 1 ? 1 : 0, u = clamp((stT - 9.7) / 2.2, 0, 1); P = V(-3 + stT * 0.25 - n * 4, lerp(15, 9, u) + n * 5, 45 - stT * 0.7 + n * 16); L = V(4 + n * 4, 5.5 + u * u * 46, HOLE.z); k = stT < 0.1 ? 999 : 5; }
   else if (state === 'duel') { const t = stT, n = cam.aspect < 1 ? 1.7 : 1; if (t < 3) { P = V(16 * n, 5, -14 + 8 * n); L = V(-1, 11, -64); } else if (t < 9.3) { P = V(-1 + 27 * n, 9, -34 + (t - 3) * 1.2 + 12 * (n - 1)); L = V(-2, 11, -46); } else if (t < 13) { P = V(-28 * n, 7, -26 + 10 * (n - 1)); L = V(3, 10, -45); } else if (t < 17.4) { P = V(20 - 6 * n, 11, 26 + 43 * (n - 1)); L = V(26, 12, -22); } else { P = V(-12, 9, 4 + 10 * n); L = V(0, 14, -54); } k = [0, 3, 9.3, 13, 17.4].some(c => t >= c && t < c + 0.08) ? 999 : 2.5; }
   else if (state === 'fall') { const w = clamp((stT - 21) / 3, 0, 1), u = w * w * (3 - 2 * w), n = cam.aspect < 1 ? 1 : 0; P = V(6 + Math.sin(stT * 0.1) * 5, lerp(5, 13, u), lerp(56, 64, u) + n * 14); L = V(lerp(6, 0, u), lerp(34, 27, u) + n * 6, -70); k = 5; }
   else if (state === 'horn') { const a = -0.75 + stT * 0.12; P = mech.p.clone().add(V(Math.sin(mech.yaw + a) * 30, 9, Math.cos(mech.yaw + a) * 30)); L = V(mech.p.x, 12, mech.p.z); k = 1.6; }

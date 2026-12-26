@@ -72,3 +72,9 @@ Answer to "Which ones do you have to kill, what should the locked button look li
 "All just get to it"
 About the infected mech (answer to "I'm making the infected mech beatable"):
 "But it is imortol"
+
+2026-12-26
+The breach at the start of mission 1:
+"Can you make the breach move"
+Answer to "What kind of moving do you mean, why does it move, and how will we know it works?":
+"The kijue moves"
