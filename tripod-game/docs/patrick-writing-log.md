@@ -54,3 +54,10 @@ Asked: what does the player do in the fight while the AI gets the laser ready?
 
 ## 2026-12-26: Story order after picture 2
 > Then 13 12 11
+
+## 2026-12-26: Mission 5, the bunker (picture 13)
+Asked: tell the whole mission in one go: why the player is there, what they have to do, and how it ends.
+> They are getting ready and helping our own tripod cus they staid if he helps he gets to pilot it
+
+Asked: what jobs does he do in the bunker to help get it ready?
+> Give it the laser and arm the weapons and alien cage
