@@ -32,3 +32,25 @@ Asked: what weapon does the player use to shoot it down, and where do you have t
 
 Added by him while it was being built:
 > Like the one in the picure
+
+Asked what he would change in mission 3:
+> Nothing
+
+## 2026-12-26: Mission 4, the soldiers and the Tripod (picture 2)
+> No 2 is next
+
+Asked: tell the whole mission in one go: where you start, what you and the soldiers do, what the Tripod does, and how you win.
+> We kill the pod when a laser hits the pod
+
+Asked: where does the laser come from, and what do you do to make it hit the pod?
+> It’s super strong
+
+Asked: who or what shoots the laser?
+> Ai
+
+Asked: what does the player do in the fight while the AI gets the laser ready?
+> Holds of the aliens
+> Head he’s in the frointlines
+
+## 2026-12-26: Story order after picture 2
+> Then 13 12 11

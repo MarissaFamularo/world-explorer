@@ -28,6 +28,13 @@ export const N = {
   eyeHits: 170,          // how many SMG hits on the eye bring it down
   eyeOpen: 8,            // seconds the eye stays open
   eyeShut: 5,            // seconds the eye stays shut
+  // ---- mission 4, the front line ----
+  laserReady: 70,        // seconds the AI laser needs to get ready
+  frontAlienHealth: 14,  // how many SMG hits stop one alien
+  frontAlienSpeed: 6.5,  // how fast the aliens run
+  alienEvery: 2.6,       // seconds between aliens
+  alienSlowsLaser: 6,    // percent the laser loses when an alien hits it
+  podLaserEvery: 8,      // seconds between the pod's lasers
 };
 // What the voices say. Change the words between the quotes.
 export const VOICE = {
@@ -50,5 +57,12 @@ export const VOICE = {
   shut: 'The eye is shut! Watch out for its feet!',
   hurtEye: 'It is working! Keep shooting!',
   down: 'It is coming down!',
+  ai0: 'I am the AI laser. Keep the aliens away while I get ready.',
+  aliens: 'Aliens! Here they come!',
+  rocket: 'Rockets do not stop it. We need the laser!',
+  ai1: 'Laser is half ready.',
+  ai2: 'Almost ready. Hold the line.',
+  ai3: 'Laser ready. Firing.',
+  podDown: 'Direct hit! The pod is going down!',
   end: 'We got away. Wait. What is that?',
 };
