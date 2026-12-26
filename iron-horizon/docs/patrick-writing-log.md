@@ -103,3 +103,5 @@ What the Tripods look like (sent with two design files, biomechanical_tripod_des
 
 Trying mission 4:
 "The con are inverted"
+About the first Tripods (sent with three new design files: colossal_leviathan_tripod_spec.md, biomechanical_scout_pod_spec.md, retro_scifi_ironclad_tripod_spec.md):
+"No that looks creepy"
