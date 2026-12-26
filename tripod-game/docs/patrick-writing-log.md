@@ -61,3 +61,12 @@ Asked: tell the whole mission in one go: why the player is there, what they have
 
 Asked: what jobs does he do in the bunker to help get it ready?
 > Give it the laser and arm the weapons and alien cage
+
+## 2026-12-26: Mission 6, the map table (picture 12)
+Asked: what does the player learn there, what does he have to do, and how does it end?
+> Yes learn what to do
+
+Asked: what are the things he has to learn, and how does he show that he learned them?
+> Random and this is our own tripod veiw
+
+(With a picture: the view from inside the cockpit.)
