@@ -105,3 +105,14 @@ Trying mission 4:
 "The con are inverted"
 About the first Tripods (sent with three new design files: colossal_leviathan_tripod_spec.md, biomechanical_scout_pod_spec.md, retro_scifi_ironclad_tripod_spec.md):
 "No that looks creepy"
+How the Tripods attack (sent with three design files: uberpod_hive_citadel_titan_spec.md, claude_master_tripod_handoff.md, human_resistance_fighting_back_spec.md):
+"They shoot heatrays"
+What color the heat rays are:
+"Blue"
+About things passing through each other:
+"Make it so nothing noclips"
+How the player gets away from a heat ray:
+"They don’t they go don and hide"
+
+## 2026-12-26: offline mode
+"Also can you make an offline mode please"

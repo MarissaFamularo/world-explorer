@@ -12,6 +12,7 @@ export function makeAmbush({ scene, floor, shade, fire, smoke, snd, explode, dus
   // jagged lightning from a to b, new shape every frame
   let used = 0; const arc = (a, b, w = 0.22, n = 7) => { let p = a.clone(); for (let i = 1; i <= n && used < arcs.length; i++) { const q = a.clone().lerp(b, i / n); if (i < n) q.add(V(R(1.6), R(1.6), R(1.6))); const m = arcs[used++]; m.visible = true; m.position.copy(p).add(q).multiplyScalar(0.5); m.scale.set(w, w, p.distanceTo(q) + 0.1); m.lookAt(q); p = q; } };
   const ray = parts => { const b = new THREE.Group(), tube = (r, c, o) => { const g = new THREE.CylinderGeometry(r, r, 1, 14, 1, true); g.rotateX(Math.PI / 2); g.translate(0, 0, 0.5); b.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }))); }; for (const p of parts) tube(...p); b.visible = false; scene.add(b); return b; }, beam = ray([[0.55, 0xffffff, 1], [1.3, 0xa040ff, 0.75], [2.3, 0x6010ff, 0.3]]), rails = [0, 1].map(() => ray([[0.4, 0xffffff, 1], [0.9, 0x40d8ff, 0.7], [1.8, 0x1080ff, 0.25]]));
+  let bodies = null, piles = null;
   const bolts = []; const boltG = new THREE.SphereGeometry(0.7, 10, 8), boltM = new THREE.MeshBasicMaterial({ color: 0xa8f4ff, fog: false });
   const sparks = (p, n, c = [1, 0.75, 0.35]) => { for (let i = 0; i < n; i++) fire.emit(p, V(R(20), 4 + R(16), R(20)), 0.5 + Math.random() * 0.4, 0.55, 0, c, 1, 34); };
   const at = (t, s, dt) => t >= s && t - dt < s, face = (m, q, k) => { const a = Math.atan2(q.x - m.p.x, q.z - m.p.z); m.yaw += Math.atan2(Math.sin(a - m.yaw), Math.cos(a - m.yaw)) * k; };
@@ -19,7 +20,7 @@ export function makeAmbush({ scene, floor, shade, fire, smoke, snd, explode, dus
   function show(on) { for (const m of mates) m.J.root.visible = on; }
   function shootBeam(K, target) { K.gun.updateWorldMatrix(true, false); beam.position.copy(K.muzzle); K.gun.localToWorld(beam.position); beam.lookAt(target); beam.scale.set(1 + R(0.15), 1 + R(0.15), beam.position.distanceTo(target)); beam.visible = true; }
   function off() { for (const b of [beam, ...rails]) b.visible = false; for (const m of arcs) m.visible = false; used = 0; }
-  function reset() { off(); while (bolts.length) scene.remove(bolts.pop().o); for (const m of mates) { m.J.chest.add(m.J.head); m.J.head.position.copy(m.neck); m.J.head.rotation.set(0, 0, 0); m.J.head.scale.setScalar(1); m.yaw = Math.PI; m.walk = R(3); m.down = 0; m.on = 1; m.J.root.rotation.set(0, Math.PI, 0); } cm.p.set(22, floor, 48); vt.p.set(-23, floor, 42); bt.p.set(38, floor, 34); show(true); }
+  function reset() { bodies = null; off(); while (bolts.length) scene.remove(bolts.pop().o); for (const m of mates) { m.J.chest.add(m.J.head); m.J.head.position.copy(m.neck); m.J.head.rotation.set(0, 0, 0); m.J.head.scale.setScalar(1); m.yaw = Math.PI; m.walk = R(3); m.down = 0; m.on = 1; m.J.root.rotation.set(0, Math.PI, 0); } cm.p.set(22, floor, 48); vt.p.set(-23, floor, 42); bt.p.set(38, floor, 34); show(true); }
 
   function body(m, sp, dt, T) { // standing, walking, or lying where it fell
     const J = m.J, w = Math.floor(m.walk / Math.PI); m.walk += sp * dt * 0.42; if (sp > 1 && Math.floor(m.walk / Math.PI) !== w) { dust(m.p, 6, 6); snd.step(); } const g = clamp(sp / 9, 0, 1); walkLegs(J, m.walk, g, -0.05); J.body.position.y = J.H + Math.abs(Math.cos(m.walk)) * 0.3 * g; J.chest.rotation.set(0.05 + g * 0.1, Math.sin(m.walk) * 0.1 * g, 0); const s = Math.sin(m.walk) * 0.35 * g;
@@ -56,11 +57,21 @@ export function makeAmbush({ scene, floor, shade, fire, smoke, snd, explode, dus
   // skipped: put everything where it would have ended up
   function finish(it) { off(); while (bolts.length) scene.remove(bolts.pop().o); for (const [m, x, z] of [[cm, -4.6, -36], [vt, 4.5, -31], [bt, 42, 3]]) { m.p.set(x, floor, z); m.down = 1; m.on = 0; } scene.attach(cm.J.head); cm.J.head.position.set(-6, floor + 1.2, -44); it.p.set(0, floor, -54); it.look = null; it.yaw = 0; }
   function rest(dt, T) { off(); for (const m of mates) body(m, 0, dt, T); }
+  // the fallen mechs are solid. The player walks around each body. The infected mech is wider, so it goes around the whole pile and can't get stuck between two bodies.
+  const box = new THREE.Box3();
+  function lie() { // measure where the bodies ended up
+    bodies = []; const b = mates.map(m => { m.J.root.updateWorldMatrix(true, true); const c = new THREE.Box3(); m.J.root.traverse(o => { if (o.isMesh && o.visible) { box.setFromObject(o); if (box.max.y > floor + 1) c.union(box); } }); const q = m.J.chest.getWorldPosition(V()).sub(m.p).setY(0).normalize(); bodies.push({ x: m.p.x, z: m.p.z, dx: q.x, dz: q.z, l: 17 }); return c; });
+    piles = [b[0].union(b[1]), b[2]].map(c => ({ x: (c.min.x + c.max.x) / 2, z: (c.min.z + c.max.z) / 2, r: Math.max(c.max.x - c.min.x, c.max.z - c.min.z) / 2 }));
+  }
+  function solid(p, big) { if (!bodies) lie();
+    const out = (x, z, r) => { const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz) || 0.01; if (d < r) { p.x = x + (dx || 0.01) / d * r; p.z = z + dz / d * r; } };
+    if (big) for (const c of piles) out(c.x, c.z, c.r + 5); else for (const b of bodies) { const k = Math.min(b.l, Math.max(0, (p.x - b.x) * b.dx + (p.z - b.z) * b.dz)); out(b.x + b.dx * k, b.z + b.dz * k, 9); }
+  }
   // arms and cannon of the infected mech, on top of the usual fighting pose
   function limbs(K, T, dt, { arm = 0, gun = 0, open = 0, rip = 0 }) {
     K.jaw.rotation.set(0, 0, T * (0.6 + gun)); K.jaw.scale.setScalar(1 + 0.12 * Math.sin(T * 5) + open * 0.25); K.gun.rotation.set(-0.12 * (1 - gun) + Math.sin(T * 1.7) * 0.03, 0, 0); K.gunHalo.scale.setScalar(4 + gun * 9); K.gunHalo.material.opacity = 0.3 + gun * 0.6; K.blue.emissiveIntensity = 1.6 + arm * 2 + Math.sin(T * 13) * 0.4; K.palmHalo.scale.setScalar(4 + arm * 5);
     const A = K.armR, B = K.armL; A.a.rotation.x = lerp(A.a.rotation.x, -1.42, arm); A.a.rotation.z = lerp(A.a.rotation.z, 0, arm); A.f.rotation.x = lerp(A.f.rotation.x, -0.1, arm); if (rip) { A.a.rotation.set(lerp(A.a.rotation.x, -1.5, rip), 0, lerp(A.a.rotation.z, -0.2, rip)); B.a.rotation.set(lerp(B.a.rotation.x, -1.5, rip), 0, lerp(B.a.rotation.z, 0.2, rip)); A.f.rotation.x = B.f.rotation.x = lerp(-0.7, -0.15, rip); }
     K.claws.forEach((k, i) => { const a = i / 5 * 6.28 + 0.3, q = -0.35 + arm * 0.45 + Math.sin(T * 2 + i) * 0.07; k.rotation.set(-Math.sin(a) * q, 0, Math.cos(a) * q); });
   }
-  return { reset, finish, show, patrol, duel, rest, limbs, off, shootBeam, mates };
+  return { solid, get bodies() { return bodies; }, get piles() { return piles; }, reset, finish, show, patrol, duel, rest, limbs, off, shootBeam, mates };
 }
