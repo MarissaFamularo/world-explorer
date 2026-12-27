@@ -107,3 +107,34 @@ Asked: what do you do while the mech fights, and how does the fight end?
 
 > And in orbit a laser and a fleet it just keeps shooting
 > We got till 6:00
+
+(Asked what to change on Mars)
+> Nothing
+
+## After Mars, Dec 26
+> Then humuns go to evry planet then an ocean planet then ell gra mjma
+
+(Asked about the sea monster. Answered "Ok", then sent 1 picture with no words: a giant red sea monster with tentacles, orange eyes, warships, helicopters and an oil rig in a storm.)
+
+> Random and then comes check the imige
+
+(Sent with 2 pictures: a giant lava-rock monster with purple crystals and a purple beam in a burning city, and a pack of bone-faced monsters running at soldiers on a red planet.)
+
+## Dec 27
+(1 picture with no words: a giant sand worm with stone armor and a three-part mouth, on a desert planet with small army cars.)
+
+> And I want to change the order of. The missones
+
+> Give me all of them again
+> Give me the link to the picure
+
+(New order, using the numbers on pictures/mission-list-numbered.jpg)
+> 1011131718 19 20 21222324
+
+## Lockdown gate mission, Dec 27
+> You lock the gates then a uber pod gets everyone by stepping on them
+> And most escape
+
+(Read as: build three missions at a time)
+> And Jake 3 ofers
+> Make tree at a time
