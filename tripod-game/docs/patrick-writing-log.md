@@ -147,3 +147,9 @@ Asked: what do you do while the mech fights, and how does the fight end?
 
 ## Fallen Tripod mission, Dec 27
 > You just watch as somthing bad halpends
+
+(The bad thing that happens)
+> It rises
+
+(What it does once it is standing)
+> Shooys
