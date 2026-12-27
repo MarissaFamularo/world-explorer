@@ -43,6 +43,13 @@ export const N = {
   podCannonCool: 3.2,    // seconds it needs to cool down
   podKillTime: 3.4,      // seconds of cannon on a weak spot to beat a Tripod
   // ---- mission 8, the infantry evac ----
+  gatePeople: 30, // people at the lockdown gate
+  gateMaxLost: 10, // the Uberpod can never get more people than this, so most escape
+  gateHealth: 5, // a stomp on you costs 1
+  gateWalk: 7, gateRun: 10, // how fast you walk and run
+  gateTurnTime: 2.2, // seconds to close one lock
+  gateUberHeight: 62, gateUberSpeed: 12, // how tall and how fast the Uberpod is
+  gateWarn: 1.5, // seconds from the red ring to the foot
   marsTripods: 4, // enemy Tripods on Mars
   marsAliensInDome: 4, // aliens in each of the 5 domes
   marsWalk: 15, // how fast your harvester walks
@@ -120,6 +127,16 @@ export const VOICE = {
   b_shield: 'The cannon does not hurt it.',
   b_down: 'Warning. No power. We are going down.',
   b_army: 'Pilot, get out of there. The whole army is coming.',
+  g_start: 'Lock the gate! Let the people in first.',
+  g_wait: 'Wait. People are still coming in.',
+  g_now: 'Everyone is in. Turn both wheels.',
+  g_bar: 'Now pull the lever in the middle.',
+  g_locked: 'The gate is locked. We are safe in here.',
+  g_hear: 'What is that noise?',
+  g_see: 'It is an Uberpod. The wall will not stop it.',
+  g_run: 'Run to the bunker! Watch for the red rings!',
+  g_help: 'Someone fell. Help them up.',
+  g_shut: 'The door is shut. Most of us made it.',
   m_start: 'This is Mars, their home. We land the way they landed.',
   m_horn: 'Now they hear our horn.',
   m_go: 'Pilot, break the domes. The laser kills. The green beam takes. The fleet is over you.',
