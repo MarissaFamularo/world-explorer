@@ -50,6 +50,11 @@ export const N = {
   gateTurnTime: 2.2, // seconds to close one lock
   gateUberHeight: 62, gateUberSpeed: 12, // how tall and how fast the Uberpod is
   gateWarn: 1.5, // seconds from the red ring to the foot
+  bunkerWaves: [3, 5, 7], // how many aliens come through the hole in each group
+  bunkerAtOnce: 4, // the most aliens in the bunker at one time
+  bunkerAlienHealth: 14, // how many of your bullets stop one alien
+  bunkerAlienSpeed: 6.6, // how fast they run
+  bunkerLaserEvery: 11, // seconds between laser shots through the hole
   marsTripods: 4, // enemy Tripods on Mars
   marsAliensInDome: 4, // aliens in each of the 5 domes
   marsWalk: 15, // how fast your harvester walks
@@ -137,6 +142,14 @@ export const VOICE = {
   g_run: 'Run to the bunker! Watch for the red rings!',
   g_help: 'Someone fell. Help them up.',
   g_shut: 'The door is shut. Most of us made it.',
+  k_start: 'Everyone is safe down here. The door is strong.',
+  k_hear: 'Quiet. Something is outside the wall.',
+  k_cut: 'A Tripod is burning through the wall! Get back!',
+  k_in: 'Aliens are coming in! Shoot them!',
+  k_wave2: 'More of them! Hold the line!',
+  k_wave3: 'This is the last group. Do not let them pass!',
+  k_rocket: 'That was the last alien. Now the Tripod. Rocket out!',
+  k_won: 'It is down. The bunker is safe.',
   m_start: 'This is Mars, their home. We land the way they landed.',
   m_horn: 'Now they hear our horn.',
   m_go: 'Pilot, break the domes. The laser kills. The green beam takes. The fleet is over you.',
