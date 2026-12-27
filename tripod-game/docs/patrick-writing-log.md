@@ -138,3 +138,12 @@ Asked: what do you do while the mech fights, and how does the fight end?
 (Read as: build three missions at a time)
 > And Jake 3 ofers
 > Make tree at a time
+
+## Bunker attack mission, Dec 27
+> A tripod laser shoots th e. Bunker and aliens get in then we kill the
+
+(How you and the people fight the aliens)
+> Guns
+
+## Fallen Tripod mission, Dec 27
+> You just watch as somthing bad halpends

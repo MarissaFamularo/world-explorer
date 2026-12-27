@@ -1,7 +1,7 @@
 // Mission 9: the lockdown gate. You lock it, an Uberpod steps over the wall, and most people escape to the bunker.
 import * as THREE from 'three';
 import { N, VOICE } from './numbers.js';
-import { V, PI, reseed, rnd, lerp, clamp, smooth, box, cyl, ball, torus, join, mesh, paint } from './kit.js';
+import { V, PI, reseed, rnd, lerp, clamp, smooth, box, cyl, ball, torus, join, mesh, paint, concrete } from './kit.js';
 import * as snd from './sound.js';
 import { makeParticles, makeRain, makeSky } from './fx.js';
 import { makeTripod, makeUberpod } from './tripod.js';
@@ -13,7 +13,7 @@ import { makeCrowd } from './people.js';
 const R = (a, b) => a + Math.random() * (b - a), wrapA = a => Math.atan2(Math.sin(a), Math.cos(a)), WZ = -150, BZ = 44, FOOT = 7.5, CARS = [[-20, -34], [15, -58], [-9, -92], [23, -112], [-24, -130], [21, -16], [-14, 6], [-26, -8], [27, -44], [-27, -70]];
 export function makeGate({ cam, env, axis, look, msg, end, button, health, goal, pressed, hurt }) {
   reseed(616); const scene = new THREE.Scene(); scene.environment = env; scene.environmentIntensity = 0.95; scene.fog = new THREE.FogExp2(0x2f3038, 0.0046); const sky = makeSky(scene); sky.M.value = 1; sky.D.value = 0.25; const sun = new THREE.DirectionalLight(0xb8c0d8, 1.5), hemi = new THREE.HemisphereLight(0x8088a4, 0x3a2c24, 1.1); sun.position.set(-60, 90, 60); scene.add(sun, hemi); const fx = makeParticles(scene), rain = makeRain(scene), { add, ironM, time, cityM, hot, burn } = makeStreet(scene);
-  const concM = new THREE.MeshStandardMaterial({ map: paint(256, 512, (g, w, h) => { g.fillStyle = '#7d8084'; g.fillRect(0, 0, w, h); for (let i = 0; i < 9000; i++) { g.fillStyle = Math.random() < 0.5 ? 'rgba(30,32,36,.14)' : 'rgba(210,212,215,.1)'; g.fillRect(R(0, w), R(0, h), 1.5, 1.5); } for (let i = 0; i < 18; i++) { const q = g.createLinearGradient(0, 0, 0, R(120, 420)); q.addColorStop(0, `rgba(24,24,28,${R(0.12, 0.34)})`); q.addColorStop(1, 'rgba(24,24,28,0)'); g.fillStyle = q; g.fillRect(R(0, w), 0, R(5, 26), h); } g.fillStyle = 'rgba(20,20,24,.45)'; for (const y of [128, 256, 384]) g.fillRect(0, y, w, 3); for (const y of [64, 192, 320, 448]) for (const x of [50, 206]) { g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); } }), roughness: 0.85 });
+  const concM = concrete();
   // ---- the wall, the gate and its signs ----
   const steel = new THREE.MeshStandardMaterial({ color: 0x59616a, roughness: 0.45, metalness: 0.6 }), wall = []; for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const q = add(join([box(6, 15, 3, [0, 7.5, 0]), box(6.2, 1, 3.8, [0, 15.2, 0]), box(0.7, 15, 3.6, [s * 3, 7.5, 0])]), concM, false); q.position.set(s * (12.2 + i * 6), 0, WZ); wall.push(q); } const beam = add(join([box(20, 3, 4, [0, 14.4, 0]), box(3, 16.5, 4.6, [-9.7, 8.2, 0]), box(3, 16.5, 4.6, [9.7, 8.2, 0])]), concM, false); beam.position.z = WZ;
   const signT = paint(512, 256, g => { g.fillStyle = '#1a0f06'; g.fillRect(0, 0, 512, 256); g.strokeStyle = '#ff9a2e'; g.lineWidth = 10; g.strokeRect(10, 10, 492, 236); g.fillStyle = '#ffa63c'; g.textAlign = 'center'; g.font = '900 78px sans-serif'; g.fillText('LOCKDOWN', 256, 116); g.font = '700 40px sans-serif'; g.fillText('GATE CLOSING', 256, 186); }), signM = new THREE.MeshBasicMaterial({ map: signT, color: new THREE.Color(1.7, 1.5, 1.3) }), signs = [-1, 1].map(s => { const q = new THREE.Mesh(new THREE.PlaneGeometry(10, 5), signM); q.position.set(s * 17.5, 10.4, WZ + 1.95); scene.add(q); return q; });
