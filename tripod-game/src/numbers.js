@@ -55,6 +55,9 @@ export const N = {
   bunkerAlienHealth: 14, // how many of your bullets stop one alien
   bunkerAlienSpeed: 6.6, // how fast they run
   bunkerLaserEvery: 11, // seconds between laser shots through the hole
+  wreckHeight: 30, // how tall the fallen Tripod is when it stands
+  wreckRise: 9, // seconds it takes to stand up
+  wreckShots: 5, // how many times it shoots
   marsTripods: 4, // enemy Tripods on Mars
   marsAliensInDome: 4, // aliens in each of the 5 domes
   marsWalk: 15, // how fast your harvester walks
@@ -150,6 +153,14 @@ export const VOICE = {
   k_wave3: 'This is the last group. Do not let them pass!',
   k_rocket: 'That was the last alien. Now the Tripod. Rocket out!',
   k_won: 'It is down. The bunker is safe.',
+  w_start: 'Stay behind the sandbags. My team will check the Tripod.',
+  w_near: 'No lights. No sound. I think it is dead.',
+  w_touch: 'It is cold. We did it. It is really dead.',
+  w_eye: 'Wait. Did its eye just move?',
+  w_back: 'It is not dead! Get back! Get back!',
+  w_up: 'It is standing up!',
+  w_shoot: 'It is shooting! Take cover!',
+  w_you: 'It sees you! Run!',
   m_start: 'This is Mars, their home. We land the way they landed.',
   m_horn: 'Now they hear our horn.',
   m_go: 'Pilot, break the domes. The laser kills. The green beam takes. The fleet is over you.',
