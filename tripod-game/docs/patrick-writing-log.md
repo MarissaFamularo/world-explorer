@@ -157,3 +157,7 @@ Asked: what do you do while the mech fights, and how does the fight end?
 ## Ship rescue mission, Dec 28 (in place of the two mechs)
 > Instance a ship comes just on time shoots the aliens and escapes it gos to kelpiter 258762
 > Kelpiter has a man made ring with lasers that shoot tripods
+
+## Astronaut training mission, Dec 28 (idea, not the final description)
+> Jack gets promoted to astronaut and is training for omega 1 to tge black holeomega
+> Lanch preps put levers then lanch
