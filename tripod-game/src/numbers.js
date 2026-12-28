@@ -58,6 +58,12 @@ export const N = {
   wreckHeight: 30, // how tall the fallen Tripod is when it stands
   wreckRise: 9, // seconds it takes to stand up
   wreckShots: 5, // how many times it shoots
+  rescueTime: 24, // seconds you hold on before the ship comes
+  rescueAliens: 5, // the most aliens around you at one time
+  shipHealth: 5, // how many hits the ship can take
+  shipSteer: 26, // how fast the ship moves to the side
+  ringTripods: 9, // how many Tripods follow you to Kelpiter
+  ringBurn: 0.9, // seconds the ring lasers need to break one Tripod
   marsTripods: 4, // enemy Tripods on Mars
   marsAliensInDome: 4, // aliens in each of the 5 domes
   marsWalk: 15, // how fast your harvester walks
@@ -161,6 +167,15 @@ export const VOICE = {
   w_up: 'It is standing up!',
   w_shoot: 'It is shooting! Take cover!',
   w_you: 'It sees you! Run!',
+  kp_start: 'They are all around you! Keep shooting!',
+  kp_many: 'There are too many. Hold on!',
+  kp_ship: 'This is the rescue ship. Stay down. We have them.',
+  kp_run: 'Now! Run to the green light!',
+  kp_fly: 'You are in! Take the controls. Do not let the red lines hit us.',
+  kp_space: 'We are out. Next stop, Kelpiter 258762.',
+  kp_ring: 'That is Kelpiter. People built that ring, and it is full of lasers.',
+  kp_follow: 'The Tripods followed us! Point at them and fire the ring!',
+  kp_won: 'All Tripods are gone. Welcome to Kelpiter 258762.',
   m_start: 'This is Mars, their home. We land the way they landed.',
   m_horn: 'Now they hear our horn.',
   m_go: 'Pilot, break the domes. The laser kills. The green beam takes. The fleet is over you.',
