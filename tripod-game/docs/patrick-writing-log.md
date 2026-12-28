@@ -161,3 +161,7 @@ Asked: what do you do while the mech fights, and how does the fight end?
 ## Astronaut training mission, Dec 28 (idea, not the final description)
 > Jack gets promoted to astronaut and is training for omega 1 to tge black holeomega
 > Lanch preps put levers then lanch
+
+## Desert planet crash mission, Dec 28 (idea, not the final description)
+> Well classic a fuel issue they crass on a desert planet needs some stuff to take of
+> Just a foul can

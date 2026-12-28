@@ -67,6 +67,8 @@ export const N = {
   launchLift: 7, // how fast the rocket speeds up when it leaves the pad
   launchWind: 0.34, // how hard the wind pushes the rocket
   launchClimb: 30, // seconds to reach space when the dot stays in the ring
+  desertSpeed: 7.5, // how fast Jack runs in the sand
+  pourTime: 3.5, // seconds to pour the fuel in
   marsTripods: 4, // enemy Tripods on Mars
   marsAliensInDome: 4, // aliens in each of the 5 domes
   marsWalk: 15, // how fast your harvester walks
@@ -189,6 +191,16 @@ export const VOICE = {
   o1_drop: 'The side rockets are empty. Drop them.',
   o1_space: 'You are in space, Jack. The engine is off, so everything floats.',
   o1_hole: 'That light far away is the black hole Omega. Even light cannot get out of it.',
+  d1_start: 'Warning. The fuel is almost gone.',
+  d1_planet: 'We cannot reach the black hole. That planet is pulling us in. Hold on, Jack!',
+  d1_wake: 'Jack, are you all right? Omega 1 has no fuel. Your scanner hears a fuel can. Go and find it.',
+  d1_near: 'The beeps are fast now. It is very close.',
+  d1_got: 'You found the fuel can. Carry it back to Omega 1.',
+  d1_storm: 'A sand storm is coming. Follow the green light.',
+  d1_pour: 'Hold the button to pour the fuel in.',
+  d1_full: 'The tank is full. Climb in.',
+  d1_levers: 'Pull FUEL, then ENGINES, then the big red lever.',
+  d1_off: 'We are flying again! Next stop, the black hole.',
   m_start: 'This is Mars, their home. We land the way they landed.',
   m_horn: 'Now they hear our horn.',
   m_go: 'Pilot, break the domes. The laser kills. The green beam takes. The fleet is over you.',
