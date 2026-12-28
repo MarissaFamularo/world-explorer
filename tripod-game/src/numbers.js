@@ -64,6 +64,9 @@ export const N = {
   shipSteer: 26, // how fast the ship moves to the side
   ringTripods: 9, // how many Tripods follow you to Kelpiter
   ringBurn: 0.9, // seconds the ring lasers need to break one Tripod
+  launchLift: 7, // how fast the rocket speeds up when it leaves the pad
+  launchWind: 0.34, // how hard the wind pushes the rocket
+  launchClimb: 30, // seconds to reach space when the dot stays in the ring
   marsTripods: 4, // enemy Tripods on Mars
   marsAliensInDome: 4, // aliens in each of the 5 domes
   marsWalk: 15, // how fast your harvester walks
@@ -176,6 +179,16 @@ export const VOICE = {
   kp_ring: 'That is Kelpiter. People built that ring, and it is full of lasers.',
   kp_follow: 'The Tripods followed us! Point at them and fire the ring!',
   kp_won: 'All Tripods are gone. Welcome to Kelpiter 258762.',
+  o1_start: 'Jack, you are an astronaut now. This is the practice room. Pull the lever with the light.',
+  o1_pass: 'You passed the training. Omega 1 is ready for you.',
+  o1_walk: 'Walk to the rocket, Jack. The door is open.',
+  o1_prep: 'This is the real one, so no lights. Listen for each name.',
+  o1_ready: 'All levers are set. Pull the big red lever to launch.',
+  o1_fire: 'Engines on!',
+  o1_up: 'Omega 1 is flying! Keep the dot inside the ring.',
+  o1_drop: 'The side rockets are empty. Drop them.',
+  o1_space: 'You are in space, Jack. The engine is off, so everything floats.',
+  o1_hole: 'That light far away is the black hole Omega. Even light cannot get out of it.',
   m_start: 'This is Mars, their home. We land the way they landed.',
   m_horn: 'Now they hear our horn.',
   m_go: 'Pilot, break the domes. The laser kills. The green beam takes. The fleet is over you.',
