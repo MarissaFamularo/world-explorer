@@ -153,3 +153,7 @@ Asked: what do you do while the mech fights, and how does the fight end?
 
 (What it does once it is standing)
 > Shooys
+
+## Ship rescue mission, Dec 28 (in place of the two mechs)
+> Instance a ship comes just on time shoots the aliens and escapes it gos to kelpiter 258762
+> Kelpiter has a man made ring with lasers that shoot tripods
