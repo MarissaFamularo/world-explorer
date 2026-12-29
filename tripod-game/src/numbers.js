@@ -121,6 +121,14 @@ export const N = {
   acidSpeed: 5.6,        // how fast the acid chases you
   // ---- mission 23, the way to new Earth ----
   yearsTime: 17,         // seconds it takes to count to a 1 with 28 zeros
+  // ---- mission 24, the Tripods come again ----
+  cityTime: 12,          // seconds it takes to watch 100 years of building
+  againRun: 6.8,         // how fast you run
+  againHits: 4,          // how many times it can shoot at you
+  againAway: 6,          // seconds the Tripod looks at the people
+  againWarn: 1.7,        // seconds it takes to turn to you
+  againLook: 2.4,        // seconds it looks for you
+  againWatch: 7,         // seconds you watch from each hiding place
   marsTripods: 4, // enemy Tripods on Mars
   marsAliensInDome: 4, // aliens in each of the 5 domes
   marsWalk: 15, // how fast your harvester walks
@@ -416,6 +424,21 @@ export const VOICE = {
   ne_air: 'The air is good. We can breathe here.',
   ne_animal: 'There are animals here. They are friendly.',
   ne_home: 'Welcome home, everyone.',
+  ag_year: 'We are home. Now we build it all again.',
+  ag_city: 'One hundred years. Look what the people built.',
+  ag_gone: 'And the Tripods are gone. There are none here.',
+  ag_storm: 'A storm is coming. The clouds are strange.',
+  ag_same: 'It hit the same spot again.',
+  ag_wrong: 'Lightning does not do that. Everyone, get back!',
+  ag_ground: 'The ground is breaking. Something is under it!',
+  ag_pod: 'It is a Tripod! Hide!',
+  ag_place: 'Get behind the wall in the green place.',
+  ag_watch: 'Good. Watch it. Hold hide when it turns to you.',
+  ag_next: 'It is chasing the people. The next green place is behind you.',
+  ag_last: 'One more. Stay low.',
+  ag_safe: 'The people are in the shelter. Wait. Look at the sky.',
+  ag_more: 'More lightning. It is everywhere!',
+  ag_again: 'They come again.',
   m_start: 'This is Mars, their home. We land the way they landed.',
   m_horn: 'Now they hear our horn.',
   m_go: 'Pilot, break the domes. The laser kills. The green beam takes. The fleet is over you.',

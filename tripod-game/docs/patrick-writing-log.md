@@ -224,3 +224,8 @@ Asked: what do you do while the mech fights, and how does the fight end?
 > Launch and then some 10000000000000000000000000000years they get to new earth
 > Just watch
 > Random
+
+## Mission 24, Dec 29 (humanity again, and a tripod comes back)
+
+> They build humuity then they know the tripods were gone lighting hits the same spot over and over then a tripod chases the pearl you have to hide and watch
+> They come again
