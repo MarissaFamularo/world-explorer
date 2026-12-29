@@ -218,3 +218,9 @@ Asked: what do you do while the mech fights, and how does the fight end?
 
 > Just eat him and ranom
 > Swallow he kills it from the inside
+
+## Mission 23, Dec 29 (idea, not the final description)
+
+> Launch and then some 10000000000000000000000000000years they get to new earth
+> Just watch
+> Random

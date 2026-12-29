@@ -119,6 +119,8 @@ export const N = {
   gutRest: 1.9,          // seconds between its attacks
   heartShoot: 4,         // seconds of shooting for each heart
   acidSpeed: 5.6,        // how fast the acid chases you
+  // ---- mission 23, the way to new Earth ----
+  yearsTime: 17,         // seconds it takes to count to a 1 with 28 zeros
   marsTripods: 4, // enemy Tripods on Mars
   marsAliensInDome: 4, // aliens in each of the 5 domes
   marsWalk: 15, // how fast your harvester walks
@@ -399,6 +401,21 @@ export const VOICE = {
   wt_free: 'I am out.',
   wt_win: 'Jack killed it from the inside!',
   wt_more: 'Wait. There are more of them.',
+  ne_fix: 'The ship is fixed. Everyone get in!',
+  ne_go: 'Close the door. Launch!',
+  ne_titan: 'A titan is jumping at us!',
+  ne_miss: 'It missed. Goodbye, titans.',
+  ne_sleep: 'Everyone is asleep in cryo. It is a very long trip.',
+  ne_stars: 'The stars are getting old. They are going out.',
+  ne_red: 'The last red stars are going out now.',
+  ne_dark: 'All the stars are gone. Only the ship is left.',
+  ne_light: 'Wait. There is a new light.',
+  ne_there: 'Ten octillion years. Wake up, everyone.',
+  ne_new: 'That is it. That is new Earth!',
+  ne_look: 'Look at this place.',
+  ne_air: 'The air is good. We can breathe here.',
+  ne_animal: 'There are animals here. They are friendly.',
+  ne_home: 'Welcome home, everyone.',
   m_start: 'This is Mars, their home. We land the way they landed.',
   m_horn: 'Now they hear our horn.',
   m_go: 'Pilot, break the domes. The laser kills. The green beam takes. The fleet is over you.',
