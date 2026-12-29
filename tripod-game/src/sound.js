@@ -22,6 +22,8 @@ export const whoosh = () => burst(1.4, 'bandpass', 300, 1500, 0.22, true);
 export const gun = () => { burst(0.13, 'lowpass', 5200, 400, 0.5, true); tone('square', 210, 60, 0.07, 0.22); };
 export const click = () => { burst(0.05, 'highpass', 2500, 1800, 0.3); tone('square', 420, 200, 0.05, 0.12); };
 export const screech = (v = 1) => { tone('sawtooth', 340, 900, 0.35, 0.16 * v, true); setTimeout(() => tone('sawtooth', 880, 130, 0.9, 0.2 * v, true), 260); burst(1.1, 'bandpass', 1900, 500, 0.22 * v, true); };
+export const lullaby = () => [659, 523, 587, 440, 523, 494, 392, 440, 392, 330].forEach((f, i) => setTimeout(() => { tone('sine', f, f * 0.998, 1.5, 0.1, true); tone('sine', f * 2, f * 2, 0.7, 0.03, true); }, i * 520)); // a slow music box
+export const yawn = () => { tone('sine', 300, 520, 0.7, 0.12, true); setTimeout(() => tone('sine', 520, 190, 1.3, 0.12, true), 650); };
 export const rumble = () => { burst(1.8, 'lowpass', 260, 40, 0.6, true); };
 export const thunder = () => burst(3, 'lowpass', 420, 40, 0.4, true);
 export function engine(on, v) { if (!ctx) return; const t = ctx.currentTime, f = 34 + v * 3.1 + (v % 11) * 2.4; eng[0].frequency.setTargetAtTime(f, t, 0.08); eng[1].frequency.setTargetAtTime(f * 0.5, t, 0.08); engF.frequency.setTargetAtTime(220 + v * 22, t, 0.1); engG.gain.setTargetAtTime(on ? 0.085 : 0, t, 0.15); }

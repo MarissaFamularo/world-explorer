@@ -229,3 +229,8 @@ Asked: what do you do while the mech fights, and how does the fight end?
 
 > They build humuity then they know the tripods were gone lighting hits the same spot over and over then a tripod chases the pearl you have to hide and watch
 > They come again
+
+## Mission 25, Dec 29 (idea, not the final description)
+
+> A 8 tentical monster is in orbit it’s spitting a new moon
+> Just watch as a baby moon sleeps after being made

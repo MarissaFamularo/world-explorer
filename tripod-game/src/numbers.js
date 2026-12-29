@@ -129,6 +129,9 @@ export const N = {
   againWarn: 1.7,        // seconds it takes to turn to you
   againLook: 2.4,        // seconds it looks for you
   againWatch: 7,         // seconds you watch from each hiding place
+  // ---- mission 25, the baby moon ----
+  moonInside: 6,         // seconds the moon moves inside the monster
+  moonCool: 8,           // seconds the hot new moon takes to cool
   marsTripods: 4, // enemy Tripods on Mars
   marsAliensInDome: 4, // aliens in each of the 5 domes
   marsWalk: 15, // how fast your harvester walks
@@ -439,6 +442,18 @@ export const VOICE = {
   ag_safe: 'The people are in the shelter. Wait. Look at the sky.',
   ag_more: 'More lightning. It is everywhere!',
   ag_again: 'They come again.',
+  bm_stop: 'The Tripods stopped. They are all looking up.',
+  bm_orbit: 'There is a monster in orbit. It has eight tentacles!',
+  bm_near: 'It is bigger than the city. It is right over new Earth.',
+  bm_inside: 'Something is glowing inside it. It is moving.',
+  bm_open: 'Its mouth is opening.',
+  bm_spit: 'It spat out a moon! A brand new moon!',
+  bm_cool: 'The moon is still hot. It is cooling down.',
+  bm_baby: 'It has a face. It is a baby moon.',
+  bm_yawn: 'It is yawning.',
+  bm_sleep: 'Shh. It is going to sleep.',
+  bm_night: 'The baby moon is asleep over the city.',
+  bm_quiet: 'Even the Tripods are quiet. Nobody wake it up.',
   m_start: 'This is Mars, their home. We land the way they landed.',
   m_horn: 'Now they hear our horn.',
   m_go: 'Pilot, break the domes. The laser kills. The green beam takes. The fleet is over you.',
