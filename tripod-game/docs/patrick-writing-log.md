@@ -165,3 +165,12 @@ Asked: what do you do while the mech fights, and how does the fight end?
 ## Desert planet crash mission, Dec 28 (idea, not the final description)
 > Well classic a fuel issue they crass on a desert planet needs some stuff to take of
 > Just a foul can
+
+## Black hole mission, Dec 29 (idea, not the final description)
+> Tge black hole leaves and then a univers unstated h
+> Appends then earth crashes into kelpiter
+> Earth is left there so tripods are gone o they terraform earth again
+> First a dison sphere
+> No a dome around it
+> They open the dome then shoot a moon juice laser in side valcano mount evest
+> Stable lose the o2 and co2 and the core
