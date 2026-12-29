@@ -131,6 +131,11 @@ export const N = {
   againWatch: 7,         // seconds you watch from each hiding place
   // ---- mission 25, the baby moon ----
   moonInside: 6,         // seconds the moon moves inside the monster
+  killTime: 80,          // Mission 27: seconds to stop the moon
+  killNukes: 5,          // nukes that must hit
+  killLoad: 1.5,         // seconds to load the next nuke
+  killLaser: 3.6,        // seconds the laser must shoot into its mouth
+  killOpen: 2.8,         // seconds the mouth stays open
   moonTime: 38,          // Mission 26: seconds to reach the bunker before the moon hits
   babyRun: 7.6,          // how fast you run to the bunker
   moonRockEvery: 1.5,    // seconds between falling moon rocks
@@ -472,6 +477,20 @@ export const VOICE = {
   mw_old: 'The old moon is in the ground. It will not get up.',
   mw_new: 'Look up. The monster made a new baby moon.',
   mw_shh: 'This one is sleeping. Shh.',
+  mk_quiet: 'It is quiet. The moon is asleep.',
+  mk_wake: 'The moon woke up!',
+  mk_smile: 'It is smiling like the first one. It is coming here!',
+  mk_nuke: 'Jack, you are on the big cannon. Aim at the moon and launch the nukes!',
+  mk_hit: 'Hit! It is cracking!',
+  mk_miss: 'That one missed. Put the circle on the moon.',
+  mk_mouth: 'It is still coming. Shoot the laser into its mouth when it opens!',
+  mk_open: 'Its mouth is open. Now!',
+  mk_shut: 'Its mouth is closed. Wait.',
+  mk_through: 'The laser went right through its mouth!',
+  mk_boom: 'It is breaking apart!',
+  mk_win: 'The moon is gone. We did it!',
+  mk_dust: 'Look. It is only dust and shooting stars now.',
+  mk_beast: 'The monster in orbit saw it too.',
   bm_quiet: 'Even the Tripods are quiet. Nobody wake it up.',
   m_start: 'This is Mars, their home. We land the way they landed.',
   m_horn: 'Now they hear our horn.',

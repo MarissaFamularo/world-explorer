@@ -239,3 +239,8 @@ Asked: what do you do while the mech fights, and how does the fight end?
 
 > It wakes it’s crying then it smiles it’s comeing for new earth everyone gets to the bunker then a new baby moon sleeps after just watch and run
 > Yes it hits earth new
+
+## Mission 27, Dec 29 (idea, not the final description)
+
+> They nuke the moon and kill it
+> Tge moon wake then a laser shoots through its mouth and killed it
