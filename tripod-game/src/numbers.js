@@ -75,6 +75,12 @@ export const N = {
   rockSpeed: 130,        // how fast the rocks come at you
   juiceTime: 6,          // seconds of moon juice laser to start the core
   lockSpeed: 1.5,        // how fast the line in the tubes moves (bigger = harder)
+  // ---- mission 16, Mars wakes up ----
+  marsTime: 46,          // seconds until Mars hits Earth
+  marsRun: 9,            // how fast you run to the bunker
+  marsRockEvery: 1.5,    // seconds between falling rocks (smaller = harder)
+  marsRockWarn: 1.5,     // seconds from the red ring to the rock
+  doorTime: 3,           // seconds to close the bunker door
   marsTripods: 4, // enemy Tripods on Mars
   marsAliensInDome: 4, // aliens in each of the 5 domes
   marsWalk: 15, // how fast your harvester walks
@@ -232,6 +238,27 @@ export const VOICE = {
   u1_corehigh: 'The core is too hot. There would be volcanoes everywhere.',
   u1_coreok: 'The core is stable.',
   u1_won: 'Look at that. Earth is alive again.',
+  v1_years: 'Years later, Earth is full of life. But the crash broke Kelpiter deep inside.',
+  v1_break: 'The cracks are opening. Kelpiter is breaking apart!',
+  v1_cyl: 'Something came out of it. A cylinder! It is falling to Earth!',
+  v1_zone: 'Jack, this is the Umbra Zone. That wall goes all around the Moon.',
+  v1_moon: 'Years ago the Moon woke up and hit Earth. It is still here. We keep it asleep.',
+  v1_fall: 'Something is falling!',
+  v1_go: 'Go and look at the cylinder. Be careful.',
+  v1_open: 'The top is turning. Something is inside.',
+  v1_martian: 'It is a Martian!',
+  v1_say: 'Mars. Wake up.',
+  v1_eyes: 'Mars has eyes. It is awake!',
+  v1_smile: 'It is smiling. It is coming here!',
+  v1_run: 'Run to the bunker! It was made for the Moon. It can take the hit!',
+  v1_half: 'Mars is close! Keep running!',
+  v1_last: 'It is almost here! Get inside!',
+  v1_door: 'Get in! Wait for the others, then close the door.',
+  v1_shut: 'The door is shut. Hold on to something!',
+  v1_hit: 'Mars is going to hit Earth!',
+  v1_boom: 'It hit us!',
+  v1_after: 'Is everyone all right?',
+  v1_safe: 'The bunker held. We are alive.',
   m_start: 'This is Mars, their home. We land the way they landed.',
   m_horn: 'Now they hear our horn.',
   m_go: 'Pilot, break the domes. The laser kills. The green beam takes. The fleet is over you.',
