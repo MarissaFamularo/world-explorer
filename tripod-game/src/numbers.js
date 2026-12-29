@@ -88,6 +88,12 @@ export const N = {
   beastWarn: 1.35,       // seconds from the red ring to the hit
   biteTime: 2.6,         // seconds to push its mouth open
   portalTime: 4.6,       // seconds the hand needs for one planet
+  // ---- mission 18, the moonfected army ----
+  moonRun: 9,            // how fast you run
+  armySpeed: 8.5,        // how fast the army runs (bigger = harder)
+  armyStart: 20,         // how many meters behind you the army starts
+  grabAt: 11,            // how close you are when a pilot jumps out of a door
+  grabTime: 0.8,         // seconds you are slow after a pilot grabs you
   marsTripods: 4, // enemy Tripods on Mars
   marsAliensInDome: 4, // aliens in each of the 5 domes
   marsWalk: 15, // how fast your harvester walks
@@ -284,6 +290,22 @@ export const VOICE = {
   x_ura: 'It has Uranus!',
   x_in: 'Into the portal!',
   x_last: 'All three planets are gone. The hand is leaving.',
+  y_ship: 'Jack, look up! That is a Planet Ship!',
+  y_moon: 'The Moon... is... in us...',
+  y_fall: 'Planet Ship, pull up! Pull up!',
+  y_go: 'It crashed. Go inside and look for the pilots.',
+  y_in: 'Hello? Is anyone here?',
+  y_pods: 'The pods are all open.',
+  y_who: 'There is someone up there. A lot of people.',
+  y_hello: 'Pilots? Are you all right?',
+  y_infected: 'Their eyes! They are moonfected!',
+  y_army: 'It is a whole army!',
+  y_run: 'Run, Jack! There is an escape pod at the end of the hall!',
+  y_half: 'You are halfway. Do not stop!',
+  y_close: 'Close the door!',
+  y_launch: 'Launch the pod!',
+  y_up: 'Look at all of them.',
+  y_count: 'There are hundreds of them. The Moon did this.',
   m_start: 'This is Mars, their home. We land the way they landed.',
   m_horn: 'Now they hear our horn.',
   m_go: 'Pilot, break the domes. The laser kills. The green beam takes. The fleet is over you.',
