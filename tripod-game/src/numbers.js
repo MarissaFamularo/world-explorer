@@ -104,6 +104,11 @@ export const N = {
   // ---- mission 20, the Jupiter plan ----
   launchHold: 2,         // seconds you hold LAUNCH
   missileTime: 15,       // seconds the missile flies
+  // ---- mission 21, the incursion ----
+  incTime: 50,           // seconds before the planet hits
+  incRun: 8.5,           // how fast you run
+  freezeTime: 1.2,       // seconds you hold FREEZE for each row
+  sleepTime: 6,          // seconds the long sleep takes in the game
   marsTripods: 4, // enemy Tripods on Mars
   marsAliensInDome: 4, // aliens in each of the 5 domes
   marsWalk: 15, // how fast your harvester walks
@@ -346,6 +351,27 @@ export const VOICE = {
   j_star: 'There is the light.',
   j_turn: 'The moon sees it. It is turning around!',
   j_gone: 'It is leaving. The plan worked!',
+  q_out: 'The sky looks wrong.',
+  q_inc: 'Something is breaking in. It is an incursion!',
+  q_uni: 'It is a planet! It is destroying the universe!',
+  q_run: 'Jack, run to the ship! Get everyone out!',
+  q_bridge: 'The ground is cracking! Cross on the bridges!',
+  q_half: 'There is the ship! Hurry!',
+  q_fly: 'Everyone is in. We are flying!',
+  q_gone: 'Earth 2.0 is gone.',
+  q_new: 'We will find a new Earth. It is a very long way.',
+  q_cryo: 'It will take years. Everyone must sleep in cryo.',
+  q_freeze: 'Hold freeze to put them to sleep.',
+  q_mine: 'They are asleep. Now get in your own pod.',
+  q_sleep: 'Good night, everyone.',
+  q_wake: 'Wake up. Wake up. The ship is falling.',
+  q_planet: 'This is not the new Earth. It is a desert planet.',
+  q_fall: 'Warning. We are going down.',
+  q_brake: 'Hold the brake!',
+  q_alive: 'We are alive. But the ship is broken.',
+  q_desert: 'There is only sand here.',
+  q_under: 'Wait. The sand is moving.',
+  q_titan: 'It is a sandworm titan!',
   m_start: 'This is Mars, their home. We land the way they landed.',
   m_horn: 'Now they hear our horn.',
   m_go: 'Pilot, break the domes. The laser kills. The green beam takes. The fleet is over you.',
