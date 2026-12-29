@@ -101,6 +101,9 @@ export const N = {
   lookWarn: 1.8,         // seconds it takes to turn to you
   lookTime: 2.6,         // seconds it looks at you
   moonHits: 4,           // how many moonbeams you can take
+  // ---- mission 20, the Jupiter plan ----
+  launchHold: 2,         // seconds you hold LAUNCH
+  missileTime: 15,       // seconds the missile flies
   marsTripods: 4, // enemy Tripods on Mars
   marsAliensInDome: 4, // aliens in each of the 5 domes
   marsWalk: 15, // how fast your harvester walks
@@ -328,6 +331,21 @@ export const VOICE = {
   z_come: 'The moon is coming down!',
   z_knock: 'It is hitting the door!',
   z_quiet: 'The door holds. Welcome to Earth 2.0.',
+  j_look: 'You are safe in here. Come and look at our plan.',
+  j_plan1: 'We shoot a missile at our Jupiter. Then Jupiter implodes.',
+  j_plan2: 'It turns into a bright light. The moon will go to look at it.',
+  j_launch: 'You do it, Jack. Hold launch.',
+  j_away: 'The missile is away!',
+  j_fly: 'Watch the missile. That is Jupiter.',
+  j_awake: 'Jupiter is awake too!',
+  j_near: 'It is almost there!',
+  j_crack: 'A hit! Jupiter is cracking!',
+  j_implode: 'It is falling in on itself!',
+  j_point: 'All of Jupiter is in that one bright point.',
+  j_open: 'Open the door. Let us see the sky.',
+  j_star: 'There is the light.',
+  j_turn: 'The moon sees it. It is turning around!',
+  j_gone: 'It is leaving. The plan worked!',
   m_start: 'This is Mars, their home. We land the way they landed.',
   m_horn: 'Now they hear our horn.',
   m_go: 'Pilot, break the domes. The laser kills. The green beam takes. The fleet is over you.',
