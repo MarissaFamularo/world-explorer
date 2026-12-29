@@ -67,6 +67,14 @@ export const N = {
   launchLift: 7, // how fast the rocket speeds up when it leaves the pad
   launchWind: 0.34, // how hard the wind pushes the rocket
   launchClimb: 30, // seconds to reach space when the dot stays in the ring
+  desertSpeed: 7.5, // how fast Jack runs in the sand
+  pourTime: 3.5, // seconds to pour the fuel in
+  // ---- mission 15, the black hole and Earth ----
+  steadyTime: 6,         // seconds the dot must be in the ring
+  rockTime: 15,          // seconds you fly past the rocks
+  rockSpeed: 130,        // how fast the rocks come at you
+  juiceTime: 6,          // seconds of moon juice laser to start the core
+  lockSpeed: 1.5,        // how fast the line in the tubes moves (bigger = harder)
   marsTripods: 4, // enemy Tripods on Mars
   marsAliensInDome: 4, // aliens in each of the 5 domes
   marsWalk: 15, // how fast your harvester walks
@@ -189,6 +197,41 @@ export const VOICE = {
   o1_drop: 'The side rockets are empty. Drop them.',
   o1_space: 'You are in space, Jack. The engine is off, so everything floats.',
   o1_hole: 'That light far away is the black hole Omega. Even light cannot get out of it.',
+  d1_start: 'Warning. The fuel is almost gone.',
+  d1_planet: 'We cannot reach the black hole. That planet is pulling us in. Hold on, Jack!',
+  d1_wake: 'Jack, are you all right? Omega 1 has no fuel. Your scanner hears a fuel can. Go and find it.',
+  d1_near: 'The beeps are fast now. It is very close.',
+  d1_got: 'You found the fuel can. Carry it back to Omega 1.',
+  d1_storm: 'A sand storm is coming. Follow the green light.',
+  d1_pour: 'Hold the button to pour the fuel in.',
+  d1_full: 'The tank is full. Climb in.',
+  d1_levers: 'Pull FUEL, then ENGINES, then the big red lever.',
+  d1_off: 'We are flying again! Next stop, the black hole.',
+  u1_hole: 'This is the black hole Omega. We made it, Jack. Wait. It is moving.',
+  u1_leave: 'The black hole is leaving!',
+  u1_shake: 'The universe is not stable now. Hold the ship steady. Keep the dot in the ring.',
+  u1_earth: 'Jack, look at that blue planet. That is Earth! It is coming to Kelpiter!',
+  u1_two: 'They are going to crash! The Tripods are right between them!',
+  u1_gone: 'The Tripods are gone. But look at Earth.',
+  u1_rocks: 'Fly to Earth. Steer around the rocks.',
+  u1_dome: 'Earth lost its air. We will build a dome around it. Fly to the orange parts and build them.',
+  u1_open: 'The dome is ready. Now open the part above Mount Everest.',
+  u1_gun: 'This is the moon juice laser. The crash made Mount Everest a volcano. Shoot inside it.',
+  u1_half: 'It works! The core is waking up. Keep going.',
+  u1_core: 'The core is on! Now make Earth stable.',
+  u1_o2: 'First O2. That is the gas people breathe. Lock it when the line is in the green.',
+  u1_o2low: 'Not enough O2. People could not breathe.',
+  u1_o2high: 'Too much O2. Fires would burn too fast.',
+  u1_o2ok: 'O2 is stable. Earth has air again.',
+  u1_co2: 'Now CO2. Plants need a little, but not a lot.',
+  u1_co2low: 'Not enough CO2. Plants could not grow.',
+  u1_co2high: 'Too much CO2. Earth would get too hot.',
+  u1_co2ok: 'CO2 is stable. The oceans and the plants are back.',
+  u1_coreq: 'Last one, the core. Its moving iron makes the shield around Earth.',
+  u1_corelow: 'The core is too cold. There would be no shield.',
+  u1_corehigh: 'The core is too hot. There would be volcanoes everywhere.',
+  u1_coreok: 'The core is stable.',
+  u1_won: 'Look at that. Earth is alive again.',
   m_start: 'This is Mars, their home. We land the way they landed.',
   m_horn: 'Now they hear our horn.',
   m_go: 'Pilot, break the domes. The laser kills. The green beam takes. The fleet is over you.',
