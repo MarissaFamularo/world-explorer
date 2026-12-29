@@ -174,3 +174,10 @@ Asked: what do you do while the mech fights, and how does the fight end?
 > No a dome around it
 > They open the dome then shoot a moon juice laser in side valcano mount evest
 > Stable lose the o2 and co2 and the core
+
+## Mars wakes up mission, Dec 29 (idea, not the final description)
+> And then kelpiter is destroyed then a cilinder hits the ground a martin tells mars to wake up it smiles and gos to earth to crash into it
+> It gets hit
+> Get in a bunker that was made for the lunar impact that happened years ago the moon woke up and hit the earth it’s still there to this day and they buildt the umbra zone a wall around the moon
+> And no pupils
+> No just black abiss
