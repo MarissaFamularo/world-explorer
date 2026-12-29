@@ -196,3 +196,9 @@ Asked: what do you do while the mech fights, and how does the fight end?
 > A ship a planet ship from my game kbs
 > In crashes they were infected the pilots they were moonfected
 > Run a hole army
+
+## Mission 19, Dec 29 (idea, not the final description)
+
+> A nother planet ship hits earth on the army
+> He gos to earth2:0 and its moon is not sleeping
+> He gos to the bunker

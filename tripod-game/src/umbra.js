@@ -12,7 +12,7 @@ vec2 q=p.xy+vec2(b-.5,a-.5)*.05;float f=step(0.,p.z),x=abs(q.x);vec2 k=vec2(x-.3
 float hw=mix(.2,.6,S),t=clamp(1.-(q.x/hw)*(q.x/hw),0.,1.),yc=-.42+S*.62*q.x*q.x,th=mix(.014,.13,S)*sqrt(t),v=(q.y-yc)/max(th,.001),m=smoothstep(1.04,.94,abs(v))*step(x,hw),ms=smoothstep(1.6,1.,abs(q.y-yc)/(th+.035))*step(x,hw+.05)*.55;
 float z=abs(fract(q.x*8.)-.5)*2.,tooth=m*S*max(step(1.-.95*(.35+.65*z),v),step(1.-.95*(.35+.65*(1.-z)),-v));c*=1.-f*max(shade,ms);float li=smoothstep(-.15,.6,dot(w,L));vec3 col=c*(li+A);
 float ck=smoothstep(.02,0.,abs(fb(p*4.+5.)-.5))*smoothstep(.4,.6,fb(p*2.5+1.));col+=vec3(3.,.6,.1)*ck*G*(.7+.3*sin(T*3.+a*20.));col=mix(col,vec3(mix(.012,0.,O)),eye*f);
-vec3 mo=mix(vec3(.02,.005,.003),vec3(2.2,.5,.06)*(.5+.5*fb(vec3(q*9.,T*.5))),S*.75);if(P>.5)mo=vec3(.002);mo=mix(mo,P>.5?vec3(.7,.64,.54)*(li*.7+A):c*(li+A)*1.5+.03,tooth);col=mix(col,mo,m*f);col+=(P>2.5?vec3(.3,.8,.9):P>.5?vec3(.7,.55,.35):mix(vec3(.9,.3,.12),vec3(.25),K))*pow(1.-max(0.,dot(w,e)),3.)*(li*.5+.08)*.6;gl_FragColor=vec4(col,1.);}` })); o.frustumCulled = false; parent.add(o); return { o, u };
+vec3 mo=mix(vec3(.02,.005,.003),vec3(2.2,.5,.06)*(.5+.5*fb(vec3(q*9.,T*.5))),S*.75);if(P>.5||K>.5)mo=vec3(.002);mo=mix(mo,P>.5?vec3(.7,.64,.54)*(li*.7+A):c*(li+A)*1.5+.03,tooth);col=mix(col,mo,m*f);col+=(P>2.5?vec3(.3,.8,.9):P>.5?vec3(.7,.55,.35):mix(vec3(.9,.3,.12),vec3(.25),K))*pow(1.-max(0.,dot(w,e)),3.)*(li*.5+.08)*.6;gl_FragColor=vec4(col,1.);}` })); o.frustumCulled = false; parent.add(o); return { o, u };
 }
 // ---- the sky: evening, then red when Mars comes close (K) ----
 export function makeDusk(parent) {
