@@ -234,3 +234,8 @@ Asked: what do you do while the mech fights, and how does the fight end?
 
 > A 8 tentical monster is in orbit it’s spitting a new moon
 > Just watch as a baby moon sleeps after being made
+
+## Mission 26, Dec 29 (the baby moon wakes up)
+
+> It wakes it’s crying then it smiles it’s comeing for new earth everyone gets to the bunker then a new baby moon sleeps after just watch and run
+> Yes it hits earth new

@@ -131,6 +131,10 @@ export const N = {
   againWatch: 7,         // seconds you watch from each hiding place
   // ---- mission 25, the baby moon ----
   moonInside: 6,         // seconds the moon moves inside the monster
+  moonTime: 38,          // Mission 26: seconds to reach the bunker before the moon hits
+  babyRun: 7.6,          // how fast you run to the bunker
+  moonRockEvery: 1.5,    // seconds between falling moon rocks
+  moonRockWarn: 1.7,     // seconds a red ring shows before a rock lands
   moonCool: 8,           // seconds the hot new moon takes to cool
   marsTripods: 4, // enemy Tripods on Mars
   marsAliensInDome: 4, // aliens in each of the 5 domes
@@ -453,6 +457,21 @@ export const VOICE = {
   bm_yawn: 'It is yawning.',
   bm_sleep: 'Shh. It is going to sleep.',
   bm_night: 'The baby moon is asleep over the city.',
+  mw_sleep: 'The baby moon is still asleep.',
+  mw_wake: 'Wait. It opened its eyes.',
+  mw_cry: 'It is crying. Its tears are falling on the city!',
+  mw_smile: 'It stopped crying. Now it is smiling.',
+  mw_come: 'It is coming for new Earth!',
+  mw_run: 'Everyone, run to the bunker! Stay out of the red rings!',
+  mw_half: 'Keep running! It is getting bigger!',
+  mw_last: 'It is almost here! Get in!',
+  mw_in: 'Everyone is in. Close the door!',
+  mw_shut: 'The door is closed. Hold on!',
+  mw_hit: 'It hit new Earth!',
+  mw_safe: 'Everyone in the bunker is safe.',
+  mw_old: 'The old moon is in the ground. It will not get up.',
+  mw_new: 'Look up. The monster made a new baby moon.',
+  mw_shh: 'This one is sleeping. Shh.',
   bm_quiet: 'Even the Tripods are quiet. Nobody wake it up.',
   m_start: 'This is Mars, their home. We land the way they landed.',
   m_horn: 'Now they hear our horn.',
