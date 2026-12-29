@@ -188,3 +188,23 @@ Asked: what do you do while the mech fights, and how does the fight end?
 > He fights the he’s fighting the moon monster to get to the moon juicer
 > And he almost gets eaten when the monster falls
 > Like random
+
+(Asked whose hand it is.)
+> The player is not to nkow
+
+## Mission 18, Dec 29 (idea, not the final description)
+> A ship a planet ship from my game kbs
+> In crashes they were infected the pilots they were moonfected
+> Run a hole army
+
+## Mission 19, Dec 29 (idea, not the final description)
+
+> A nother planet ship hits earth on the army
+> He gos to earth2:0 and its moon is not sleeping
+> He gos to the bunker
+
+## Mission 20, Dec 29 (idea, not the final description)
+
+> To see a plan it shows Jupiter being shot by a missol
+> It imploded
+> Just watch or random

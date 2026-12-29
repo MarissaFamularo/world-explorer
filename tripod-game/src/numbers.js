@@ -88,6 +88,22 @@ export const N = {
   beastWarn: 1.35,       // seconds from the red ring to the hit
   biteTime: 2.6,         // seconds to push its mouth open
   portalTime: 4.6,       // seconds the hand needs for one planet
+  // ---- mission 18, the moonfected army ----
+  moonRun: 9,            // how fast you run
+  armySpeed: 8.5,        // how fast the army runs (bigger = harder)
+  armyStart: 20,         // how many meters behind you the army starts
+  grabAt: 11,            // how close you are when a pilot jumps out of a door
+  grabTime: 0.8,         // seconds you are slow after a pilot grabs you
+  // ---- mission 19, Earth 2.0 ----
+  flyTime: 9,            // seconds of BOOST to reach Earth 2.0
+  e2Run: 8.5,            // how fast you run
+  lookEvery: 5.5,        // seconds the moon looks away
+  lookWarn: 1.8,         // seconds it takes to turn to you
+  lookTime: 2.6,         // seconds it looks at you
+  moonHits: 4,           // how many moonbeams you can take
+  // ---- mission 20, the Jupiter plan ----
+  launchHold: 2,         // seconds you hold LAUNCH
+  missileTime: 15,       // seconds the missile flies
   marsTripods: 4, // enemy Tripods on Mars
   marsAliensInDome: 4, // aliens in each of the 5 domes
   marsWalk: 15, // how fast your harvester walks
@@ -284,6 +300,52 @@ export const VOICE = {
   x_ura: 'It has Uranus!',
   x_in: 'Into the portal!',
   x_last: 'All three planets are gone. The hand is leaving.',
+  y_ship: 'Jack, look up! That is a Planet Ship!',
+  y_moon: 'The Moon... is... in us...',
+  y_fall: 'Planet Ship, pull up! Pull up!',
+  y_go: 'It crashed. Go inside and look for the pilots.',
+  y_in: 'Hello? Is anyone here?',
+  y_pods: 'The pods are all open.',
+  y_who: 'There is someone up there. A lot of people.',
+  y_hello: 'Pilots? Are you all right?',
+  y_infected: 'Their eyes! They are moonfected!',
+  y_army: 'It is a whole army!',
+  y_run: 'Run, Jack! There is an escape pod at the end of the hall!',
+  y_half: 'You are halfway. Do not stop!',
+  y_close: 'Close the door!',
+  y_launch: 'Launch the pod!',
+  y_up: 'Look at all of them.',
+  y_count: 'There are hundreds of them. The Moon did this.',
+  z_army: 'The whole army is still down there.',
+  z_ship: 'Another Planet Ship! It is falling on the army!',
+  z_gone: 'The army is gone. Jack, this Earth is not safe. Fly to Earth 2.0.',
+  z_earth2: 'There it is. Earth 2.0. Hold boost.',
+  z_moon: 'It has a moon too.',
+  z_awake: 'Its moon is not sleeping!',
+  z_land: 'It saw you. Land fast and find the bunker!',
+  z_run: 'Run to the bunker while the moon looks away!',
+  z_hide: 'The moon is turning! Hide behind a wall!',
+  z_now: 'It looked away. Run now!',
+  z_half: 'The bunker is close. Keep going!',
+  z_door: 'Get in! Close the door!',
+  z_come: 'The moon is coming down!',
+  z_knock: 'It is hitting the door!',
+  z_quiet: 'The door holds. Welcome to Earth 2.0.',
+  j_look: 'You are safe in here. Come and look at our plan.',
+  j_plan1: 'We shoot a missile at our Jupiter. Then Jupiter implodes.',
+  j_plan2: 'It turns into a bright light. The moon will go to look at it.',
+  j_launch: 'You do it, Jack. Hold launch.',
+  j_away: 'The missile is away!',
+  j_fly: 'Watch the missile. That is Jupiter.',
+  j_awake: 'Jupiter is awake too!',
+  j_near: 'It is almost there!',
+  j_crack: 'A hit! Jupiter is cracking!',
+  j_implode: 'It is falling in on itself!',
+  j_point: 'All of Jupiter is in that one bright point.',
+  j_open: 'Open the door. Let us see the sky.',
+  j_star: 'There is the light.',
+  j_turn: 'The moon sees it. It is turning around!',
+  j_gone: 'It is leaving. The plan worked!',
   m_start: 'This is Mars, their home. We land the way they landed.',
   m_horn: 'Now they hear our horn.',
   m_go: 'Pilot, break the domes. The laser kills. The green beam takes. The fleet is over you.',
