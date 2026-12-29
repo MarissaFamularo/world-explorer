@@ -213,3 +213,8 @@ Asked: what do you do while the mech fights, and how does the fight end?
 
 > A incursion a planet is destroying earth and the inibera so cryo they go to new earth
 > He wakes then he crash on planet desert we’re sandworm titans are the enemy
+
+## Mission 22, Dec 29 (idea, not the final description)
+
+> Just eat him and ranom
+> Swallow he kills it from the inside
