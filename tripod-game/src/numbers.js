@@ -81,6 +81,13 @@ export const N = {
   marsRockEvery: 1.5,    // seconds between falling rocks (smaller = harder)
   marsRockWarn: 1.5,     // seconds from the red ring to the rock
   doorTime: 3,           // seconds to close the bunker door
+  // ---- mission 17, the giant hand ----
+  beastHealth: 6,        // how many hits you can take
+  beastSpot: 3.2,        // seconds of shooting to pop one glowing spot
+  beastRest: 1.9,        // seconds between the monster's attacks (smaller = harder)
+  beastWarn: 1.35,       // seconds from the red ring to the hit
+  biteTime: 2.6,         // seconds to push its mouth open
+  portalTime: 4.6,       // seconds the hand needs for one planet
   marsTripods: 4, // enemy Tripods on Mars
   marsAliensInDome: 4, // aliens in each of the 5 domes
   marsWalk: 15, // how fast your harvester walks
@@ -259,6 +266,24 @@ export const VOICE = {
   v1_boom: 'It hit us!',
   v1_after: 'Is everyone all right?',
   v1_safe: 'The bunker held. We are alive.',
+  x_gone: 'Mars broke into pieces when it hit Earth. But the Martian is still here, on the Moon.',
+  x_say: 'Jupiter. Saturn. Uranus. Wake up.',
+  x_eyes: 'Three planets have eyes now!',
+  x_smile: 'They are smiling. They are coming here!',
+  x_hand: 'A giant hand! But that portal is too small. It needs the moon juicer!',
+  x_beast: 'Something is under the ground!',
+  x_fight: 'A moon monster! Shoot its glowing spots. Stay out of the red rings!',
+  x_one: 'One spot is gone. Two more!',
+  x_two: 'Two spots are gone. One more!',
+  x_fall: 'It is falling on you! Look out!',
+  x_bite: 'Push! Hold its mouth open!',
+  x_out: 'That was close. Now get to the moon juicer!',
+  x_juicer: 'Shoot the portal. Hold it open for the hand!',
+  x_jup: 'It has Jupiter!',
+  x_sat: 'It has Saturn!',
+  x_ura: 'It has Uranus!',
+  x_in: 'Into the portal!',
+  x_last: 'All three planets are gone. The hand is leaving.',
   m_start: 'This is Mars, their home. We land the way they landed.',
   m_horn: 'Now they hear our horn.',
   m_go: 'Pilot, break the domes. The laser kills. The green beam takes. The fleet is over you.',

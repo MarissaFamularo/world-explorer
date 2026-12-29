@@ -181,3 +181,10 @@ Asked: what do you do while the mech fights, and how does the fight end?
 > Get in a bunker that was made for the lunar impact that happened years ago the moon woke up and hit the earth it’s still there to this day and they buildt the umbra zone a wall around the moon
 > And no pupils
 > No just black abiss
+
+## Three planets wake up mission, Dec 29 (idea, not the final description)
+> In is not there mars then tge Martian tell Jupiter Saturn and Uranus to wake up same as mars but its mouth is not glowing
+> They come then a gient hand comes and grabs them one by one and put them in the potol
+> He fights the he’s fighting the moon monster to get to the moon juicer
+> And he almost gets eaten when the monster falls
+> Like random
