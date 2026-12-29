@@ -109,6 +109,16 @@ export const N = {
   incRun: 8.5,           // how fast you run
   freezeTime: 1.2,       // seconds you hold FREEZE for each row
   sleepTime: 6,          // seconds the long sleep takes in the game
+  // ---- mission 22, the sandworm titan ----
+  wormTime: 24,          // seconds you run before it swallows you
+  wormRun: 8.6,          // how fast you run on the sand
+  wormWarn: 1.8,         // seconds the red ring shows before it jumps out
+  gutHealth: 6,          // how many hits you can take inside it
+  gutRun: 8.4,           // how fast you run inside it
+  gutWarn: 1.15,         // seconds a green ring shows inside it
+  gutRest: 1.9,          // seconds between its attacks
+  heartShoot: 4,         // seconds of shooting for each heart
+  acidSpeed: 5.6,        // how fast the acid chases you
   marsTripods: 4, // enemy Tripods on Mars
   marsAliensInDome: 4, // aliens in each of the 5 domes
   marsWalk: 15, // how fast your harvester walks
@@ -372,6 +382,23 @@ export const VOICE = {
   q_desert: 'There is only sand here.',
   q_under: 'Wait. The sand is moving.',
   q_titan: 'It is a sandworm titan!',
+  wt_quiet: 'Everyone is out of the ship. Stay quiet.',
+  wt_ridge: 'Something is under the sand.',
+  wt_titan: 'A sandworm titan! Run!',
+  wt_run: 'Move! It jumps out where the red ring is!',
+  wt_armor: 'Bullets do not work on its armor!',
+  wt_under: 'It is right under me!',
+  wt_down: 'It swallowed me!',
+  wt_in: 'Jack, you are inside it. There is no armor in there. Find its hearts.',
+  wt_heart: 'That is a heart! Shoot it!',
+  wt_two: 'The second heart. Watch the green rings!',
+  wt_big: 'This is the last heart. It is the biggest one!',
+  wt_flood: 'Acid is coming! Run deeper!',
+  wt_again: 'More acid! Run!',
+  wt_dead: 'It is dying. I see light. I have to get out!',
+  wt_free: 'I am out.',
+  wt_win: 'Jack killed it from the inside!',
+  wt_more: 'Wait. There are more of them.',
   m_start: 'This is Mars, their home. We land the way they landed.',
   m_horn: 'Now they hear our horn.',
   m_go: 'Pilot, break the domes. The laser kills. The green beam takes. The fleet is over you.',
