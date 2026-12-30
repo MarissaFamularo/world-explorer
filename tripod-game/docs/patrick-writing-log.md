@@ -269,3 +269,5 @@ About Mission 28, Dec 30:
 > Hang out on rhe ss koonie
 > And tge planet they are going to kcakcalo a black hole spelled backwards
 > Type and they hiperdrive there
+> This a blackhole (with a file: BlackHole_360_Game_Spec.md)
+> And it can’t let me type
