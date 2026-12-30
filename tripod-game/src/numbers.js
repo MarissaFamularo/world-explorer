@@ -519,7 +519,7 @@ export const VOICE = {
   kn_wee: 'Wheeeee! My eyes are going backwards!',
   kn_near: 'We are here! That is Kcalbeloh.',
   kn_name: 'It is the prettiest planet we know.',
-  kn_read: 'Read the name backwards. That is not a planet. It is a black hole!',
+  kn_read: 'Kcalb is black, and eloh is hole. That is not a planet. It is a black hole!',
   kn_back: 'A black hole? But we wanted to land on it.',
   kn_o1: 'Then we fly around it. Not into it!',
   kn_o2: 'The black hole bends light. That is why you see the back of the ring over the top.',

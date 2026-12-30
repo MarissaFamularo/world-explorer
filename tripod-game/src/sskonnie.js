@@ -1,7 +1,7 @@
 // The SS Konnie: the Konnies' ship, inside and outside, the stars, and the planet they fly to.
 import * as THREE from 'three';
 import { V, PI, reseed, rnd, box, cyl, ball, torus, join, mesh, paint, loft } from './kit.js';
-export const PLANET = 'KCALBELOH'; // black hole spelled backwards
+export const PLANET = 'KCALBELOH'; // black hole, each word spelled backwards
 const std = (c, r = 0.5, m = 0.1) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m }), glow = (r, g, b) => new THREE.MeshBasicMaterial({ color: new THREE.Color(r, g, b), fog: false });
 const N3 = 'float h(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5);}float n(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}float fb(vec3 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.07+3.1;a*=.5;}return s;}';
 const SKY = 'float st(vec3 e,float k,float c){vec3 g=floor(e*k),f=fract(e*k)-.5;f-=(vec3(h(g+1.),h(g+2.),h(g+3.))-.5)*.5;return step(c,h(g))*smoothstep(.2,.02,length(f))*(.4+.9*h(g+5.));}vec3 sky(vec3 e){float a=fb(e*2.3+4.),b=fb(e*5.+a*2.);vec3 c=vec3(.008,.01,.028)+vec3(.16,.05,.3)*pow(a,3.)*1.7+vec3(.03,.2,.26)*pow(b,4.)*2.4;c+=vec3(.9,.95,1.1)*st(e,120.,.965)+vec3(1.2,.95,.8)*st(e,60.,.985)*1.5+vec3(.7,.85,1.2)*st(e,220.,.97)*.5;return c;}';
