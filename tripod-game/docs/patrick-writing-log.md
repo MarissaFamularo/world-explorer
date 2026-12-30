@@ -276,3 +276,9 @@ About Mission 28, Dec 30:
 
 > Good next the friend moon wakes
 > A purpul dot is in the middle then it turns to a laser that shoots the koonies into hi pre space were they crash at koonie earth
+
+## Mission 31, Dec 30 (idea, not the final description)
+
+> A titan snake that they call nimus
+> First they see a pattern of stars saying opds rti that says tripod if scrabeld
+> A leg rises then another and another then one tripod
