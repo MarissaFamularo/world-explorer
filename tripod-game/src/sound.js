@@ -22,6 +22,13 @@ export const whoosh = () => burst(1.4, 'bandpass', 300, 1500, 0.22, true);
 export const gun = () => { burst(0.13, 'lowpass', 5200, 400, 0.5, true); tone('square', 210, 60, 0.07, 0.22); };
 export const click = () => { burst(0.05, 'highpass', 2500, 1800, 0.3); tone('square', 420, 200, 0.05, 0.12); };
 export const screech = (v = 1) => { tone('sawtooth', 340, 900, 0.35, 0.16 * v, true); setTimeout(() => tone('sawtooth', 880, 130, 0.9, 0.2 * v, true), 260); burst(1.1, 'bandpass', 1900, 500, 0.22 * v, true); };
+export const lullaby = () => [659, 523, 587, 440, 523, 494, 392, 440, 392, 330].forEach((f, i) => setTimeout(() => { tone('sine', f, f * 0.998, 1.5, 0.1, true); tone('sine', f * 2, f * 2, 0.7, 0.03, true); }, i * 520)); // a slow music box
+export const yawn = () => { tone('sine', 300, 520, 0.7, 0.12, true); setTimeout(() => tone('sine', 520, 190, 1.3, 0.12, true), 650); };
+export const cry = () => [0, 1100, 2100].forEach((d, i) => setTimeout(() => { tone('triangle', 760 - i * 60, 330, 0.95, 0.13, true); tone('sine', 1140 - i * 80, 500, 0.8, 0.05, true); }, d));
+export const giggle = () => [520, 600, 500, 640, 480, 700, 300].forEach((f, i) => setTimeout(() => tone('triangle', f, f * 0.7, 0.16, 0.13, true), i * 170));
+export const boop = (k = 0) => { tone('sine', 300 + k * 90, 620 + k * 120, 0.16, 0.25, true); tone('triangle', 900 + k * 90, 500, 0.12, 0.08); };
+export const crunch = () => { for (const d of [0, 90, 170]) setTimeout(() => burst(0.07, 'bandpass', 2600, 900, 0.5), d); };
+export const jam = () => { const L = [262, 0, 330, 392, 0, 392, 440, 392, 349, 0, 294, 349, 0, 440, 392, 330]; for (let i = 0; i < 48; i++) setTimeout(() => { const f = L[i % 16]; if (f) { tone('triangle', f, f, 0.2, 0.13, true); if (i >= 16) tone('sine', f * 2, f * 2, 0.16, 0.05, true); } if (i % 4 === 0) tone('sine', 120, 42, 0.16, 0.5); if (i % 4 === 2) burst(0.09, 'highpass', 5000, 3000, 0.16); if (i % 8 === 0) tone('sawtooth', [65, 87, 73, 98][(i / 8 | 0) % 4], 64, 0.5, 0.06); }, i * 190); }; // a dance song, about 9 seconds
 export const rumble = () => { burst(1.8, 'lowpass', 260, 40, 0.6, true); };
 export const thunder = () => burst(3, 'lowpass', 420, 40, 0.4, true);
 export function engine(on, v) { if (!ctx) return; const t = ctx.currentTime, f = 34 + v * 3.1 + (v % 11) * 2.4; eng[0].frequency.setTargetAtTime(f, t, 0.08); eng[1].frequency.setTargetAtTime(f * 0.5, t, 0.08); engF.frequency.setTargetAtTime(220 + v * 22, t, 0.1); engG.gain.setTargetAtTime(on ? 0.085 : 0, t, 0.15); }

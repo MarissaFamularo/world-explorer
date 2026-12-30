@@ -218,3 +218,78 @@ Asked: what do you do while the mech fights, and how does the fight end?
 
 > Just eat him and ranom
 > Swallow he kills it from the inside
+
+## Mission 23, Dec 29 (idea, not the final description)
+
+> Launch and then some 10000000000000000000000000000years they get to new earth
+> Just watch
+> Random
+
+## Mission 24, Dec 29 (humanity again, and a tripod comes back)
+
+> They build humuity then they know the tripods were gone lighting hits the same spot over and over then a tripod chases the pearl you have to hide and watch
+> They come again
+
+## Mission 25, Dec 29 (idea, not the final description)
+
+> A 8 tentical monster is in orbit it’s spitting a new moon
+> Just watch as a baby moon sleeps after being made
+
+## Mission 26, Dec 29 (the baby moon wakes up)
+
+> It wakes it’s crying then it smiles it’s comeing for new earth everyone gets to the bunker then a new baby moon sleeps after just watch and run
+> Yes it hits earth new
+
+## Mission 27, Dec 29 (idea, not the final description)
+
+> They nuke the moon and kill it
+> Tge moon wake then a laser shoots through its mouth and killed it
+
+## Mission 28, Dec 29 (idea, not the final description)
+
+> The monster hits earth
+
+Dec 30, he changed it:
+
+> Instade it just leav s then give me 100 ideas
+> They go rouge and start a inferno war
+> Tge player works with rouge 1 then tge player builds a bravo nuke but cons wrong so they woke up years later to find three monies trom one of my space games confused
+> No koonies snakes
+> Not friend moons
+> But there is a friend planet for in the sky
+> And the koonies
+
+About Mission 28, Dec 30:
+
+> My favorite part was when the koonies were confused it was funny
+
+## Mission 29, Dec 30 (idea, not the final description)
+
+> The friend moon move away a bit but the koonies own the friend moon cus you kniw they are space snakes
+> Hang out on rhe ss koonie
+> And tge planet they are going to kcakcalo a black hole spelled backwards
+> Type and they hiperdrive there
+> This a blackhole (with a file: BlackHole_360_Game_Spec.md)
+> And it can’t let me type
+
+## Mission 30, Dec 30 (idea, not the final description)
+
+> Good next the friend moon wakes
+> A purpul dot is in the middle then it turns to a laser that shoots the koonies into hi pre space were they crash at koonie earth
+
+## Mission 31, Dec 30 (idea, not the final description)
+
+> A titan snake that they call nimus
+> First they see a pattern of stars saying opds rti that says tripod if scrabeld
+> A leg rises then another and another then one tripod
+
+## Mission 32, Dec 30 (idea, not the final description)
+
+> Now the dragon koonie three heads 2 tails and 2 legs no arms
+> The koonies moon wakes and gets closer to crash everyone gets in the bunker nimise was exstamnated
+> The moon dragon nice
+
+## Mission 33, Dec 30 (idea, not the final description)
+
+> Then umbra zone time just watch no thing to do
+> Same as on earth
