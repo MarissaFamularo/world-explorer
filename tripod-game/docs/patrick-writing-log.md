@@ -282,3 +282,9 @@ About Mission 28, Dec 30:
 > A titan snake that they call nimus
 > First they see a pattern of stars saying opds rti that says tripod if scrabeld
 > A leg rises then another and another then one tripod
+
+## Mission 32, Dec 30 (idea, not the final description)
+
+> Now the dragon koonie three heads 2 tails and 2 legs no arms
+> The koonies moon wakes and gets closer to crash everyone gets in the bunker nimise was exstamnated
+> The moon dragon nice
