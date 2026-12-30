@@ -271,3 +271,8 @@ About Mission 28, Dec 30:
 > Type and they hiperdrive there
 > This a blackhole (with a file: BlackHole_360_Game_Spec.md)
 > And it can’t let me type
+
+## Mission 30, Dec 30 (idea, not the final description)
+
+> Good next the friend moon wakes
+> A purpul dot is in the middle then it turns to a laser that shoots the koonies into hi pre space were they crash at koonie earth
