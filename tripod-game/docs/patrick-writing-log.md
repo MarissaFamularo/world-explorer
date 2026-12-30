@@ -258,3 +258,14 @@ Dec 30, he changed it:
 > Not friend moons
 > But there is a friend planet for in the sky
 > And the koonies
+
+About Mission 28, Dec 30:
+
+> My favorite part was when the koonies were confused it was funny
+
+## Mission 29, Dec 30 (idea, not the final description)
+
+> The friend moon move away a bit but the koonies own the friend moon cus you kniw they are space snakes
+> Hang out on rhe ss koonie
+> And tge planet they are going to kcakcalo a black hole spelled backwards
+> Type and they hiperdrive there
