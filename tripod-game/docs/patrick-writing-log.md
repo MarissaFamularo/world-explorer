@@ -288,3 +288,8 @@ About Mission 28, Dec 30:
 > Now the dragon koonie three heads 2 tails and 2 legs no arms
 > The koonies moon wakes and gets closer to crash everyone gets in the bunker nimise was exstamnated
 > The moon dragon nice
+
+## Mission 33, Dec 30 (idea, not the final description)
+
+> Then umbra zone time just watch no thing to do
+> Same as on earth
