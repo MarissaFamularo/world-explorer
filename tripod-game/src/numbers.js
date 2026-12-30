@@ -131,6 +131,14 @@ export const N = {
   againWatch: 7,         // seconds you watch from each hiding place
   // ---- mission 25, the baby moon ----
   moonInside: 6,         // seconds the moon moves inside the monster
+  // ---- mission 28, the inferno war ----
+  infernoPods: 7,        // rogue Tripods to stop
+  infernoHits: 7,        // hits you and Rogue 1 can take
+  infernoShoot: 2.2,     // seconds of good shooting to stop one Tripod
+  infernoCharge: 2.6,    // seconds its eye gets bright before the fire beam
+  infernoRun: 6.4,       // how fast you walk when you build
+  infernoBuild: 1.6,     // seconds to hold BUILD for each part
+  infernoYears: 500,     // years everyone sleeps
   killTime: 80,          // Mission 27: seconds to stop the moon
   killNukes: 5,          // nukes that must hit
   killLoad: 1.5,         // seconds to load the next nuke
@@ -491,6 +499,30 @@ export const VOICE = {
   mk_win: 'The moon is gone. We did it!',
   mk_dust: 'Look. It is only dust and shooting stars now.',
   mk_beast: 'The monster in orbit saw it too.',
+  if_leave: 'Look up. The monster is moving.',
+  if_gone: 'It is leaving! It is really gone!',
+  if_eyes: 'Wait. Look at the eyes of the Tripods.',
+  if_war: 'They went rogue! They are burning the city! It is an inferno war!',
+  if_rogue: 'I am Rogue 1. I fight on your side. Get on my back and shoot!',
+  if_bright: 'Its eye is getting bright. Shoot that one first!',
+  if_stop: 'Good. You stopped its fire beam.',
+  if_down: 'One is down. Keep shooting.',
+  if_more: 'More are coming through the fire!',
+  if_last: 'One more!',
+  if_idea: 'There are too many. We need the bravo nuke. You build it. I will hold them back.',
+  if_build: 'Find the four parts of the bravo nuke. They are in the green lights. Stay out of the red rings.',
+  if_got: 'You have it. Bring it to the bravo nuke.',
+  if_next: 'That part is in. Get the next one.',
+  if_ready: 'All four parts are in. The bravo nuke is ready.',
+  if_launch: 'Launching the bravo nuke!',
+  if_wrong: 'Something is wrong. It should not be blue!',
+  if_run: 'It is not flying away. Everyone get back!',
+  if_sleep: 'I feel so sleepy.',
+  if_k1: 'Is it a rock? The rock opened its eyes.',
+  if_where: 'Who are you? How long did we sleep?',
+  if_k2: 'It talks. Do rocks talk?',
+  if_k3: 'It has no tail. I am very confused.',
+  if_planet: 'What planet is that in the sky?',
   bm_quiet: 'Even the Tripods are quiet. Nobody wake it up.',
   m_start: 'This is Mars, their home. We land the way they landed.',
   m_horn: 'Now they hear our horn.',

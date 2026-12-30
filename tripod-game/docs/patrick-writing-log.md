@@ -244,3 +244,17 @@ Asked: what do you do while the mech fights, and how does the fight end?
 
 > They nuke the moon and kill it
 > Tge moon wake then a laser shoots through its mouth and killed it
+
+## Mission 28, Dec 29 (idea, not the final description)
+
+> The monster hits earth
+
+Dec 30, he changed it:
+
+> Instade it just leav s then give me 100 ideas
+> They go rouge and start a inferno war
+> Tge player works with rouge 1 then tge player builds a bravo nuke but cons wrong so they woke up years later to find three monies trom one of my space games confused
+> No koonies snakes
+> Not friend moons
+> But there is a friend planet for in the sky
+> And the koonies
